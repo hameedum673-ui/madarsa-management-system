@@ -19,6 +19,7 @@ import {
 } from "@/lib/students";
 import { getMyLanguage } from "@/lib/language";
 import { getAllAcademicYears, type AcademicYear } from "@/lib/academicYears";
+import { getStudentPhotoUrl } from "@/lib/photos";
 import { t } from "@/i18n/dictionary";
 
 function formatDate(value: string | null): string {
@@ -155,6 +156,20 @@ export default async function StudentsPrintPage({
   const tableMissing =
     (error as { code?: string } | null)?.code === "42P01";
 
+  // تصویر والی طالبات کے دستخط شدہ لنک (ایک ساتھ — فہرست والا طریقہ)
+  const photoUrls = new Map<string, string>();
+  {
+    const entries = await Promise.all(
+      students
+        .filter((s) => s.photo_path)
+        .map(async (s) => {
+          const url = await getStudentPhotoUrl(supabase, s.photo_path);
+          return [s.id, url] as const;
+        }),
+    );
+    for (const [id, url] of entries) if (url) photoUrls.set(id, url);
+  }
+
   // مدرسے کا نام سرنامے کے لیے (تفصیلی صفحوں والا طریقہ)
   let madrasaName = t(lang, "app.name");
   const mine = await getMyMadrasa(supabase);
@@ -265,6 +280,7 @@ export default async function StudentsPrintPage({
             <table className="tbl exam-print">
               <thead>
                 <tr>
+                  <th>{t(lang, "student.photo.col")}</th>
                   <th>{t(lang, "exam.result.serial")}</th>
                   <th>{t(lang, "col.reg")}</th>
                   <th>{t(lang, "col.name")}</th>
@@ -275,6 +291,15 @@ export default async function StudentsPrintPage({
               <tbody>
                 {students.map((s, i) => (
                   <tr key={s.id}>
+                    <td>
+                      {photoUrls.get(s.id) ? (
+                        <span className="avatar">
+                          <img src={photoUrls.get(s.id)!} alt="" />
+                        </span>
+                      ) : (
+                        "—"
+                      )}
+                    </td>
                     <td>{(i + 1).toLocaleString("ur-PK")}</td>
                     <td>{s.registration_number}</td>
                     <td>{s.name}</td>
