@@ -7,12 +7,18 @@
 import Link from "next/link";
 import BackButton from "@/components/BackButton";
 import { createClient } from "@/lib/supabase/server";
+import { getMyAllowedSections } from "@/lib/permissions";
+import { getActiveClasses } from "@/lib/classes";
 import {
   DEPARTMENT_IDS,
+  SECTION_IDS,
+  getMyMadrasa,
   type DepartmentId,
+  type SectionId,
   type Student,
 } from "@/lib/students";
 import { getMyLanguage } from "@/lib/language";
+import { getAllAcademicYears, type AcademicYear } from "@/lib/academicYears";
 import { t } from "@/i18n/dictionary";
 
 function formatDate(value: string | null): string {
@@ -23,9 +29,19 @@ function formatDate(value: string | null): string {
 export default async function IdCardsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ department?: string }>;
+  searchParams: Promise<{
+    department?: string;
+    section?: string;
+    class?: string;
+    year?: string;
+  }>;
 }) {
   const params = await searchParams;
+  const supabase = await createClient();
+  const langP = getMyLanguage();
+  // شعبے کی اجازت — ویسے ہی جیسے طلبہ کی فہرست میں
+  const allowedSections = await getMyAllowedSections(supabase);
+
   const rawDepartment = params.department ?? "all";
   const department: DepartmentId | "all" = (
     DEPARTMENT_IDS as string[]
@@ -33,17 +49,94 @@ export default async function IdCardsPage({
     ? (rawDepartment as DepartmentId)
     : "all";
 
-  const supabase = await createClient();
-  const langP = getMyLanguage();
-  let query = supabase
-    .from("students")
-    .select("*")
-    .eq("status", "active")
-    .order("registration_number", { ascending: true });
-  if (department !== "all") query = query.eq("department", department);
-  const { data, error } = await query;
+  // حصہ (بنین / بنات) — صرف اجازت والے حصے
+  const rawSection = params.section ?? "all";
+  const section: SectionId | "all" =
+    (SECTION_IDS as string[]).includes(rawSection) &&
+    allowedSections.has(rawSection as SectionId)
+      ? (rawSection as SectionId)
+      : "all";
 
-  const students = (data ?? []) as Student[];
+  // جماعت — صرف فعال جماعتیں
+  const classes = await getActiveClasses(supabase);
+  const rawClass = (params.class ?? "all").trim();
+  const className: string | "all" =
+    rawClass !== "all" && classes.some((c) => c.name === rawClass)
+      ? rawClass
+      : "all";
+
+  // سال کا فلٹر — صرف اپنے مدرسے کے سال؛ غلط سال ہو تو "سب"
+  let years: AcademicYear[] = [];
+  let yearId: string | "all" = "all";
+  let madrasaId: string | null = null;
+  try {
+    const mine0 = await getMyMadrasa(supabase);
+    if (mine0) {
+      madrasaId = mine0.madrasaId;
+      years = await getAllAcademicYears(supabase, mine0.madrasaId);
+      const found = years.find((y) => y.id === (params.year ?? "all").trim());
+      if (found) yearId = found.id;
+    }
+  } catch {
+    years = [];
+    yearId = "all";
+    madrasaId = null;
+  }
+
+  // صرف فعال طلبہ، داخلہ نمبر کے حساب سے — سال چنا ہو تو اس سال کے داخلے سے
+  let students: Student[] = [];
+  let error: unknown = null;
+  if (yearId !== "all" && madrasaId) {
+    let enrQuery = supabase
+      .from("enrollments")
+      .select("student_id, class_name, section, department")
+      .eq("madrasa_id", madrasaId)
+      .eq("academic_year_id", yearId);
+    if (section !== "all") enrQuery = enrQuery.eq("section", section);
+    if (department !== "all")
+      enrQuery = enrQuery.eq("department", department);
+    if (className !== "all") enrQuery = enrQuery.eq("class_name", className);
+    if (allowedSections.size < 2)
+      enrQuery = enrQuery.eq(
+        "section",
+        [...allowedSections][0] ?? "__none__",
+      );
+    const { data: enrData, error: enrError } = await enrQuery;
+    if (enrError) {
+      error = enrError;
+    } else {
+      const ids = ((enrData ?? []) as { student_id: string }[]).map(
+        (r) => r.student_id,
+      );
+      if (ids.length === 0) {
+        students = [];
+      } else {
+        const res = await supabase
+          .from("students")
+          .select("*")
+          .eq("status", "active")
+          .in("id", ids)
+          .order("registration_number", { ascending: true });
+        students = (res.data ?? []) as Student[];
+        error = res.error;
+      }
+    }
+  } else {
+    let query = supabase
+      .from("students")
+      .select("*")
+      .eq("status", "active")
+      .order("registration_number", { ascending: true });
+    if (section !== "all") query = query.eq("section", section);
+    if (department !== "all") query = query.eq("department", department);
+    if (className !== "all") query = query.eq("class_name", className);
+    if (allowedSections.size < 2)
+      query = query.eq("section", [...allowedSections][0] ?? "__none__");
+    const res = await query;
+    students = (res.data ?? []) as Student[];
+    error = res.error;
+  }
+
   const tableMissing =
     (error as { code?: string } | null)?.code === "42P01";
   const lang = await langP;
@@ -65,6 +158,38 @@ export default async function IdCardsPage({
 
         <form className="att-controls" method="get">
           <label className="field">
+            <span className="field-label">{t(lang, "students.year_filter")}</span>
+            <select
+              className="field-input"
+              name="year"
+              defaultValue={yearId}
+            >
+              <option value="all">{t(lang, "students.year_all")}</option>
+              {years.map((y) => (
+                <option key={y.id} value={y.id}>
+                  {y.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            <span className="field-label">{t(lang, "students.section_filter")}</span>
+            <select
+              className="field-input"
+              name="section"
+              defaultValue={section}
+            >
+              <option value="all">{t(lang, "common.all")}</option>
+              {SECTION_IDS.filter((s) =>
+                allowedSections.has(s as SectionId),
+              ).map((s) => (
+                <option key={s} value={s}>
+                  {t(lang, `section.${s}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
             <span className="field-label">{t(lang, "idcards.filter_dept")}</span>
             <select
               className="field-input"
@@ -75,6 +200,21 @@ export default async function IdCardsPage({
               {DEPARTMENT_IDS.map((d) => (
                 <option key={d} value={d}>
                   {t(lang, `dept.${d}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            <span className="field-label">{t(lang, "col.class")}</span>
+            <select
+              className="field-input"
+              name="class"
+              defaultValue={className}
+            >
+              <option value="all">{t(lang, "common.all")}</option>
+              {classes.map((c) => (
+                <option key={c.name} value={c.name}>
+                  {c.name}
                 </option>
               ))}
             </select>
