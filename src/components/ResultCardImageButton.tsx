@@ -227,7 +227,7 @@ export default function ResultCardImageButton({
       ctx.fillText(marksTitle, W / 2, y + 24);
       y += 34 + 10;
 
-      // نمبروں کی جدول — دائیں سے: رقم مسلسل | کتاب | نمبر
+      // نمبروں کی جدول — دائیں سے: نمبر شمار | کتاب | نمبر
       const x0 = 40;
       const x1 = W - 40;
       const serialW = 80;
