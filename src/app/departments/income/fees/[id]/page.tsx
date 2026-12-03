@@ -10,7 +10,7 @@ import BackButton from "@/components/BackButton";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getMyAllowedSections } from "@/lib/permissions";
-import { getMyMadrasa,
+import { getMyMadrasa, getMyMadrasaAddress,
   type SectionId,
 } from "@/lib/students";
 import {
@@ -87,6 +87,8 @@ export default async function ReceiptPage({
       .single();
     if (madrasa?.name) madrasaName = madrasa.name as string;
   }
+  // مدرسے کا پتہ اپنے عمومی ریکارڈ سے — نہ ہو تو null
+  const madrasaAddress = await getMyMadrasaAddress(supabase);
 
   return (
     <div className="module-view open">
@@ -99,7 +101,7 @@ export default async function ReceiptPage({
 
         <div className="receipt-head">
           <strong>{madrasaName}</strong>
-          <div className="sub">شادی لارج، ضلع بدین، سندھ</div>
+          {madrasaAddress ? <div className="sub">{madrasaAddress}</div> : null}
         </div>
 
         <div className="detail-rows">
@@ -155,6 +157,7 @@ export default async function ReceiptPage({
           <SaveReceiptImageButton
             data={{
               madrasaName,
+              madrasaAddress,
               receiptNumber: payment.receipt_number,
               studentName: payment.students?.name ?? "—",
               fatherName: payment.students?.father_name ?? "—",

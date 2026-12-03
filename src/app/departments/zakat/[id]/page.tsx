@@ -9,7 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
 import { getMyAllowedSections } from "@/lib/permissions";
-import { getMyMadrasa, type SectionId } from "@/lib/students";
+import { getMyMadrasa, getMyMadrasaAddress, type SectionId } from "@/lib/students";
 import { type ZakatRecord } from "@/lib/zakat";
 import VoidButton from "@/app/departments/zakat/[id]/VoidButton";
 import SaveSlipImageButton, {
@@ -69,6 +69,8 @@ export default async function ZakatDetailPage({
       .single();
     if (madrasa?.name) madrasaName = madrasa.name as string;
   }
+  // مدرسے کا پتہ اپنے عمومی ریکارڈ سے — نہ ہو تو null
+  const madrasaAddress = await getMyMadrasaAddress(supabase);
 
   // مرحلہ 40 — تصویر کے لیے وہی قطاریں جو صفحے پر ہیں
   const imageRows: [string, string][] = [
@@ -94,6 +96,7 @@ export default async function ZakatDetailPage({
   ]);
   const imageData: SlipImageData = {
     madrasaName,
+    madrasaAddress,
     title: t(lang, "slip.zakat_title"),
     numberLabel: t(lang, "col.receipt"),
     numberValue: record.receipt_number,
@@ -112,7 +115,7 @@ export default async function ZakatDetailPage({
 
         <div className="receipt-head">
           <strong>{madrasaName}</strong>
-          <span>شادی لارج، ضلع بدین، سندھ</span>
+          {madrasaAddress ? <span>{madrasaAddress}</span> : null}
         </div>
 
         <div className="detail-rows">

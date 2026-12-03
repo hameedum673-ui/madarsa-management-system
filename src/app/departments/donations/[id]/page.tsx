@@ -9,7 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
 import { getMyAllowedSections } from "@/lib/permissions";
-import { getMyMadrasa, type SectionId } from "@/lib/students";
+import { getMyMadrasa, getMyMadrasaAddress, type SectionId } from "@/lib/students";
 import { type Donation } from "@/lib/donations";
 import VoidButton from "@/app/departments/donations/[id]/VoidButton";
 import SaveSlipImageButton, {
@@ -69,6 +69,8 @@ export default async function DonationDetailPage({
       .single();
     if (madrasa?.name) madrasaName = madrasa.name as string;
   }
+  // مدرسے کا پتہ اپنے عمومی ریکارڈ سے — نہ ہو تو null
+  const madrasaAddress = await getMyMadrasaAddress(supabase);
 
   // مرحلہ 40 — تصویر کے لیے وہی قطاریں جو صفحے پر ہیں
   const imageRows: [string, string][] = [
@@ -95,6 +97,7 @@ export default async function DonationDetailPage({
   ]);
   const imageData: SlipImageData = {
     madrasaName,
+    madrasaAddress,
     title: t(lang, "slip.donation_title"),
     numberLabel: t(lang, "col.receipt"),
     numberValue: donation.receipt_number,
@@ -113,7 +116,7 @@ export default async function DonationDetailPage({
 
         <div className="receipt-head">
           <strong>{madrasaName}</strong>
-          <span>شادی لارج، ضلع بدین، سندھ</span>
+          {madrasaAddress ? <span>{madrasaAddress}</span> : null}
         </div>
 
         <div className="detail-rows">

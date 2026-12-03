@@ -10,7 +10,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
 import { getMyAllowedSections } from "@/lib/permissions";
-import { getMyMadrasa, type SectionId } from "@/lib/students";
+import { getMyMadrasa, getMyMadrasaAddress, type SectionId } from "@/lib/students";
 import { type Expense } from "@/lib/expenses";
 import VoidButton from "@/app/departments/expenses/[id]/VoidButton";
 import SaveSlipImageButton, {
@@ -72,6 +72,8 @@ export default async function ExpenseDetailPage({
       .single();
     if (madrasa?.name) madrasaName = madrasa.name as string;
   }
+  // مدرسے کا پتہ اپنے عمومی ریکارڈ سے — نہ ہو تو null
+  const madrasaAddress = await getMyMadrasaAddress(supabase);
 
   // مرحلہ 40 — تصویر کے لیے وہی قطاریں جو صفحے پر ہیں
   const imageRows: [string, string][] = [
@@ -98,6 +100,7 @@ export default async function ExpenseDetailPage({
   ]);
   const imageData: SlipImageData = {
     madrasaName,
+    madrasaAddress,
     title: t(lang, "expense.voucher_title"),
     numberLabel: t(lang, "exp.col_voucher"),
     numberValue: expense.voucher_number,
@@ -116,7 +119,7 @@ export default async function ExpenseDetailPage({
 
         <div className="receipt-head">
           <strong>{madrasaName}</strong>
-          <span>شادی لارج، ضلع بدین، سندھ</span>
+          {madrasaAddress ? <span>{madrasaAddress}</span> : null}
         </div>
 
         <div className="detail-rows">

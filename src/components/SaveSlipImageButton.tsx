@@ -15,6 +15,8 @@ import { t, type Lang } from "@/i18n/dictionary";
 
 export interface SlipImageData {
   madrasaName: string;
+  /** اپنے مدرسے کا پتہ (عمومی ریکارڈ سے) — نہ ہو تو لائن نہیں بنتی */
+  madrasaAddress: string | null;
   /** تصویر کے اوپر والا عنوان — مثلاً "خرچ کا واؤچر" */
   title: string;
   /** نمبر والی پٹی کا لیبل — مثلاً "واؤچر نمبر" */
@@ -102,9 +104,11 @@ export default function SaveSlipImageButton({
       fitFont(ctx, data.madrasaName, 20, W - 32, 700);
       ctx.fillStyle = GOLD;
       ctx.fillText(data.madrasaName, W / 2, 40);
-      ctx.font = `13px ${FONT}`;
-      ctx.fillStyle = "rgba(255,255,255,0.8)";
-      ctx.fillText("شادی لارج، ضلع بدین، سندھ", W / 2, 66);
+      if (data.madrasaAddress) {
+        fitFont(ctx, data.madrasaAddress, 13, W - 32, 400);
+        ctx.fillStyle = "rgba(255,255,255,0.8)";
+        ctx.fillText(data.madrasaAddress, W / 2, 66);
+      }
       fitFont(ctx, data.title, 17, W - 32, 700);
       ctx.fillStyle = WHITE;
       ctx.fillText(data.title, W / 2, 94);

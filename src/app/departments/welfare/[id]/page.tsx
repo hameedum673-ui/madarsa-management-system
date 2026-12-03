@@ -9,7 +9,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
-import { getMyMadrasa } from "@/lib/students";
+import { getMyMadrasa, getMyMadrasaAddress } from "@/lib/students";
 import { type WelfareRecord } from "@/lib/welfare";
 import VoidButton from "@/app/departments/welfare/[id]/VoidButton";
 import SaveSlipImageButton, {
@@ -64,6 +64,8 @@ export default async function WelfareDetailPage({
       .single();
     if (madrasa?.name) madrasaName = madrasa.name as string;
   }
+  // مدرسے کا پتہ اپنے عمومی ریکارڈ سے — نہ ہو تو null
+  const madrasaAddress = await getMyMadrasaAddress(supabase);
 
   // جڑے ہوئے واؤچر کا نمبر (پرانے ریکارڈوں میں جڑا واؤچر نہیں ہوتا)
   let voucherNumber = "—";
@@ -96,6 +98,7 @@ export default async function WelfareDetailPage({
   ]);
   const imageData: SlipImageData = {
     madrasaName,
+    madrasaAddress,
     title: t(lang, "welfare.detail_title"),
     numberLabel: t(lang, "welfare.col_record"),
     numberValue: record.record_number,
@@ -114,7 +117,7 @@ export default async function WelfareDetailPage({
 
         <div className="receipt-head">
           <strong>{madrasaName}</strong>
-          <span>شادی لارج، ضلع بدین، سندھ</span>
+          {madrasaAddress ? <span>{madrasaAddress}</span> : null}
         </div>
 
         <div className="detail-rows">

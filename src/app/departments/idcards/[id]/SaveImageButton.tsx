@@ -12,6 +12,8 @@ import { t, type Lang } from "@/i18n/dictionary";
 
 export interface CardImageData {
   madrasaName: string;
+  /** اپنے مدرسے کا پتہ (عمومی ریکارڈ سے) — نہ ہو تو لائن نہیں بنتی */
+  madrasaAddress: string | null;
   name: string;
   fatherName: string;
   registrationNumber: string;
@@ -97,9 +99,11 @@ export default function SaveImageButton({
       fitFont(ctx, data.madrasaName, 20, W - 32, 700);
       ctx.fillStyle = GOLD;
       ctx.fillText(data.madrasaName, W / 2, 40);
-      ctx.font = `13px ${FONT}`;
-      ctx.fillStyle = "rgba(255,255,255,0.8)";
-      ctx.fillText("شادی لارج، ضلع بدین، سندھ", W / 2, 66);
+      if (data.madrasaAddress) {
+        fitFont(ctx, data.madrasaAddress, 13, W - 32, 400);
+        ctx.fillStyle = "rgba(255,255,255,0.8)";
+        ctx.fillText(data.madrasaAddress, W / 2, 66);
+      }
       ctx.font = `700 17px ${FONT}`;
       ctx.fillStyle = WHITE;
       ctx.fillText(t(lang, "idcard.title"), W / 2, 94);

@@ -11,7 +11,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getMyAllowedSections } from "@/lib/permissions";
 import {
-  getMyMadrasa,
+  getMyMadrasa, getMyMadrasaAddress,
   type Student,
 } from "@/lib/students";
 import { todayInKarachi } from "@/lib/attendance";
@@ -86,6 +86,8 @@ export default async function IdCardPage({
       .single();
     if (madrasa?.name) madrasaName = madrasa.name as string;
   }
+  // مدرسے کا پتہ اپنے عمومی ریکارڈ سے — نہ ہو تو null
+  const madrasaAddress = await getMyMadrasaAddress(supabase);
 
   const issueDate = formatDate(todayInKarachi());
 
@@ -101,7 +103,7 @@ export default async function IdCardPage({
         <div className="idcard">
           <div className="idcard-head">
             <strong>{madrasaName}</strong>
-            <div className="idcard-sub">شادی لارج، ضلع بدین، سندھ</div>
+            {madrasaAddress ? <div className="idcard-sub">{madrasaAddress}</div> : null}
             <div className="idcard-title">{t(lang, "idcard.title")}</div>
           </div>
 
@@ -156,6 +158,7 @@ export default async function IdCardPage({
             lang={lang}
             data={{
               madrasaName,
+              madrasaAddress,
               name: student.name,
               fatherName: student.father_name,
               registrationNumber: student.registration_number,

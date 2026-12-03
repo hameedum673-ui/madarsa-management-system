@@ -86,3 +86,27 @@ export async function getMyMadrasa(
   if (!data?.madrasa_id) return null;
   return { madrasaId: data.madrasa_id as string, userId: user.id };
 }
+
+/**
+ * لاگ اِن صارف کے مدرسے کا پتہ نکالیں (مدرسے کا عمومی ریکارڈ)۔
+ * پتہ نہ لکھا ہو، پروفائل نہ بنی ہو یا میز نہ بنی ہو تو null —
+ * کال کرنے والا پتہ کی لائن چھپا دے، کسی اور کا پتہ کبھی نہ دکھائے۔
+ */
+export async function getMyMadrasaAddress(
+  supabase: ServerClient,
+): Promise<string | null> {
+  try {
+    const mine = await getMyMadrasa(supabase);
+    if (!mine) return null;
+    const { data, error } = await supabase
+      .from("madrasa_profile")
+      .select("address")
+      .eq("madrasa_id", mine.madrasaId)
+      .maybeSingle();
+    if (error || !data) return null;
+    const address = (data.address as string | undefined)?.trim();
+    return address ? address : null;
+  } catch {
+    return null;
+  }
+}

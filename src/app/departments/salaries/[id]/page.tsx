@@ -8,7 +8,7 @@ import BackButton from "@/components/BackButton";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { getMyMadrasa } from "@/lib/students";
+import { getMyMadrasa, getMyMadrasaAddress } from "@/lib/students";
 import { isMadrasaOwner } from "@/lib/approval";
 import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
@@ -73,6 +73,8 @@ export default async function SalaryDetailPage({
       .single();
     if (madrasa?.name) madrasaName = madrasa.name as string;
   }
+  // مدرسے کا پتہ اپنے عمومی ریکارڈ سے — نہ ہو تو null
+  const madrasaAddress = await getMyMadrasaAddress(supabase);
 
   // شخص کا نام ID سے دیکھیں
   let personName = "—";
@@ -121,6 +123,7 @@ export default async function SalaryDetailPage({
   ]);
   const imageData: SlipImageData = {
     madrasaName,
+    madrasaAddress,
     title: t(lang, "salary.detail_title"),
     numberLabel: t(lang, "exp.col_voucher"),
     numberValue: voucherNumber,
@@ -139,7 +142,7 @@ export default async function SalaryDetailPage({
 
         <div className="receipt-head">
           <strong>{madrasaName}</strong>
-          <span>شادی لارج، ضلع بدین، سندھ</span>
+          {madrasaAddress ? <span>{madrasaAddress}</span> : null}
         </div>
 
         <div className="detail-rows">
