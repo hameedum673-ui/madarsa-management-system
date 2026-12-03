@@ -507,6 +507,11 @@ table.tbl{width:100%;border-collapse:collapse;font-size:.92rem}
   .exam-print th,.exam-print td{padding:4px 6px;font-size:12px}
 }
 
+/* امتحان کے پرنٹ والا ڈبہ — صرف ضروری معلومات (صرف پرنٹ میں دکھتا ہے) */
+.print-box{border:1.5px solid #123a63;border-radius:8px;padding:10px 14px;text-align:center;margin-bottom:12px}
+.print-box h2{font-size:1.3rem;margin:0 0 4px}
+.print-box p{margin:2px 0}
+
 /* مرحلہ 65 — رسمی نتیجہ کارڈ (وفاق کے انفرادی نتیجے کی ترتیب سے
    متاثر — ہمارا اپنا نام اور اپنی علامت) */
 .result-card{max-width:760px;margin:4px auto 0;background:#fff;border:2px solid var(--navy);padding:8px}

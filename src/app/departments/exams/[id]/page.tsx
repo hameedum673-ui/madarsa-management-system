@@ -132,7 +132,7 @@ export default async function ExamDetailPage({
   return (
     <div className="module-view open">
       <div className="page-card">
-        <div className="page-head">
+        <div className="page-head no-print">
           <BackButton href="/departments/exams" />
           <h2>{exam.name}</h2>
           <span className="page-count">
@@ -157,26 +157,32 @@ export default async function ExamDetailPage({
           </span>
         </div>
 
-        {/* مرحلہ 61 — پرنٹ والی شیٹ کا سرنامہ (صرف پرنٹ میں دکھتا ہے) */}
-        <div className="print-only print-sheet-head">
+        {/* پرنٹ والا ڈبہ — صرف ضروری معلومات (مدرسے کا نام، قسم، جماعت، تاریخ) */}
+        <div className="print-only print-box">
           <h2>{madrasaName}</h2>
           <p>
-            {exam.name} — {t(lang, "dept." + exam.department)}
-            {exam.exam_type
-              ? ` — ${examTypeLabelLang(lang, exam.exam_type)}`
-              : ""}
-            {exam.section ? ` — ${t(lang, "section." + exam.section)}` : ""}
-            {exam.class_name ? ` — ${exam.class_name}` : ""}
-          </p>
-          <p>
-            {t(lang, "exam.detail.print_date", {
-              date: formatDate(exam.exam_date),
-              total: totalPossible.toLocaleString("ur-PK"),
-            })}
+            {[
+              exam.exam_type
+                ? examTypeLabelLang(lang, exam.exam_type)
+                : null,
+              exam.class_name ??
+                [
+                  ...new Set(
+                    groupedResults
+                      .map((g) => g.className)
+                      .filter((c) => c !== "دیگر"),
+                  ),
+                ].join("، "),
+              t(lang, "exam.detail.print_date", {
+                date: formatDate(exam.exam_date),
+              }),
+            ]
+              .filter((x): x is string => !!x)
+              .join(" — ")}
           </p>
         </div>
 
-        <div className="detail-rows">
+        <div className="detail-rows no-print">
           <div className="row">
             <span>{t(lang, "exam.form.date")}</span>
             <span>{formatDate(exam.exam_date)}</span>

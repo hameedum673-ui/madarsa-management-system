@@ -782,7 +782,7 @@ const ur: Dict = {
   "exam.grade.fail": "راسب",
 
   "exam.detail.edit": "ترمیم کریں",
-  "exam.detail.print_date": "تاریخ: {date} — کل نمبر: {total}",
+  "exam.detail.print_date": "تاریخ: {date}",
   "exam.detail.total": "کل نمبر",
   "exam.detail.entered": "نتائج درج",
   "exam.detail.entered_students": "{n} طلبہ کے",
@@ -2680,7 +2680,7 @@ const ar: Dict = {
   "exam.grade.fail": "راسب",
 
   "exam.detail.edit": "تعديل",
-  "exam.detail.print_date": "التاريخ: {date} — مجموع الدرجات: {total}",
+  "exam.detail.print_date": "التاريخ: {date}",
   "exam.detail.total": "مجموع الدرجات",
   "exam.detail.entered": "النتائج المُدخلة",
   "exam.detail.entered_students": "الطلاب: {n}",
