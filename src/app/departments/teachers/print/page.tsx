@@ -21,6 +21,7 @@ import {
 } from "@/lib/students";
 import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
+import { getTeacherPhotoUrl } from "@/lib/photos";
 import type { Teacher } from "@/lib/teachers";
 
 function formatDate(value: string | null): string {
@@ -75,6 +76,20 @@ export default async function TeachersPrintPage({
     query = query.eq("section", [...allowedSections][0] ?? "__none__");
   const { data, error } = await query;
   const teachers = (data ?? []) as Teacher[];
+
+  // تصویر والے اساتذہ کے دستخط شدہ لنک (ایک ساتھ — فہرست والا طریقہ)
+  const photoUrls = new Map<string, string>();
+  {
+    const entries = await Promise.all(
+      teachers
+        .filter((tr) => tr.photo_path)
+        .map(async (tr) => {
+          const url = await getTeacherPhotoUrl(supabase, tr.photo_path);
+          return [tr.id, url] as const;
+        }),
+    );
+    for (const [id, url] of entries) if (url) photoUrls.set(id, url);
+  }
 
   const tableMissing =
     (error as { code?: string } | null)?.code === "42P01";
@@ -156,6 +171,7 @@ export default async function TeachersPrintPage({
             <table className="tbl exam-print">
               <thead>
                 <tr>
+                  <th>{t(lang, "teacher.photo.col")}</th>
                   <th>{t(lang, "exam.result.serial")}</th>
                   <th>{t(lang, "col.name")}</th>
                   <th>{t(lang, "col.father")}</th>
@@ -172,6 +188,15 @@ export default async function TeachersPrintPage({
               <tbody>
                 {teachers.map((tr, i) => (
                   <tr key={tr.id}>
+                    <td>
+                      {photoUrls.get(tr.id) ? (
+                        <span className="avatar">
+                          <img src={photoUrls.get(tr.id)!} alt="" />
+                        </span>
+                      ) : (
+                        "—"
+                      )}
+                    </td>
                     <td>{(i + 1).toLocaleString("ur-PK")}</td>
                     <td>{tr.name}</td>
                     <td>{tr.father_name}</td>
