@@ -141,6 +141,14 @@ export default async function TeachersPage({
           <button className="btn-primary" type="submit">
             {t(lang, "students.search_button")}
           </button>
+          {/* اساتذہ کی فہرست — یہ بٹن فارم کی موجودہ قدریں پرنٹ والے صفحے پر بھیجتا ہے */}
+          <button
+            className="btn-ghost"
+            type="submit"
+            formAction="/departments/teachers/print"
+          >
+            {t(lang, "teachers.print_roster")}
+          </button>
           {q ? (
             <Link className="btn-ghost" href="/departments/teachers">
               {t(lang, "students.show_all")}

@@ -430,6 +430,9 @@ const ur: Dict = {
   "teachers.search_placeholder": "نام، والد کا نام، یا فون نمبر",
   "teachers.table_missing": "اساتذہ کی میز ابھی نہیں بنی — پہلے مرحلہ 5 کی SQL چلائیں۔",
   "teachers.empty": "ابھی کوئی استاد درج نہیں ہے۔ اوپر والے بٹن سے پہلا استاد شامل کریں۔",
+  "teachers.empty_search": "اس تلاش سے کوئی استاد نہیں ملا — لفظ بدل کر دوبارہ تلاش کریں، یا سب دکھائیں۔",
+  "teachers.roster_title": "اساتذہ کی فہرست",
+  "teachers.print_roster": "فہرست پرنٹ کریں",
 
   "staff.new_title": "نیا عملہ شامل کریں",
   "staff.count_total": "کل: {n}",
@@ -2314,6 +2317,9 @@ const ar: Dict = {
   "teachers.search_placeholder": "الاسم أو اسم الأب أو رقم الهاتف",
   "teachers.table_missing": "لم يُنشأ جدول المعلمين بعد — نفّذ أولًا SQL المرحلة 5.",
   "teachers.empty": "لا يوجد أي معلم مسجل بعد. أضف أول معلم من الزر أعلاه.",
+  "teachers.empty_search": "لم يُعثر على أي معلم بهذا البحث — غيّر الكلمة وحاول مرة أخرى، أو اعرض الكل.",
+  "teachers.roster_title": "قائمة المعلمين",
+  "teachers.print_roster": "طباعة القائمة",
 
   "staff.new_title": "إضافة موظف جديد",
   "staff.count_total": "المجموع: {n}",
