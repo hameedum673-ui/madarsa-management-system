@@ -1,10 +1,11 @@
 /**
- * طالب علم کی تصویر کا خانہ (اختیاری — بنین / بنات دونوں کے لیے)
+ * تصویر کا خانہ (اختیاری — طالب علم / استاد)
  * گیلری سے بھی لگتی ہے، کیمرے سے بھی: capture نہیں لگایا، اس لیے
  * فون پر چننے والا خانہ کھلتا ہے (کیمرہ / گیلری)۔ تصویر چننے پر
  * فون پر ہی چھوٹی کی جاتی ہے (زیادہ سے زیادہ 512px) تاکہ کمزور
  * نیٹ پر اپلوڈ ہو جائے۔ اصل فائل فارم کے ساتھ نہیں جاتی — چھوٹی
  * کی ہوئی کاپی والد (form) کو دی جاتی ہے، وہ اسے FormData میں ڈالتا ہے۔
+ * scope بتاتا ہے کس کی تصویر ہے ("student" / "teacher") — لیبل اسی کے ہوتے ہیں۔
  */
 "use client";
 
@@ -14,12 +15,14 @@ import { t, type Lang } from "@/i18n/dictionary";
 
 export default function PhotoField({
   lang = "ur",
+  scope = "student",
   existingPhotoUrl = null,
   onPhoto,
   onBusy,
   onRemove,
 }: {
   lang?: Lang;
+  scope?: "student" | "teacher";
   existingPhotoUrl?: string | null;
   onPhoto: (blob: Blob | null) => void;
   onBusy: (busy: boolean) => void;
@@ -48,7 +51,7 @@ export default function PhotoField({
       });
       onPhoto(blob);
     } catch {
-      setError(t(lang, "student.photo.err_upload"));
+      setError(t(lang, `${scope}.photo.err_upload`));
       onPhoto(null);
     } finally {
       setBusy(false);
@@ -73,7 +76,7 @@ export default function PhotoField({
 
   return (
     <div className="field">
-      <span className="field-label">{t(lang, "student.photo.label")}</span>
+      <span className="field-label">{t(lang, `${scope}.photo.label`)}</span>
       {shownUrl ? (
         <img className="photo-preview" src={shownUrl} alt="" />
       ) : null}
@@ -85,10 +88,10 @@ export default function PhotoField({
           disabled={busy}
         >
           {busy
-            ? t(lang, "student.photo.compressing")
+            ? t(lang, `${scope}.photo.compressing`)
             : existingPhotoUrl || preview
-              ? t(lang, "student.photo.change")
-              : t(lang, "student.photo.choose")}
+              ? t(lang, `${scope}.photo.change`)
+              : t(lang, `${scope}.photo.choose`)}
         </button>
         {existingPhotoUrl && onRemove ? (
           <label className="photo-remove">
@@ -97,7 +100,7 @@ export default function PhotoField({
               checked={removed}
               onChange={(e) => handleRemoveChange(e.target.checked)}
             />{" "}
-            {t(lang, "student.photo.remove")}
+            {t(lang, `${scope}.photo.remove`)}
           </label>
         ) : null}
       </div>
@@ -108,7 +111,7 @@ export default function PhotoField({
         onChange={handleChange}
         hidden
       />
-      <p className="form-note">{t(lang, "student.photo.hint")}</p>
+      <p className="form-note">{t(lang, `${scope}.photo.hint`)}</p>
       {error ? <p className="form-error">{error}</p> : null}
     </div>
   );

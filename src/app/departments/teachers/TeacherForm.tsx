@@ -12,6 +12,7 @@ import {
   SECTION_IDS,
 } from "@/lib/students";
 import { t, type Lang } from "@/i18n/dictionary";
+import PhotoField from "@/components/PhotoField";
 import type { Teacher } from "@/lib/teachers";
 
 type FormAction = (
@@ -25,6 +26,7 @@ export default function TeacherForm({
   cancelHref,
   showStatus,
   lang = "ur",
+  existingPhotoUrl = null,
 }: {
   initial?: Partial<Teacher>;
   action: FormAction;
@@ -32,10 +34,14 @@ export default function TeacherForm({
   cancelHref: string;
   showStatus?: boolean;
   lang?: Lang;
+  existingPhotoUrl?: string | null;
 }) {
   const router = useRouter();
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [photoBlob, setPhotoBlob] = useState<Blob | null>(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [removePhoto, setRemovePhoto] = useState(false);
 
   const today = new Date().toISOString().slice(0, 10);
 
@@ -44,6 +50,8 @@ export default function TeacherForm({
     setError("");
     setLoading(true);
     const formData = new FormData(e.currentTarget);
+    if (photoBlob) formData.set("photo", photoBlob, "photo.jpg");
+    if (removePhoto) formData.set("remove_photo", "1");
     const res = await action(formData);
     setLoading(false);
     if ("error" in res) {
@@ -189,6 +197,15 @@ export default function TeacherForm({
         />
       </label>
 
+      <PhotoField
+        scope="teacher"
+        lang={lang}
+        existingPhotoUrl={existingPhotoUrl}
+        onPhoto={setPhotoBlob}
+        onBusy={setPhotoBusy}
+        onRemove={setRemovePhoto}
+      />
+
       {showStatus ? (
         <label className="field">
           <span className="field-label">{t(lang, "student.form.status")}</span>
@@ -207,7 +224,7 @@ export default function TeacherForm({
       {error ? <p className="form-error">{error}</p> : null}
 
       <div className="form-actions">
-        <button className="btn-primary" type="submit" disabled={loading}>
+        <button className="btn-primary" type="submit" disabled={loading || photoBusy}>
           {loading ? t(lang, "common.wait") : submitLabel}
         </button>
         <Link className="btn-ghost" href={cancelHref}>

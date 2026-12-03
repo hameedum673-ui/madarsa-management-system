@@ -24,6 +24,7 @@ import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
 import type { Teacher } from "@/lib/teachers";
 import TeacherForm from "@/app/departments/teachers/TeacherForm";
+import { getTeacherPhotoUrl } from "@/lib/photos";
 import { updateTeacher } from "@/app/departments/teachers/actions";
 
 function formatDate(value: string | null): string {
@@ -54,6 +55,7 @@ export default async function TeacherDetailPage({
   const allowedSections = await getMyAllowedSections(supabase);
   if (!allowedSections.has(teacher.section)) notFound();
   const lang = await langP;
+  const teacherPhotoUrl = await getTeacherPhotoUrl(supabase, teacher.photo_path);
 
   // استاد کی تاریخ — نہ ملے تو خالی (صفحہ نہیں ٹوٹے گا)
   // تنخواہوں کی تاریخ صرف مالک کے لیے (تنخواہوں والا صفحہ بھی صرف مالک کا ہے)
@@ -156,6 +158,10 @@ export default async function TeacherDetailPage({
           </span>
         </div>
 
+        {teacherPhotoUrl ? (
+          <img className="photo-preview" src={teacherPhotoUrl} alt="" />
+        ) : null}
+
         <div className="detail-rows">
           <div className="row">
             <span>{t(lang, "col.father")}</span>
@@ -203,6 +209,7 @@ export default async function TeacherDetailPage({
           cancelHref="/departments/teachers"
           showStatus
           lang={lang}
+          existingPhotoUrl={teacherPhotoUrl}
         />
 
         <TeacherHistory
