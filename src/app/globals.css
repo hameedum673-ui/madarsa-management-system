@@ -505,12 +505,18 @@ table.tbl{width:100%;border-collapse:collapse;font-size:.92rem}
   .print-sheet-head h2{font-size:1.3rem;margin:0 0 4px}
   .print-sheet-head p{margin:2px 0}
   .exam-print th,.exam-print td{padding:4px 6px;font-size:12px}
+  .exam-print td{white-space:normal}
 }
 
 /* امتحان کے پرنٹ والا ڈبہ — صرف ضروری معلومات (صرف پرنٹ میں دکھتا ہے) */
 .print-box{border:1.5px solid #123a63;border-radius:8px;padding:10px 14px;text-align:center;margin-bottom:12px}
 .print-box h2{font-size:1.3rem;margin:0 0 4px}
 .print-box p{margin:2px 0}
+
+/* اساتذہ کے پرنٹ والی فہرست — ہر استاد دو لائنیں، صفحہ آڑا (Landscape) */
+.print-detail{font-size:.8rem;color:var(--muted)}
+@page teachers-roster{size:A4 landscape;margin:10mm}
+.teachers-roster-print{page:teachers-roster}
 
 /* مرحلہ 65 — رسمی نتیجہ کارڈ (وفاق کے انفرادی نتیجے کی ترتیب سے
    متاثر — ہمارا اپنا نام اور اپنی علامت) */

@@ -7,6 +7,7 @@
  * پرنٹ میں صرف فہرست آتی ہے (بٹن/مینیو چھپ جاتے ہیں)۔
  * طریقہ طلبہ کی فہرست والے پرنٹ جیسا ہے (students/print)۔
  */
+import { Fragment } from "react";
 import BackButton from "@/components/BackButton";
 import PrintButton from "@/components/PrintButton";
 import { createClient } from "@/lib/supabase/server";
@@ -130,7 +131,7 @@ export default async function TeachersPrintPage({
     : "/departments/teachers";
 
   return (
-    <div className="module-view open">
+    <div className="module-view open teachers-roster-print">
       <div className="page-card">
         <div className="page-head no-print">
           <BackButton href={backHref} />
@@ -175,41 +176,54 @@ export default async function TeachersPrintPage({
                   <th>{t(lang, "exam.result.serial")}</th>
                   <th>{t(lang, "col.name")}</th>
                   <th>{t(lang, "col.father")}</th>
-                  <th>{t(lang, "teacher.form.cnic")}</th>
                   <th>{t(lang, "teacher.form.phone")}</th>
-                  <th>{t(lang, "teacher.form.qualification")}</th>
-                  <th>{t(lang, "col.position")}</th>
-                  <th>{t(lang, "col.dept")}</th>
-                  <th>{t(lang, "col.section")}</th>
-                  <th>{t(lang, "col.joining")}</th>
-                  <th>{t(lang, "student.form.address")}</th>
                 </tr>
               </thead>
               <tbody>
-                {teachers.map((tr, i) => (
-                  <tr key={tr.id}>
-                    <td>
-                      {photoUrls.get(tr.id) ? (
-                        <span className="avatar">
-                          <img src={photoUrls.get(tr.id)!} alt="" />
-                        </span>
-                      ) : (
-                        "—"
-                      )}
-                    </td>
-                    <td>{(i + 1).toLocaleString("ur-PK")}</td>
-                    <td>{tr.name}</td>
-                    <td>{tr.father_name}</td>
-                    <td dir="ltr">{tr.cnic ?? "—"}</td>
-                    <td dir="ltr">{tr.phone ?? "—"}</td>
-                    <td>{tr.qualification ?? "—"}</td>
-                    <td>{tr.position ?? "—"}</td>
-                    <td>{t(lang, `dept.${tr.department}`)}</td>
-                    <td>{t(lang, `section.${tr.section}`)}</td>
-                    <td>{formatDate(tr.joining_date)}</td>
-                    <td>{tr.address ?? "—"}</td>
-                  </tr>
-                ))}
+                {teachers.map((tr, i) => {
+                  // دوسری لائن — باقی تفصیل (خالی چیزیں نہیں دکھتیں)
+                  const detailParts = [
+                    tr.cnic
+                      ? `${t(lang, "teacher.form.cnic")}: ${tr.cnic}`
+                      : null,
+                    tr.qualification
+                      ? `${t(lang, "teacher.form.qualification")}: ${tr.qualification}`
+                      : null,
+                    tr.position
+                      ? `${t(lang, "col.position")}: ${tr.position}`
+                      : null,
+                    `${t(lang, "col.dept")}: ${t(lang, `dept.${tr.department}`)}`,
+                    `${t(lang, "col.section")}: ${t(lang, `section.${tr.section}`)}`,
+                    `${t(lang, "col.joining")}: ${formatDate(tr.joining_date)}`,
+                    tr.address
+                      ? `${t(lang, "student.form.address")}: ${tr.address}`
+                      : null,
+                  ].filter((x): x is string => !!x);
+                  return (
+                    <Fragment key={tr.id}>
+                      <tr>
+                        <td rowSpan={2}>
+                          {photoUrls.get(tr.id) ? (
+                            <span className="avatar">
+                              <img src={photoUrls.get(tr.id)!} alt="" />
+                            </span>
+                          ) : (
+                            "—"
+                          )}
+                        </td>
+                        <td rowSpan={2}>{(i + 1).toLocaleString("ur-PK")}</td>
+                        <td>{tr.name}</td>
+                        <td>{tr.father_name}</td>
+                        <td dir="ltr">{tr.phone ?? "—"}</td>
+                      </tr>
+                      <tr>
+                        <td colSpan={3} className="print-detail">
+                          {detailParts.join(" — ")}
+                        </td>
+                      </tr>
+                    </Fragment>
+                  );
+                })}
               </tbody>
             </table>
           </div>
