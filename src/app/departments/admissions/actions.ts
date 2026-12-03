@@ -23,6 +23,7 @@ import {
   type SectionId,
 } from "@/lib/students";
 import { upsertEnrollment } from "@/lib/academicYears";
+import { uploadStudentPhoto } from "@/lib/photos";
 import { isLang, t, type Lang } from "@/i18n/dictionary";
 
 /** مرحلہ 103 — فارم کے چھپے ہوئے خانے سے زبان (نہ ملی تو اردو) */
@@ -210,6 +211,21 @@ export async function addAdmission(formData: FormData): Promise<AddResult> {
     dateOfBirth = (linked.date_of_birth as string | null) ?? "";
   }
 
+  // تصویر اختیاری — صرف نئے داخلے پر؛ قدیم داخلے کی تصویر پرانی
+  // طالبہ کے ریکارڈ سے آتی ہے، یہاں سے نہیں۔ اپلوڈ پہلے، داخلہ بعد
+  // میں — اپلوڈ ناکام ہو تو کچھ محفوظ نہیں ہوتا، فارم ویسا ہی رہتا ہے۔
+  let photoPath: string | null = null;
+  if (f.admissionType === "new") {
+    const photo = formData.get("photo");
+    if (photo instanceof File && photo.size > 0) {
+      const uploaded = await uploadStudentPhoto(supabase, mine.madrasaId, photo);
+      if ("error" in uploaded) {
+        return { error: t(lang, `student.photo.err_${uploaded.error}`) };
+      }
+      photoPath = uploaded.path;
+    }
+  }
+
   const { data, error } = await supabase
     .from("admissions")
     .insert({
@@ -230,6 +246,7 @@ export async function addAdmission(formData: FormData): Promise<AddResult> {
       address: f.address || null,
       previous_madrasa: f.previousMadrasa || null,
       note: f.note || null,
+      photo_path: photoPath,
       status: "pending",
       created_by: mine.userId,
     })
@@ -392,6 +409,7 @@ export async function approveAdmission(
       admission_type: "new",
       address: (admission.address as string | null) ?? null,
       district: (admission.district as string | null) ?? null,
+      photo_path: (admission.photo_path as string | null) ?? null,
       status: "active",
     })
     .select("id")

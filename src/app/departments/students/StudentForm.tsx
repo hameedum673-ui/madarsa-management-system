@@ -8,6 +8,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import ClassSelect from "@/components/ClassSelect";
+import PhotoField from "@/components/PhotoField";
 import type { ClassOption } from "@/lib/classes";
 import {
   DEPARTMENT_IDS,
@@ -24,6 +25,7 @@ type FormAction = (
 
 export default function StudentForm({
   initial,
+  existingPhotoUrl = null,
   action,
   submitLabel,
   cancelHref,
@@ -32,6 +34,7 @@ export default function StudentForm({
   lang = "ur",
 }: {
   initial?: Partial<Student>;
+  existingPhotoUrl?: string | null;
   action: FormAction;
   submitLabel: string;
   cancelHref: string;
@@ -50,6 +53,11 @@ export default function StudentForm({
   const [section, setSection] = useState<SectionId>(
     initial?.section ?? "banat",
   );
+  // تصویر اختیاری — چنی ہوئی تصویر چھوٹی کر کے یہاں رکھی جاتی ہے،
+  // جمع کرتے وقت FormData میں ڈالی جاتی ہے (اصل فائل نہیں جاتی)
+  const [photoBlob, setPhotoBlob] = useState<Blob | null>(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [removePhoto, setRemovePhoto] = useState(false);
 
   const today = new Date().toISOString().slice(0, 10);
 
@@ -58,6 +66,8 @@ export default function StudentForm({
     setError("");
     setLoading(true);
     const formData = new FormData(e.currentTarget);
+    if (photoBlob) formData.set("photo", photoBlob, "photo.jpg");
+    if (removePhoto) formData.set("remove_photo", "1");
     const res = await action(formData);
     setLoading(false);
     if ("error" in res) {
@@ -223,6 +233,14 @@ export default function StudentForm({
         />
       </label>
 
+      <PhotoField
+        lang={lang}
+        existingPhotoUrl={existingPhotoUrl}
+        onPhoto={setPhotoBlob}
+        onBusy={setPhotoBusy}
+        onRemove={setRemovePhoto}
+      />
+
       {showStatus ? (
         <label className="field">
           <span className="field-label">{t(lang, "student.form.status")}</span>
@@ -243,7 +261,7 @@ export default function StudentForm({
       <p className="form-note">{t(lang, "student.form.note")}</p>
 
       <div className="form-actions">
-        <button className="btn-primary" type="submit" disabled={loading}>
+        <button className="btn-primary" type="submit" disabled={loading || photoBusy}>
           {loading ? t(lang, "common.wait") : submitLabel}
         </button>
         <Link className="btn-ghost" href={cancelHref}>

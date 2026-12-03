@@ -55,6 +55,7 @@ export interface Admission {
   address: string | null;
   previous_madrasa: string | null;
   note: string | null;
+  photo_path: string | null;
   status: AdmissionStatus;
   created_by: string | null;
   created_at: string;

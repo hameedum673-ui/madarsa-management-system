@@ -11,6 +11,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import ClassSelect from "@/components/ClassSelect";
+import PhotoField from "@/components/PhotoField";
 import type { ClassOption } from "@/lib/classes";
 import {
   ADMISSION_TYPE_IDS,
@@ -74,6 +75,10 @@ export default function AdmissionForm({
   const [whatsappNumber, setWhatsappNumber] = useState("");
   const [district, setDistrict] = useState("");
   const [address, setAddress] = useState("");
+  // تصویر اختیاری — چنی ہوئی تصویر چھوٹی کر کے یہاں رکھی جاتی ہے،
+  // جمع کرتے وقت FormData میں ڈالی جاتی ہے (اصل فائل نہیں جاتی)
+  const [photoBlob, setPhotoBlob] = useState<Blob | null>(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
 
   const selectedStudent =
     students.find((s) => s.id === studentId) ?? null;
@@ -126,6 +131,7 @@ export default function AdmissionForm({
     setError("");
     setLoading(true);
     const formData = new FormData(e.currentTarget);
+    if (photoBlob) formData.set("photo", photoBlob, "photo.jpg");
     const res = await action(formData);
     setLoading(false);
     if ("error" in res) {
@@ -364,6 +370,14 @@ export default function AdmissionForm({
             />
           </label>
         ) : null}
+
+        {admissionType === "new" ? (
+          <PhotoField
+            lang={lang}
+            onPhoto={setPhotoBlob}
+            onBusy={setPhotoBusy}
+          />
+        ) : null}
       </div>
 
       <label className="field">
@@ -385,7 +399,7 @@ export default function AdmissionForm({
       )}
 
       <div className="form-actions">
-        <button className="btn-primary" type="submit" disabled={loading}>
+        <button className="btn-primary" type="submit" disabled={loading || photoBusy}>
           {loading ? t(lang, "common.wait") : t(lang, "admission.form.submit")}
         </button>
         <Link className="btn-ghost" href="/departments/admissions">

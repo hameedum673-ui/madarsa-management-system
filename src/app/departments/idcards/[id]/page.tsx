@@ -15,6 +15,7 @@ import {
   type Student,
 } from "@/lib/students";
 import { todayInKarachi } from "@/lib/attendance";
+import { getStudentPhotoUrl } from "@/lib/photos";
 import SaveImageButton from "@/app/departments/idcards/[id]/SaveImageButton";
 import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
@@ -88,6 +89,8 @@ export default async function IdCardPage({
   }
   // مدرسے کا پتہ اپنے عمومی ریکارڈ سے — نہ ہو تو null
   const madrasaAddress = await getMyMadrasaAddress(supabase);
+  // طالب علم کی تصویر — ہو تو دستخط شدہ لنک، نہ ہو تو null
+  const photoUrl = await getStudentPhotoUrl(supabase, student.photo_path);
 
   const issueDate = formatDate(todayInKarachi());
 
@@ -108,7 +111,13 @@ export default async function IdCardPage({
           </div>
 
           <div className="idcard-body">
-            <div className="idcard-photo">{t(lang, "idcard.photo_ph")}</div>
+            <div className="idcard-photo">
+              {photoUrl ? (
+                <img src={photoUrl} alt="" />
+              ) : (
+                t(lang, "idcard.photo_ph")
+              )}
+            </div>
             <div className="idcard-fields">
               <div className="idcard-reg">
                 <span>{t(lang, "col.reg")}</span>
@@ -159,6 +168,7 @@ export default async function IdCardPage({
             data={{
               madrasaName,
               madrasaAddress,
+              photoUrl,
               name: student.name,
               fatherName: student.father_name,
               registrationNumber: student.registration_number,

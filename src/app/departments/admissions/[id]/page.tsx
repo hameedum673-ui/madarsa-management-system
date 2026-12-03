@@ -22,6 +22,7 @@ import {
   whatsappLink,
 } from "@/lib/whatsapp";
 import { getMyLanguage } from "@/lib/language";
+import { getStudentPhotoUrl } from "@/lib/photos";
 import { t } from "@/i18n/dictionary";
 
 function formatDate(value: string | null): string {
@@ -56,6 +57,8 @@ export default async function AdmissionDetailPage({
 
   const madrasaName = await getMadrasaNameForMessage(supabase);
   const lang = await langP;
+  // درخواست کی تصویر — ہو تو دستخط شدہ لنک، نہ ہو تو null
+  const photoUrl = await getStudentPhotoUrl(supabase, admission.photo_path);
 
   // مرحلہ 44 — داخلہ منظور ہونے کا WhatsApp پیغام (صرف منظور شدہ پر)
   const approvedLink =
@@ -87,6 +90,14 @@ export default async function AdmissionDetailPage({
         </div>
 
         <div className="detail-rows">
+          {photoUrl ? (
+            <div className="row">
+              <span>{t(lang, "student.photo.col")}</span>
+              <span>
+                <img className="photo-preview" src={photoUrl} alt="" />
+              </span>
+            </div>
+          ) : null}
           <div className="row">
             <span>{t(lang, "col.father")}</span>
             <span>{admission.father_name}</span>

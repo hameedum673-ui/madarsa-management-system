@@ -14,6 +14,8 @@ export interface CardImageData {
   madrasaName: string;
   /** اپنے مدرسے کا پتہ (عمومی ریکارڈ سے) — نہ ہو تو لائن نہیں بنتی */
   madrasaAddress: string | null;
+  /** طالب علم کی تصویر کا دستخط شدہ لنک — نہ ہو تو خالی خانہ بنتا ہے */
+  photoUrl: string | null;
   name: string;
   fatherName: string;
   registrationNumber: string;
@@ -48,6 +50,17 @@ function fitFont(
     s -= 1;
     ctx.font = `${weight} ${s}px ${FONT}`;
   }
+}
+
+/** تصویر لادیں — دستخط شدہ لنک سے؛ ناکام ہو تو خالی خانہ بنے گا */
+function loadPhoto(url: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error("photo"));
+    img.src = url;
+  });
 }
 
 export default function SaveImageButton({
@@ -108,19 +121,39 @@ export default function SaveImageButton({
       ctx.fillStyle = WHITE;
       ctx.fillText(t(lang, "idcard.title"), W / 2, 94);
 
-      // تصویر کا خالی خانہ
+      // تصویر کا خانہ — تصویر ہو تو وہ بنتی ہے، نہ ہو تو خالی خانہ
       const photoX = (W - 150) / 2;
       const photoY = 124;
-      ctx.setLineDash([6, 4]);
-      ctx.strokeStyle = "#9aa5b1";
-      ctx.lineWidth = 2;
-      ctx.strokeRect(photoX, photoY, 150, 170);
-      ctx.setLineDash([]);
-      ctx.textAlign = "center";
-      ctx.font = `15px ${FONT}`;
-      ctx.fillStyle = "#7a8794";
-      ctx.fillText(t(lang, "idcard.png.photo"), W / 2, 200);
-      ctx.fillText(t(lang, "idcard.png.paste_here"), W / 2, 224);
+      let photoDrawn = false;
+      if (data.photoUrl) {
+        try {
+          const img = await loadPhoto(data.photoUrl);
+          const scale = Math.max(150 / img.naturalWidth, 170 / img.naturalHeight);
+          const dw = img.naturalWidth * scale;
+          const dh = img.naturalHeight * scale;
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(photoX, photoY, 150, 170);
+          ctx.clip();
+          ctx.drawImage(img, photoX + (150 - dw) / 2, photoY + (170 - dh) / 2, dw, dh);
+          ctx.restore();
+          photoDrawn = true;
+        } catch {
+          photoDrawn = false;
+        }
+      }
+      if (!photoDrawn) {
+        ctx.setLineDash([6, 4]);
+        ctx.strokeStyle = "#9aa5b1";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(photoX, photoY, 150, 170);
+        ctx.setLineDash([]);
+        ctx.textAlign = "center";
+        ctx.font = `15px ${FONT}`;
+        ctx.fillStyle = "#7a8794";
+        ctx.fillText(t(lang, "idcard.png.photo"), W / 2, 200);
+        ctx.fillText(t(lang, "idcard.png.paste_here"), W / 2, 224);
+      }
 
       // رجسٹریشن نمبر کی پٹی
       const stripY = 310;

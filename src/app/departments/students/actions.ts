@@ -25,6 +25,10 @@ import {
   upsertEnrollment,
   upsertEnrollmentForYear,
 } from "@/lib/academicYears";
+import {
+  removeStudentPhoto,
+  uploadStudentPhoto,
+} from "@/lib/photos";
 import { isLang, t, type Lang } from "@/i18n/dictionary";
 
 /** مرحلہ 103 — فارم کے چھپے ہوئے خانے سے زبان (نہ ملی تو اردو) */
@@ -165,6 +169,18 @@ export async function addStudent(formData: FormData): Promise<ActionResult> {
   if (!allowedSections.has(f.section))
     return { error: t(lang, "student.err.section_denied") };
 
+  // تصویر اختیاری — اپلوڈ پہلے، ریکارڈ بعد میں؛ اپلوڈ ناکام ہو تو
+  // کچھ محفوظ نہیں ہوتا، فارم ویسا ہی رہتا ہے۔
+  let photoPath: string | null = null;
+  const photo = formData.get("photo");
+  if (photo instanceof File && photo.size > 0) {
+    const uploaded = await uploadStudentPhoto(supabase, mine.madrasaId, photo);
+    if ("error" in uploaded) {
+      return { error: t(lang, `student.photo.err_${uploaded.error}`) };
+    }
+    photoPath = uploaded.path;
+  }
+
   // اگلا رجسٹریشن نمبر: اپنے مدرسے کی طالبات کی گنتی + 1
   const { count } = await supabase
     .from("students")
@@ -189,6 +205,7 @@ export async function addStudent(formData: FormData): Promise<ActionResult> {
       admission_date: f.admissionDate,
       address: f.address || null,
       district: f.district || null,
+      photo_path: photoPath,
       status: "active",
     })
     .select("id")
@@ -255,6 +272,31 @@ export async function updateStudent(
   if (!allowedSections.has(f.section))
     return { error: t(lang, "student.err.section_denied") };
 
+  // تصویر: ہٹانا ہو یا نئی لگانی ہو — پہلے پرانی کا راستہ لیں،
+  // نئی اپلوڈ کریں، پھر ریکارڈ بدلیں؛ پرانی فائل بعد میں ہٹے گی۔
+  const removePhoto = formData.get("remove_photo") === "1";
+  const newPhoto = formData.get("photo");
+  let oldPhotoPath: string | null = null;
+  let nextPhotoPath: string | null | undefined;
+  if (removePhoto || (newPhoto instanceof File && newPhoto.size > 0)) {
+    const { data: current } = await supabase
+      .from("students")
+      .select("photo_path")
+      .eq("id", id)
+      .eq("madrasa_id", mine.madrasaId)
+      .single();
+    oldPhotoPath = (current?.photo_path as string | null) ?? null;
+  }
+  if (removePhoto) {
+    nextPhotoPath = null;
+  } else if (newPhoto instanceof File && newPhoto.size > 0) {
+    const uploaded = await uploadStudentPhoto(supabase, mine.madrasaId, newPhoto);
+    if ("error" in uploaded) {
+      return { error: t(lang, `student.photo.err_${uploaded.error}`) };
+    }
+    nextPhotoPath = uploaded.path;
+  }
+
   // RLS خود یقین دلاتی ہے کہ یہ طالبہ اسی مدرسے کی ہے
   const { data, error } = await supabase
     .from("students")
@@ -273,6 +315,7 @@ export async function updateStudent(
       district: f.district || null,
       status: status as StudentStatus,
       updated_at: new Date().toISOString(),
+      ...(nextPhotoPath !== undefined ? { photo_path: nextPhotoPath } : {}),
     })
     .eq("id", id)
     .eq("madrasa_id", mine.madrasaId)
@@ -281,6 +324,15 @@ export async function updateStudent(
 
   if (error || !data) {
     return { error: t(lang, "student.err.update_failed") };
+  }
+
+  // تصویر بدل گئی ہو تو پرانی فائل ہٹا دیں (ناکام ہو تو رہ جائے گی)
+  if (
+    nextPhotoPath !== undefined &&
+    oldPhotoPath &&
+    oldPhotoPath !== nextPhotoPath
+  ) {
+    await removeStudentPhoto(supabase, oldPhotoPath);
   }
 
   await writeAudit(supabase, mine.madrasaId, mine.userId, "student_updated", {

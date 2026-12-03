@@ -24,6 +24,7 @@ import { isModuleAllowedForMe } from "@/lib/permissions";
 import { getMyLanguage } from "@/lib/language";
 import { studentStatusLabel, t } from "@/i18n/dictionary";
 import { getStudentExamHistory } from "@/lib/exams";
+import { getStudentPhotoUrl } from "@/lib/photos";
 import StudentHistory from "@/app/departments/students/[id]/StudentHistory";
 import StudentFeeHistory, {
   type FeeHistoryRow,
@@ -58,6 +59,8 @@ export default async function StudentDetailPage({
   if (!allowedSections.has(student.section)) notFound();
   const classes = await getActiveClasses(supabase);
   const lang = await langP;
+  // طالب علم کی تصویر — ہو تو دستخط شدہ لنک، نہ ہو تو null
+  const photoUrl = await getStudentPhotoUrl(supabase, student.photo_path);
 
   // پرانے سال — صرف اسی مدرسے کے؛ میز نہ ہو تو خالی (صفحہ نہیں ٹوٹے گا)
   let pastYears: Awaited<ReturnType<typeof getPastAcademicYears>> = [];
@@ -139,6 +142,14 @@ export default async function StudentDetailPage({
         </div>
 
         <div className="detail-rows no-print">
+          {photoUrl ? (
+            <div className="row">
+              <span>{t(lang, "student.photo.col")}</span>
+              <span>
+                <img className="photo-preview" src={photoUrl} alt="" />
+              </span>
+            </div>
+          ) : null}
           <div className="row">
             <span>{t(lang, "col.reg")}</span>
             <span>{student.registration_number}</span>
@@ -197,6 +208,7 @@ export default async function StudentDetailPage({
           <h3 className="form-section-title">{t(lang, "student.detail.edit_title")}</h3>
           <StudentForm
             initial={student}
+            existingPhotoUrl={photoUrl}
             action={updateStudent.bind(null, student.id)}
             submitLabel={t(lang, "student.form.update")}
             cancelHref="/departments/students"

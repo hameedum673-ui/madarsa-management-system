@@ -19,6 +19,7 @@ import {
   type Student,
 } from "@/lib/students";
 import { getAllAcademicYears, type AcademicYear } from "@/lib/academicYears";
+import { getStudentPhotoUrl } from "@/lib/photos";
 import { isAppAdmin, isMadrasaOwner } from "@/lib/approval";
 import { getMyLanguage } from "@/lib/language";
 import { studentStatusLabel, t } from "@/i18n/dictionary";
@@ -169,6 +170,19 @@ export default async function StudentsPage({
   }
 
   const pages = pageCount(count);
+  // تصویر والی طالبات کے دستخط شدہ لنک (ایک ساتھ — فہرست میں چھوٹی تصویر)
+  const photoUrls = new Map<string, string>();
+  {
+    const entries = await Promise.all(
+      students
+        .filter((s) => s.photo_path)
+        .map(async (s) => {
+          const url = await getStudentPhotoUrl(supabase, s.photo_path);
+          return [s.id, url] as const;
+        }),
+    );
+    for (const [id, url] of entries) if (url) photoUrls.set(id, url);
+  }
   const tableMissing =
     (error as { code?: string } | null)?.code === "42P01";
 
@@ -305,6 +319,7 @@ export default async function StudentsPage({
             <table className="tbl">
               <thead>
                 <tr>
+                  <th>{t(lang, "student.photo.col")}</th>
                   <th>{t(lang, "col.reg")}</th>
                   <th>{t(lang, "col.name")}</th>
                   <th>{t(lang, "col.father")}</th>
@@ -319,6 +334,15 @@ export default async function StudentsPage({
               <tbody>
                 {students.map((s) => (
                   <tr key={s.id}>
+                    <td>
+                      {photoUrls.get(s.id) ? (
+                        <span className="avatar">
+                          <img src={photoUrls.get(s.id)!} alt="" />
+                        </span>
+                      ) : (
+                        "—"
+                      )}
+                    </td>
                     <td>
                       <Link href={`/departments/students/${s.id}`}>
                         {s.registration_number}

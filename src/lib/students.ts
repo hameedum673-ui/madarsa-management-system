@@ -58,6 +58,7 @@ export interface Student {
   admission_type: AdmissionType;
   address: string | null;
   district: string | null;
+  photo_path: string | null;
   status: StudentStatus;
   created_at: string;
   updated_at: string;
