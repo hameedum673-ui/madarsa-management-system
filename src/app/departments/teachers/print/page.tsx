@@ -93,9 +93,16 @@ export default async function TeachersPrintPage({
 
   const today = formatDate(new Date().toISOString());
   const total = teachers.length.toLocaleString("ur-PK");
+  // "سب" کی جگہ فہرست کی اصل قیمتیں — جو صفحے پر واقعی ہیں
+  const distinctDept = [...new Set(teachers.map((tc) => tc.department))].sort(
+    (a, b) => DEPARTMENT_IDS.indexOf(a) - DEPARTMENT_IDS.indexOf(b),
+  );
+  const distinctSection = [...new Set(teachers.map((tc) => tc.section))].sort(
+    (a, b) => SECTION_IDS.indexOf(a) - SECTION_IDS.indexOf(b),
+  );
   const metaLine = [
-    `${t(lang, "col.dept")}: ${department !== "all" ? t(lang, `dept.${department}`) : t(lang, "common.all")}`,
-    `${t(lang, "col.section")}: ${section !== "all" ? t(lang, `section.${section}`) : t(lang, "common.all")}`,
+    `${t(lang, "col.dept")}: ${department !== "all" ? t(lang, `dept.${department}`) : distinctDept.length > 0 ? distinctDept.map((d) => t(lang, `dept.${d}`)).join("، ") : t(lang, "common.all")}`,
+    `${t(lang, "col.section")}: ${section !== "all" ? t(lang, `section.${section}`) : distinctSection.length > 0 ? distinctSection.map((s) => t(lang, `section.${s}`)).join("، ") : t(lang, "common.all")}`,
   ].join(" — ");
 
   // واپسی — وہی فلٹر ساتھ لے کر فہرست والے صفحے پر

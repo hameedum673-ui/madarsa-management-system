@@ -184,11 +184,44 @@ export default async function StudentsPrintPage({
 
   const today = formatDate(new Date().toISOString());
   const total = students.length.toLocaleString("ur-PK");
+  // "سب" کی جگہ فہرست کی اصل قیمتیں — جو صفحے پر واقعی ہیں
+  const distinctDept = [...new Set(students.map((s) => s.department))].sort(
+    (a, b) => DEPARTMENT_IDS.indexOf(a) - DEPARTMENT_IDS.indexOf(b),
+  );
+  const distinctSection = [...new Set(students.map((s) => s.section))].sort(
+    (a, b) => SECTION_IDS.indexOf(a) - SECTION_IDS.indexOf(b),
+  );
+  const classOrder = new Map(classes.map((c, i) => [c.name, i]));
+  const distinctClass = [
+    ...new Set(
+      students.map((s) => s.class_name).filter((c): c is string => !!c),
+    ),
+  ].sort((a, b) => (classOrder.get(a) ?? 999) - (classOrder.get(b) ?? 999));
+  // سال جب "سب" ہو تو طلبہ کے داخلے والے ریکارڈ سے اصل سال
+  let yearText = yearLabel ?? t(lang, "students.year_all");
+  if (yearId === "all" && students.length > 0) {
+    const ids = students.map((s) => s.id);
+    const { data: enrYears } = await supabase
+      .from("enrollments")
+      .select("academic_year_id")
+      .in("student_id", ids);
+    const yearIds = [
+      ...new Set((enrYears ?? []).map((r) => r.academic_year_id)),
+    ];
+    const labels = yearIds
+      .map((id) => years.find((y) => y.id === id)?.label)
+      .filter((l): l is string => !!l);
+    if (labels.length > 0) {
+      yearText = labels.join("، ");
+    } else {
+      yearText = years.find((y) => y.is_current)?.label ?? yearText;
+    }
+  }
   const metaLine = [
-    `${t(lang, "students.year_filter")}: ${yearLabel ?? t(lang, "students.year_all")}`,
-    `${t(lang, "col.class")}: ${className !== "all" ? className : t(lang, "common.all")}`,
-    `${t(lang, "col.dept")}: ${department !== "all" ? t(lang, `dept.${department}`) : t(lang, "common.all")}`,
-    `${t(lang, "col.section")}: ${section !== "all" ? t(lang, `section.${section}`) : t(lang, "common.all")}`,
+    `${t(lang, "students.year_filter")}: ${yearText}`,
+    `${t(lang, "col.class")}: ${className !== "all" ? className : distinctClass.length > 0 ? distinctClass.join("، ") : t(lang, "common.all")}`,
+    `${t(lang, "col.dept")}: ${department !== "all" ? t(lang, `dept.${department}`) : distinctDept.length > 0 ? distinctDept.map((d) => t(lang, `dept.${d}`)).join("، ") : t(lang, "common.all")}`,
+    `${t(lang, "col.section")}: ${section !== "all" ? t(lang, `section.${section}`) : distinctSection.length > 0 ? distinctSection.map((s) => t(lang, `section.${s}`)).join("، ") : t(lang, "common.all")}`,
   ].join(" — ");
 
   // واپسی — وہی فلٹر ساتھ لے کر فہرست والے صفحے پر
