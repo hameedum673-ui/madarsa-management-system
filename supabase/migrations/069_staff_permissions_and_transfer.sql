@@ -55,9 +55,13 @@ alter table public.user_permissions
   ));
 
 -- ---------- حصہ 2: ٹرائل والا Gmail عملہ بنانا ----------
+-- پہلے پرانا فنکشن ہٹائیں — نتیجے کا نام بدلا ہے، اور CREATE OR REPLACE
+-- سے نتیجے کی قسم نہیں بدلتی (خرابی 42P13)۔
+drop function if exists public.transfer_gmail_to_staff(text, uuid, text, text, text, text, uuid);
+
 -- نوٹ: نتیجے کا نام result_status رکھا گیا ہے — status نام approved_users
 -- کے کالم سے ٹکراتا تھا اور فنکشن چلتے ہی خرابی 42702 دیتا تھا۔
--- UPDATE میں بھی status لکھنا مبہم ہوتا، اس لیے نام ہی بدل دیا گیا۔
+-- UPDATE میں بھی status لکھنا مبہم ہوتا، اس لیے نام ہی بدل دیا گیا。
 create or replace function public.transfer_gmail_to_staff(
   p_email text,
   p_madrasa_id uuid,
