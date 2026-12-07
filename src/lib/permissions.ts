@@ -12,7 +12,7 @@ import type { createClient } from "@/lib/supabase/server";
 
 type ServerClient = Awaited<ReturnType<typeof createClient>>;
 
-/** وہ 26 شعبے جن کی اجازت ایڈمن مقرر کر سکتا ہے (مرحلہ 48 سے عشر بھی) */
+/** وہ 27 شعبے جن کی اجازت ایڈمن مقرر کر سکتا ہے (مرحلہ 48 سے عشر بھی، مرحلہ 100/101 سے لائبریری بھی) */
 export const PERMISSION_MODULE_IDS: string[] = GROUPS.flatMap((g) =>
   g.modules
     .filter(

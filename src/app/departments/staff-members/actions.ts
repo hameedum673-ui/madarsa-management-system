@@ -3,7 +3,10 @@
  * مالک اپنے مدرسے میں عملہ شامل کرتا ہے — نیا مدرسہ نہیں بنتا؛
  * عملہ مالک کے مدرسے سے جڑتا ہے اور صرف وہی شعبے دیکھتا ہے جو مالک کھولے۔
  * ہر کام سرور پر جانچا جاتا ہے؛ RLS پالیسیاں بھی ہر لکھنے پر لاگو ہوتی ہیں۔
- * نوٹ: جس Gmail کا پہلے سے اپنا مدرسہ/منظوری ہے، اسے عملہ نہیں بنایا جا سکتا۔
+ * نوٹ (مرحلہ 069): جس Gmail کا پہلے سے اپنا مدرسہ ہے، وہ بھی عملہ بن سکتا
+ * ہے — اگر وہ صرف زیرِ منظوری ہے (مدرسہ ہی نہیں) یا اس کا مدرسہ خالی ہے
+ * (نہ طالب علم، نہ استاد، نہ داخلہ، نہ عملہ) تو اسے اس مدرسے کا عملہ بنا
+ * دیا جاتا ہے۔ ڈیٹا والے مدرسے کا مالک منتقل نہیں ہوتا۔
  */
 "use server";
 
@@ -183,39 +186,85 @@ export async function addStaffMember(
   if ("error" in checked) return { error: checked.error };
   const { supabase, madrasaId, userId } = checked;
 
-  // جس Gmail کا پہلے سے اپنا مدرسہ/منظوری ہے، اسے عملہ نہیں بنایا جا سکتا
-  const { data: existing } = await supabase
+  // مرحلہ 069 — پہلے محفوظ منتقلی آزمائیں (زیرِ منظوری قطار اپنانا، یا
+  // خالی ٹرائل مدرسے کے مالک کو عملہ بنانا)۔ فنکشن نہ ہو (SQL نہ چلی ہو)
+  // تو پرانا راستہ چلتا ہے — نیا Gmail پھر بھی شامل ہو جاتا ہے۔
+  let staffId: string | null = null;
+  let transferredFrom: string | null = null;
+  const { data: existingBefore } = await supabase
     .from("approved_users")
-    .select("id, status")
+    .select("assigned_madrasa_id")
     .eq("email", email)
     .single();
-  if (existing) {
-    return {
-      error: t(lang, "staffm.err.own_madrasa"),
-    };
+  const oldMadrasaId =
+    (existingBefore as { assigned_madrasa_id?: string | null } | null)
+      ?.assigned_madrasa_id ?? null;
+
+  const { data: moved, error: rpcError } = await supabase.rpc(
+    "transfer_gmail_to_staff",
+    {
+      p_email: email,
+      p_madrasa_id: madrasaId,
+      p_designation: designation,
+      p_role: role,
+      p_name: name,
+      p_whatsapp: whatsapp || "",
+      p_approved_by: userId,
+    },
+  );
+  if (!rpcError && moved) {
+    const m = moved as { status?: string; staff_id?: string | null };
+    if (m.status === "ok" && m.staff_id) {
+      staffId = m.staff_id;
+      if (oldMadrasaId && oldMadrasaId !== madrasaId)
+        transferredFrom = oldMadrasaId;
+    } else if (m.status === "has_data") {
+      return { error: t(lang, "staffm.err.own_madrasa_data") };
+    } else if (m.status === "other_staff") {
+      return { error: t(lang, "staffm.err.other_staff") };
+    } else if (m.status === "already_here") {
+      return { error: t(lang, "staffm.err.email_exists") };
+    } else if (m.status === "not_owner") {
+      return { error: t(lang, "staffm.err.owner_only") };
+    }
+    // 'not_found' → نیچے نیا ریکارڈ بنتا ہے
   }
 
-  const { data, error } = await supabase
-    .from("approved_users")
-    .insert({
-      email,
-      name,
-      whatsapp: whatsapp || null,
-      status: "approved",
-      assigned_role: role as MadrasaRole,
-      assigned_madrasa_id: madrasaId,
-      member_type: "staff",
-      designation,
-      approved_by: userId,
-    })
-    .select("id")
-    .single();
-  if (error || !data) {
-    if ((error as { code?: string } | null)?.code === "23505")
-      return { error: t(lang, "staffm.err.email_exists") };
-    return { error: t(lang, "staffm.err.add_failed") };
+  if (!staffId) {
+    // پرانا راستہ — یا تو فنکشن نہیں چلی، یا Gmail بالکل نیا ہے
+    const { data: existing } = await supabase
+      .from("approved_users")
+      .select("id, status")
+      .eq("email", email)
+      .single();
+    if (existing) {
+      return {
+        error: t(lang, "staffm.err.own_madrasa"),
+      };
+    }
+
+    const { data, error } = await supabase
+      .from("approved_users")
+      .insert({
+        email,
+        name,
+        whatsapp: whatsapp || null,
+        status: "approved",
+        assigned_role: role as MadrasaRole,
+        assigned_madrasa_id: madrasaId,
+        member_type: "staff",
+        designation,
+        approved_by: userId,
+      })
+      .select("id")
+      .single();
+    if (error || !data) {
+      if ((error as { code?: string } | null)?.code === "23505")
+        return { error: t(lang, "staffm.err.email_exists") };
+      return { error: t(lang, "staffm.err.add_failed") };
+    }
+    staffId = (data as { id: string }).id;
   }
-  const staffId = (data as { id: string }).id;
 
   // اجازتیں — ہر ماڈیول کی واضح قطار
   const permError = await saveStaffPermissionRows(
@@ -240,6 +289,7 @@ export async function addStaffMember(
     email,
     designation,
     role,
+    ...(transferredFrom ? { transferred_from: transferredFrom } : {}),
   });
 
   revalidatePath("/departments/staff-members");
