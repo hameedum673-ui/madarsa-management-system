@@ -138,6 +138,76 @@ export default async function MonthlyPage({
   }[]).filter((r) =>
     effectiveSections.has((r.section ?? "banat") as SectionId),
   );
+  // منسوخ شدہ رسیدیں — خلاصے میں نہیں گنتیں، مگر ان کے نمبر خلاصے کے نیچے
+  // دکھائے جاتے ہیں تاکہ نمبروں کا خالی سلسلہ سمجھ آئے (مثال: R-0005 منسوخ
+  // ہو تو اگلی رسید R-0006 بنتی ہے — نمبر دوبارہ استعمال نہیں ہوتا)۔
+  // شعبے کا فلٹر وہی ہے جو فعال ریکارڈوں پر لگتا ہے۔
+  const { data: voidedFeesData } = await supabase
+    .from("fee_payments")
+    .select("receipt_number, students(section)")
+    .eq("fee_month", month)
+    .eq("status", "voided");
+  const voidedFees = ((voidedFeesData ?? []) as unknown as {
+    receipt_number: string;
+    students: { section: string } | null;
+  }[]).filter((f) =>
+    effectiveSections.has((f.students?.section ?? "banat") as SectionId),
+  );
+  const { data: voidedExpensesData } = await supabase
+    .from("expenses")
+    .select("voucher_number, section")
+    .gte("expense_date", `${month}-01`)
+    .lt("expense_date", nextMonthStart(month))
+    .eq("status", "voided");
+  const voidedExpenses = ((voidedExpensesData ?? []) as {
+    voucher_number: string;
+    section: string;
+  }[]).filter((e) =>
+    effectiveSections.has((e.section ?? "banat") as SectionId),
+  );
+  const { data: voidedDonationsData } = await supabase
+    .from("donations")
+    .select("receipt_number, section")
+    .gte("donation_date", `${month}-01`)
+    .lt("donation_date", nextMonthStart(month))
+    .eq("status", "voided");
+  const voidedDonations = ((voidedDonationsData ?? []) as {
+    receipt_number: string;
+    section: string;
+  }[]).filter((d) =>
+    effectiveSections.has((d.section ?? "banat") as SectionId),
+  );
+  const { data: voidedZakatData } = await supabase
+    .from("zakat_records")
+    .select("receipt_number, section")
+    .gte("record_date", `${month}-01`)
+    .lt("record_date", nextMonthStart(month))
+    .eq("status", "voided");
+  const voidedZakat = ((voidedZakatData ?? []) as {
+    receipt_number: string;
+    section: string;
+  }[]).filter((r) =>
+    effectiveSections.has((r.section ?? "banat") as SectionId),
+  );
+  const { data: voidedUshrData } = await supabase
+    .from("ushr_records")
+    .select("receipt_number, section")
+    .gte("record_date", `${month}-01`)
+    .lt("record_date", nextMonthStart(month))
+    .eq("status", "voided");
+  const voidedUshr = ((voidedUshrData ?? []) as {
+    receipt_number: string;
+    section: string;
+  }[]).filter((r) =>
+    effectiveSections.has((r.section ?? "banat") as SectionId),
+  );
+  const voidedNumbers = [
+    ...voidedFees.map((f) => f.receipt_number),
+    ...voidedExpenses.map((e) => e.voucher_number),
+    ...voidedDonations.map((d) => d.receipt_number),
+    ...voidedZakat.map((r) => r.receipt_number),
+    ...voidedUshr.map((r) => r.receipt_number),
+  ].filter(Boolean);
   // مرحلہ 49 — تقسیم ختم: صرف "وصولی" گنی جاتی ہے
   const netOf = (rows: { kind: string; amount: number }[]) =>
     rows
@@ -308,6 +378,14 @@ export default async function MonthlyPage({
                 </span>
               </div>
             </div>
+
+            {voidedNumbers.length > 0 && (
+              <>
+                <h3 className="form-section-title">{t(lang, "monthly.voided_title")}</h3>
+                <p className="sub">{voidedNumbers.join("، ")}</p>
+                <p className="sub">{t(lang, "monthly.voided_note")}</p>
+              </>
+            )}
 
             <h3 className="form-section-title">{t(lang, "monthly.expenses_by_category")}</h3>
             {categoryRows.length === 0 ? (
