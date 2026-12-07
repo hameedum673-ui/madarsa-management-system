@@ -55,6 +55,9 @@ alter table public.user_permissions
   ));
 
 -- ---------- حصہ 2: ٹرائل والا Gmail عملہ بنانا ----------
+-- نوٹ: نتیجے کا نام result_status رکھا گیا ہے — status نام approved_users
+-- کے کالم سے ٹکراتا تھا اور فنکشن چلتے ہی خرابی 42702 دیتا تھا۔
+-- UPDATE میں بھی status لکھنا مبہم ہوتا، اس لیے نام ہی بدل دیا گیا۔
 create or replace function public.transfer_gmail_to_staff(
   p_email text,
   p_madrasa_id uuid,
@@ -64,7 +67,7 @@ create or replace function public.transfer_gmail_to_staff(
   p_whatsapp text,
   p_approved_by uuid
 )
-returns table (status text, staff_id uuid)
+returns table (result_status text, staff_id uuid)
 language plpgsql
 security definer
 set search_path = public
@@ -75,8 +78,6 @@ declare
   v_n integer;
 begin
   -- صرف وہ مالک بلا سکتا ہے جس کا یہ مدرسہ ہے
-  -- نوٹ: status یہاں approved_users.status ہے، ورنہ فنکشن کا اپنا
-  -- نتیجہ (status) مبہم ہو جاتا ہے — Postgres خرابی 42702
   if not exists (
     select 1 from public.approved_users
     where lower(email) = lower(auth.email())

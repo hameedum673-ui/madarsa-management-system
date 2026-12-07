@@ -213,18 +213,18 @@ export async function addStaffMember(
     },
   );
   if (!rpcError && moved) {
-    const m = moved as { status?: string; staff_id?: string | null };
-    if (m.status === "ok" && m.staff_id) {
+    const m = moved as { result_status?: string; staff_id?: string | null };
+    if (m.result_status === "ok" && m.staff_id) {
       staffId = m.staff_id;
       if (oldMadrasaId && oldMadrasaId !== madrasaId)
         transferredFrom = oldMadrasaId;
-    } else if (m.status === "has_data") {
+    } else if (m.result_status === "has_data") {
       return { error: t(lang, "staffm.err.own_madrasa_data") };
-    } else if (m.status === "other_staff") {
+    } else if (m.result_status === "other_staff") {
       return { error: t(lang, "staffm.err.other_staff") };
-    } else if (m.status === "already_here") {
+    } else if (m.result_status === "already_here") {
       return { error: t(lang, "staffm.err.email_exists") };
-    } else if (m.status === "not_owner") {
+    } else if (m.result_status === "not_owner") {
       return { error: t(lang, "staffm.err.owner_only") };
     }
     // 'not_found' → نیچے نیا ریکارڈ بنتا ہے
