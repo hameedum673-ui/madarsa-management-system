@@ -75,12 +75,14 @@ declare
   v_n integer;
 begin
   -- صرف وہ مالک بلا سکتا ہے جس کا یہ مدرسہ ہے
+  -- نوٹ: status یہاں approved_users.status ہے، ورنہ فنکشن کا اپنا
+  -- نتیجہ (status) مبہم ہو جاتا ہے — Postgres خرابی 42702
   if not exists (
     select 1 from public.approved_users
     where lower(email) = lower(auth.email())
       and assigned_madrasa_id = p_madrasa_id
       and member_type = 'owner'
-      and status = 'approved'
+      and approved_users.status = 'approved'
   ) then
     return query select 'not_owner'::text, null::uuid;
     return;
