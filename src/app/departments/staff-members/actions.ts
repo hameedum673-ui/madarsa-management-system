@@ -7,6 +7,9 @@
  * ہے — اگر وہ صرف زیرِ منظوری ہے (مدرسہ ہی نہیں) یا اس کا مدرسہ خالی ہے
  * (نہ طالب علم، نہ استاد، نہ داخلہ، نہ عملہ) تو اسے اس مدرسے کا عملہ بنا
  * دیا جاتا ہے۔ ڈیٹا والے مدرسے کا مالک منتقل نہیں ہوتا۔
+ * نوٹ (مرحلہ 070): اپنا Gmail عملہ نہیں بن سکتا ('self')، اور خالی کی
+ * جانچ میں پیسے کے ریکارڈ، جماعتیں، امتحانات، اطلاعات اور دستاویزات بھی
+ * گنے جاتے ہیں۔
  */
 "use server";
 
@@ -218,6 +221,8 @@ export async function addStaffMember(
       staffId = m.staff_id;
       if (oldMadrasaId && oldMadrasaId !== madrasaId)
         transferredFrom = oldMadrasaId;
+    } else if (m.result_status === "self") {
+      return { error: t(lang, "staffm.err.self_add") };
     } else if (m.result_status === "has_data") {
       return { error: t(lang, "staffm.err.own_madrasa_data") };
     } else if (m.result_status === "other_staff") {
