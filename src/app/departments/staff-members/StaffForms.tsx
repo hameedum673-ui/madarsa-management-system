@@ -423,7 +423,8 @@ export function StaffList({
 
   return (
     <>
-      <table className="tbl">
+      <div className="tbl-wrap">
+        <table className="tbl">
         <thead>
           <tr>
             <th>{t(lang, "col.name")}</th>
@@ -478,7 +479,8 @@ export function StaffList({
             );
           })}
         </tbody>
-      </table>
+        </table>
+      </div>
 
       {editing ? (
         <div style={{ marginTop: 16 }}>
