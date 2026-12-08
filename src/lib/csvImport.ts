@@ -113,6 +113,15 @@ function clean(value: string | undefined, max = 200): string {
 }
 
 /**
+ * کوڈ کی نرم جانچ — شعبہ/حصہ: چھوٹے/بڑے حرف، ہائفن یا خالی جگہ
+ * سب چلیں (Dars-E-Nizami، dars e nizami، BANAT) — اصل شکل میں
+ * بدل کر جانچیں۔ اردو یا غلط نام پھر بھی غلطی دے گا۔
+ */
+function normalizeCode(value: string): string {
+  return value.trim().toLowerCase().replace(/[\s-]+/g, "_");
+}
+
+/**
  * تاریخ — دو شکلیں قبول: DD-MM-YYYY (05-04-2025 — اب یہی بتائی جاتی ہے)
  * اور پرانی YYYY-MM-DD (پہلے سے بنی فائلیں چلتی رہیں)۔ درست ہو تو
  * ISO شکل (YYYY-MM-DD) ورنہ null۔ پہلا حصہ 4 ہندسوں کا ہو تو سال پہلے۔
@@ -187,8 +196,8 @@ export function validateImportRow(
     fields[IMPORT_HEADERS.indexOf("guardian_name")],
     100,
   );
-  const department = byHeader("department");
-  const section = byHeader("section");
+  const department = normalizeCode(byHeader("department"));
+  const section = normalizeCode(byHeader("section"));
   const className = clean(fields[IMPORT_HEADERS.indexOf("class_name")], 100);
   const admissionDateRaw = clean(
     fields[IMPORT_HEADERS.indexOf("admission_date")],

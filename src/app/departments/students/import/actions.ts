@@ -126,7 +126,9 @@ export async function previewImport(
   const records = parseCsv(text);
   if (records.length === 0)
     return { error: t(lang, "student.import.err.no_rows") };
-  const header = records[0].map((h) => h.trim().toLowerCase());
+  const header = records[0].map((h) =>
+    h.trim().toLowerCase().replace(/[\s-]+/g, "_"),
+  );
   // سرخی: نئی فائل (12 کالم) یا پرانی فائل (8 تا 11 کالم — نئے
   // کالموں کے بغیر) — سب چلیں؛ کالموں کی ترتیب وہی رہے
   const headerOk =
