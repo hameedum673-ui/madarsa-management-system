@@ -25,6 +25,7 @@ import {
   IMPORT_HEADERS,
   IMPORT_MAX_BYTES,
   IMPORT_MAX_ROWS,
+  IMPORT_MIN_HEADERS,
   duplicateKey,
   parseCsv,
   validateImportRow,
@@ -126,11 +127,11 @@ export async function previewImport(
   if (records.length === 0)
     return { error: t(lang, "student.import.err.no_rows") };
   const header = records[0].map((h) => h.trim().toLowerCase());
-  // سرخی: نئی فائل (9 کالم، پتہ سمیت) یا پرانی فائل (8 کالم، پتہ
-  // بغیر) — دونوں چلیں؛ کالموں کی ترتیب وہی رہے
+  // سرخی: نئی فائل (12 کالم) یا پرانی فائل (8 تا 11 کالم — نئے
+  // کالموں کے بغیر) — سب چلیں؛ کالموں کی ترتیب وہی رہے
   const headerOk =
-    (header.length === IMPORT_HEADERS.length ||
-      header.length === IMPORT_HEADERS.length - 1) &&
+    header.length >= IMPORT_MIN_HEADERS &&
+    header.length <= IMPORT_HEADERS.length &&
     IMPORT_HEADERS.slice(0, header.length).every((h, i) => header[i] === h);
   if (!headerOk)
     return { error: t(lang, "student.import.err.bad_header") };
@@ -273,6 +274,12 @@ export async function confirmImport(
           return r.district ?? "";
         case "address":
           return r.address ?? "";
+        case "guardian_phone":
+          return r.guardianPhone ?? "";
+        case "whatsapp_number":
+          return r.whatsappNumber ?? "";
+        case "date_of_birth":
+          return r.dateOfBirth ?? "";
         default:
           return "";
       }
@@ -308,6 +315,9 @@ export async function confirmImport(
         admission_date: clean.admissionDate,
         district: clean.district || null,
         address: clean.address || null,
+        guardian_phone: clean.guardianPhone || null,
+        whatsapp_number: clean.whatsappNumber || null,
+        date_of_birth: clean.dateOfBirth || null,
         status: "active",
       })
       .select("id")
@@ -335,6 +345,9 @@ export async function confirmImport(
             admission_date: clean.admissionDate,
             district: clean.district || null,
             address: clean.address || null,
+            guardian_phone: clean.guardianPhone || null,
+            whatsapp_number: clean.whatsappNumber || null,
+            date_of_birth: clean.dateOfBirth || null,
             status: "active",
           })
           .select("id")

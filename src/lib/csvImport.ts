@@ -25,7 +25,14 @@ export const IMPORT_HEADERS = [
   "district",
   "guardian_name",
   "address",
+  // نئے کالم — آخر میں، تاکہ پرانی فائلیں سرخی کی ترتیب سے ملتی رہیں
+  "guardian_phone",
+  "whatsapp_number",
+  "date_of_birth",
 ] as const;
+
+// سب سے چھوٹی سرخی — پرانی فائل (8 کالم، پتہ بغیر) بھی چلے
+export const IMPORT_MIN_HEADERS = 8;
 
 export interface ImportRow {
   /** فائل میں قطار کا نمبر (سرخی = 1) — غلطی/خلاصہ دکھانے کے لیے */
@@ -39,6 +46,9 @@ export interface ImportRow {
   admissionDate: string;
   district: string;
   address: string;
+  guardianPhone: string;
+  whatsappNumber: string;
+  dateOfBirth: string;
 }
 
 /** CSV متن کو قطاروں میں توڑیں — ہر قطار کھیتوں کی فہرست */
@@ -147,7 +157,16 @@ export type RowErrorKey =
   | "student.err.section_invalid"
   | "student.err.admission_date_invalid"
   | "student.err.admission_date_future"
+  | "student.err.dob_invalid"
+  | "student.err.dob_future"
+  | "student.err.phone_invalid"
+  | "student.err.whatsapp_invalid"
   | "student.err.section_denied";
+
+/** فون — فارم (addStudent) والا اصول: خالی چلے، ورنہ 7 تا 20 حرف */
+function validPhone(value: string): boolean {
+  return value === "" || /^[0-9+\-()\s]{7,20}$/.test(value);
+}
 
 /**
  * ایک قطار کی جانچ — فارم (validateFields) والے اصول۔
@@ -178,8 +197,24 @@ export function validateImportRow(
   // دونوں شکلیں قبول؛ محفوظ ہمیشہ ISO شکل ہوتی ہے
   const admissionDate = normalizeDate(admissionDateRaw);
   const district = clean(fields[IMPORT_HEADERS.indexOf("district")], 100);
-  // پتہ — آخری کالم، اختیاری (پرانی 8 کالم والی فائل میں یہ کھیت نہیں ہوتا)
+  // پتہ — اختیاری (پرانی 8 کالم والی فائل میں یہ کھیت نہیں ہوتا)
   const address = clean(fields[IMPORT_HEADERS.indexOf("address")], 500);
+  // نئے کالم — اختیاری (پرانی فائل میں یہ کھیت نہیں ہوتے)
+  const guardianPhone = clean(
+    fields[IMPORT_HEADERS.indexOf("guardian_phone")],
+    20,
+  );
+  const whatsappNumber = clean(
+    fields[IMPORT_HEADERS.indexOf("whatsapp_number")],
+    20,
+  );
+  const dateOfBirthRaw = clean(
+    fields[IMPORT_HEADERS.indexOf("date_of_birth")],
+    10,
+  );
+  const dateOfBirth = dateOfBirthRaw
+    ? normalizeDate(dateOfBirthRaw)
+    : null;
 
   if (!name) return { errorKey: "student.err.name_required" };
   if (!fatherName) return { errorKey: "student.err.father_required" };
@@ -191,6 +226,14 @@ export function validateImportRow(
     return { errorKey: "student.err.admission_date_invalid" };
   if (!notFuture(admissionDate))
     return { errorKey: "student.err.admission_date_future" };
+  if (dateOfBirthRaw && !dateOfBirth)
+    return { errorKey: "student.err.dob_invalid" };
+  if (dateOfBirth && !notFuture(dateOfBirth))
+    return { errorKey: "student.err.dob_future" };
+  if (!validPhone(guardianPhone))
+    return { errorKey: "student.err.phone_invalid" };
+  if (!validPhone(whatsappNumber))
+    return { errorKey: "student.err.whatsapp_invalid" };
   if (!allowedSections.has(section as SectionId))
     return { errorKey: "student.err.section_denied" };
 
@@ -206,6 +249,9 @@ export function validateImportRow(
       admissionDate,
       district,
       address,
+      guardianPhone,
+      whatsappNumber,
+      dateOfBirth: dateOfBirth ?? "",
     },
   };
 }

@@ -210,11 +210,12 @@ export default function StudentForm({
         </label>
       </div>
 
-      <label className="field">
+      <label className="field field-full">
         <span className="field-label">{t(lang, "student.form.address")}</span>
         <textarea
           className="field-input field-textarea"
           name="address"
+          rows={4}
           maxLength={500}
           defaultValue={initial?.address ?? ""}
           placeholder={t(lang, "student.form.address_ph")}
