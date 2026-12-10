@@ -11,7 +11,7 @@ export default function PrintButton({ lang = "ur" }: { lang?: Lang }) {
   return (
     <button
       type="button"
-      className="btn-primary"
+      className="btn-primary no-print"
       onClick={() => window.print()}
     >
       {t(lang, "common.print")}

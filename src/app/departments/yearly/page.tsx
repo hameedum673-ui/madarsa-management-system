@@ -8,6 +8,7 @@
  */
 import Link from "next/link";
 import BackButton from "@/components/BackButton";
+import PrintButton from "@/components/PrintButton";
 import { createClient } from "@/lib/supabase/server";
 import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
@@ -318,9 +319,10 @@ export default async function YearlyPage({
           <BackButton href="/departments/reports-hub" />
           <h2>{t(lang, "yearly.title")}</h2>
           <span className="page-count">{year}</span>
+          <PrintButton lang={lang} />
         </div>
 
-        <form className="att-controls" method="get">
+        <form className="att-controls no-print" method="get">
           <label className="field">
             <span className="field-label">{t(lang, "yearly.year_label")}</span>
             <input
@@ -360,7 +362,7 @@ export default async function YearlyPage({
         ) : (
           <>
             <h3 className="form-section-title">{t(lang, "yearly.closing_title")}</h3>
-            <div className="form-actions">
+            <div className="form-actions no-print">
               <CloseYearButton
                 year={year}
                 allClosed={closedMonths.size === 12}

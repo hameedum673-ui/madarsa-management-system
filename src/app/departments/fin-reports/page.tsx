@@ -8,6 +8,7 @@
  */
 import Link from "next/link";
 import BackButton from "@/components/BackButton";
+import PrintButton from "@/components/PrintButton";
 import { createClient } from "@/lib/supabase/server";
 import { SECTION_IDS, type SectionId } from "@/lib/students";
 import {
@@ -199,9 +200,10 @@ export default async function FinReportsPage({
               to: formatDate(to),
             })}
           </span>
+          <PrintButton lang={lang} />
         </div>
 
-        <form className="att-controls" method="get">
+        <form className="att-controls no-print" method="get">
           <label className="field">
             <span className="field-label">{t(lang, "finreports.from_label")}</span>
             <input
@@ -439,7 +441,7 @@ export default async function FinReportsPage({
               </div>
             )}
 
-            <div className="form-actions">
+            <div className="form-actions no-print">
               <Link className="btn-ghost" href="/departments/monthly">
                 {t(lang, "finreports.view_monthly")}
               </Link>

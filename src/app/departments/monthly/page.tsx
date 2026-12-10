@@ -7,6 +7,7 @@
  */
 import Link from "next/link";
 import BackButton from "@/components/BackButton";
+import PrintButton from "@/components/PrintButton";
 import { createClient } from "@/lib/supabase/server";
 import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
@@ -270,9 +271,10 @@ export default async function MonthlyPage({
           <BackButton href="/departments/reports-hub" />
           <h2>{t(lang, "monthly.title")}</h2>
           <span className="page-count">{formatMonthUrdu(month)}</span>
+          <PrintButton lang={lang} />
         </div>
 
-        <form className="att-controls" method="get">
+        <form className="att-controls no-print" method="get">
           <label className="field">
             <span className="field-label">{t(lang, "fees.month")}</span>
             <input
@@ -321,7 +323,7 @@ export default async function MonthlyPage({
                 </span>
               </div>
             </div>
-            <div className="form-actions">
+            <div className="form-actions no-print">
               <MonthClosingControls month={month} isClosed={monthClosed} lang={lang} />
             </div>
 
@@ -465,7 +467,7 @@ export default async function MonthlyPage({
               </div>
             )}
 
-            <div className="form-actions">
+            <div className="form-actions no-print">
               <Link
                 className="btn-ghost"
                 href={`/departments/income/fees?month=${month}`}
