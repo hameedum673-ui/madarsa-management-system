@@ -252,21 +252,6 @@ export default async function MonthlyPage({
     (c) => (byCategory.get(c) ?? 0) > 0,
   ).sort((a, b) => (byCategory.get(b) ?? 0) - (byCategory.get(a) ?? 0));
 
-  const byMethod = new Map<PaymentMethod, number>();
-  for (const f of fees) {
-    byMethod.set(f.payment_method, (byMethod.get(f.payment_method) ?? 0) + f.amount);
-  }
-  const methodRows = PAYMENT_METHODS.filter(
-    (m) => (byMethod.get(m) ?? 0) > 0,
-  ).sort((a, b) => (byMethod.get(b) ?? 0) - (byMethod.get(a) ?? 0));
-
-  const byKind = new Map<DonationKind, number>();
-  for (const d of donations) {
-    byKind.set(d.kind, (byKind.get(d.kind) ?? 0) + d.amount);
-  }
-  const kindRows = DONATION_KINDS.filter(
-    (k) => (byKind.get(k) ?? 0) > 0,
-  ).sort((a, b) => (byKind.get(b) ?? 0) - (byKind.get(a) ?? 0));
 
   return (
     <div className="module-view open">
@@ -430,57 +415,6 @@ export default async function MonthlyPage({
               </div>
             )}
 
-            <h3 className="form-section-title">{t(lang, "monthly.fees_by_method")}</h3>
-            {methodRows.length === 0 ? (
-              <p className="empty-state">{t(lang, "monthly.no_fees")}</p>
-            ) : (
-              <div className="tbl-wrap">
-                <table className="tbl">
-                  <thead>
-                    <tr>
-                      <th>{t(lang, "col.method")}</th>
-                      <th>{t(lang, "exp.col_amount")}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {methodRows.map((m) => (
-                      <tr key={m}>
-                        <td>{t(lang, `fee.method.${m}`)}</td>
-                        <td>
-                          {t(lang, "common.money", { n: (byMethod.get(m) ?? 0).toLocaleString("ur-PK") })}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-
-            <h3 className="form-section-title">{t(lang, "monthly.donations_by_kind")}</h3>
-            {kindRows.length === 0 ? (
-              <p className="empty-state">{t(lang, "monthly.no_donations")}</p>
-            ) : (
-              <div className="tbl-wrap">
-                <table className="tbl">
-                  <thead>
-                    <tr>
-                      <th>{t(lang, "col.type")}</th>
-                      <th>{t(lang, "exp.col_amount")}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {kindRows.map((k) => (
-                      <tr key={k}>
-                        <td>{t(lang, `monthly.kind.${k}`)}</td>
-                        <td>
-                          {t(lang, "common.money", { n: (byKind.get(k) ?? 0).toLocaleString("ur-PK") })}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
 
             <div className="form-actions no-print">
               <Link
