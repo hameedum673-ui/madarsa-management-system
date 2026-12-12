@@ -111,3 +111,26 @@ export async function getMyMadrasaAddress(
     return null;
   }
 }
+
+/**
+ * لاگ اِن صارف کے مدرسے کا نام نکالیں (پرنٹ والے سرنامے کے لیے)۔
+ * نام نہ ملے تو null — کال کرنے والا نظام کا نام دکھا دے۔
+ */
+export async function getMyMadrasaName(
+  supabase: ServerClient,
+): Promise<string | null> {
+  try {
+    const mine = await getMyMadrasa(supabase);
+    if (!mine) return null;
+    const { data, error } = await supabase
+      .from("madrasas")
+      .select("name")
+      .eq("id", mine.madrasaId)
+      .maybeSingle();
+    if (error || !data) return null;
+    const name = (data.name as string | undefined)?.trim();
+    return name ? name : null;
+  } catch {
+    return null;
+  }
+}

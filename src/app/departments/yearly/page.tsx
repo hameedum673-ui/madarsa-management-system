@@ -12,7 +12,12 @@ import PrintButton from "@/components/PrintButton";
 import { createClient } from "@/lib/supabase/server";
 import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
-import { SECTION_IDS, SECTION_LABELS, type SectionId } from "@/lib/students";
+import {
+  SECTION_IDS,
+  SECTION_LABELS,
+  getMyMadrasaName,
+  type SectionId,
+} from "@/lib/students";
 import {
   getMyAllowedSections,
   getMySectionFilter,
@@ -63,6 +68,9 @@ export default async function YearlyPage({
 
   const supabase = await createClient();
   const lang = await getMyLanguage();
+  // پرنٹ والے سرنامے کے لیے مدرسے کا نام
+  const madrasaName =
+    (await getMyMadrasaName(supabase)) ?? t(lang, "app.name");
   // مرحلہ 54 — اجازت والے شعبے (بنین / بنات)
   const allowedSections = await getMyAllowedSections(supabase);
   // مرحلہ 55 — چنا ہوا شعبہ (بنین / بنات / سب)
@@ -315,11 +323,22 @@ export default async function YearlyPage({
   return (
     <div className="module-view open">
       <div className="page-card">
-        <div className="page-head">
+        <div className="page-head no-print">
           <BackButton href="/departments/reports-hub" />
           <h2>{t(lang, "yearly.title")}</h2>
           <span className="page-count">{year}</span>
           <PrintButton lang={lang} />
+        </div>
+
+        {/* پرنٹ والا سرنامہ — مدرسے کا نام، سال، شعبہ */}
+        <div className="print-only print-box">
+          <h2>{madrasaName}</h2>
+          <p>
+            {t(lang, "yearly.title")} — {year}
+            {section !== "all"
+              ? ` — ${t(lang, "section." + section)}`
+              : ""}
+          </p>
         </div>
 
         <form className="att-controls no-print" method="get">

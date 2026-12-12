@@ -139,6 +139,47 @@ export default async function IncomeHubPage() {
     donationsTotal = rows.reduce((sum, r) => sum + (r.amount ?? 0), 0);
   }
 
+  // موجودہ باقی — کل وصولی کی جگہ خرچ منہا کر کے باقی رقم۔
+  // خرچ ترتیب سے منہا ہوتا ہے: پہلے زکوٰۃ، پھر عشر، پھر عطیات،
+  // آخر میں فیس (زکوٰۃ/عشر امانت ہیں، پہلے خرچ ہوں؛ فیس اپنی آمدنی)۔
+  let expensesTotal = 0;
+  {
+    const { data } = await supabase
+      .from("expenses")
+      .select("amount, section")
+      .eq("status", "active");
+    const rows = ((data ?? []) as {
+      amount: number;
+      section: string | null;
+    }[]).filter((e) =>
+      allowedSections.has((e.section ?? "banat") as SectionId),
+    );
+    expensesTotal = rows.reduce((sum, r) => sum + (r.amount ?? 0), 0);
+  }
+  let expensesLeft = expensesTotal;
+  const remainingOf = (total: number | null): number | null => {
+    if (total === null) return null;
+    const used = Math.min(total, expensesLeft);
+    expensesLeft -= used;
+    return total - used;
+  };
+  // ترتیب اہم ہے — اسی ترتیب سے خرچ منہا ہوگا
+  const zakatRemaining = zakatAllowed ? remainingOf(zakatTotal) : null;
+  const ushrRemaining = ushrAllowed ? remainingOf(ushrTotal) : null;
+  const donationsRemaining = donationsAllowed
+    ? remainingOf(donationsTotal)
+    : null;
+  const feesRemaining = incomeAllowed ? remainingOf(feesTotal) : null;
+  // کل بیلنس صرف اسے دکھے جسے چاروں مدوں کی اجازت ہو
+  const totalBalance =
+    incomeAllowed && zakatAllowed && ushrAllowed && donationsAllowed
+      ? (feesTotal ?? 0) +
+        (zakatTotal ?? 0) +
+        (ushrTotal ?? 0) +
+        (donationsTotal ?? 0) -
+        expensesTotal
+      : null;
+
   return (
     <div className="module-view open">
       <div className="page-card">
@@ -157,10 +198,10 @@ export default async function IncomeHubPage() {
               <div className="row">
                 <span>{t(lang, "income.total_fees")}</span>
                 <strong>
-                  {feesTotal === null
+                  {feesRemaining === null
                     ? "—"
                     : t(lang, "income.fees_total_line", {
-                        total: feesTotal.toLocaleString("ur-PK"),
+                        total: feesRemaining.toLocaleString("ur-PK"),
                         count: (feesCount ?? 0).toLocaleString("ur-PK"),
                       })}
                 </strong>
@@ -191,10 +232,10 @@ export default async function IncomeHubPage() {
                 <div className="row">
                   <span>{t(lang, "income.total_zakat")}</span>
                   <strong>
-                    {zakatTotal === null
+                    {zakatRemaining === null
                       ? "—"
                       : t(lang, "common.money", {
-                        n: zakatTotal.toLocaleString("ur-PK"),
+                        n: zakatRemaining.toLocaleString("ur-PK"),
                       })}
                   </strong>
                 </div>
@@ -203,10 +244,10 @@ export default async function IncomeHubPage() {
                 <div className="row">
                   <span>{t(lang, "income.total_ushr")}</span>
                   <strong>
-                    {ushrTotal === null
+                    {ushrRemaining === null
                       ? "—"
                       : t(lang, "common.money", {
-                        n: ushrTotal.toLocaleString("ur-PK"),
+                        n: ushrRemaining.toLocaleString("ur-PK"),
                       })}
                   </strong>
                 </div>
@@ -215,10 +256,10 @@ export default async function IncomeHubPage() {
                 <div className="row">
                   <span>{t(lang, "income.total_donations")}</span>
                   <strong>
-                    {donationsTotal === null
+                    {donationsRemaining === null
                       ? "—"
                       : t(lang, "common.money", {
-                        n: donationsTotal.toLocaleString("ur-PK"),
+                        n: donationsRemaining.toLocaleString("ur-PK"),
                       })}
                   </strong>
                 </div>
@@ -231,6 +272,20 @@ export default async function IncomeHubPage() {
             </div>
           </>
         ) : null}
+
+        {totalBalance !== null ? (
+          <div className="detail-rows">
+            <div className="row">
+              <span>{t(lang, "income.total_balance")}</span>
+              <strong>
+                {t(lang, "common.money", {
+                  n: totalBalance.toLocaleString("ur-PK"),
+                })}
+              </strong>
+            </div>
+          </div>
+        ) : null}
+        <p className="sub">{t(lang, "income.remaining_note")}</p>
       </div>
     </div>
   );

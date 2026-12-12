@@ -10,7 +10,11 @@ import Link from "next/link";
 import BackButton from "@/components/BackButton";
 import PrintButton from "@/components/PrintButton";
 import { createClient } from "@/lib/supabase/server";
-import { SECTION_IDS, type SectionId } from "@/lib/students";
+import {
+  SECTION_IDS,
+  getMyMadrasaName,
+  type SectionId,
+} from "@/lib/students";
 import {
   getMyAllowedSections,
   getMySectionFilter,
@@ -58,6 +62,9 @@ export default async function FinReportsPage({
   const to = isValidDate(rawTo) && rawTo <= today && rawTo >= from ? rawTo : today;
 
   const supabase = await createClient();
+  // پرنٹ والے سرنامے کے لیے مدرسے کا نام
+  const madrasaName =
+    (await getMyMadrasaName(supabase)) ?? t(lang, "app.name");
   // مرحلہ 54 — اجازت والے شعبے (بنین / بنات)
   const allowedSections = await getMyAllowedSections(supabase);
   // مرحلہ 55 — چنا ہوا شعبہ (بنین / بنات / سب)
@@ -191,7 +198,7 @@ export default async function FinReportsPage({
   return (
     <div className="module-view open">
       <div className="page-card">
-        <div className="page-head">
+        <div className="page-head no-print">
           <BackButton href="/departments/reports-hub" />
           <h2>{t(lang, "finreports.title")}</h2>
           <span className="page-count">
@@ -201,6 +208,21 @@ export default async function FinReportsPage({
             })}
           </span>
           <PrintButton lang={lang} />
+        </div>
+
+        {/* پرنٹ والا سرنامہ — مدرسے کا نام، تاریخ کی حد، شعبہ */}
+        <div className="print-only print-box">
+          <h2>{madrasaName}</h2>
+          <p>
+            {t(lang, "finreports.title")} —{" "}
+            {t(lang, "finreports.range", {
+              from: formatDate(from),
+              to: formatDate(to),
+            })}
+            {section !== "all"
+              ? ` — ${t(lang, "section." + section)}`
+              : ""}
+          </p>
         </div>
 
         <form className="att-controls no-print" method="get">

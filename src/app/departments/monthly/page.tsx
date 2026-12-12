@@ -33,6 +33,7 @@ import {
 import { getBalanceBefore, isMonthClosed } from "@/lib/monthClosing";
 import {
   getMyMadrasa,
+  getMyMadrasaName,
   SECTION_IDS,
   SECTION_LABELS,
   type SectionId,
@@ -57,6 +58,9 @@ export default async function MonthlyPage({
 
   const supabase = await createClient();
   const lang = await getMyLanguage();
+  // پرنٹ والے سرنامے کے لیے مدرسے کا نام
+  const madrasaName =
+    (await getMyMadrasaName(supabase)) ?? t(lang, "app.name");
   // مرحلہ 54 — اجازت والے شعبے (بنین / بنات)
   const allowedSections = await getMyAllowedSections(supabase);
   // مرحلہ 55 — چنا ہوا شعبہ (بنین / بنات / سب)
@@ -267,11 +271,22 @@ export default async function MonthlyPage({
   return (
     <div className="module-view open">
       <div className="page-card">
-        <div className="page-head">
+        <div className="page-head no-print">
           <BackButton href="/departments/reports-hub" />
           <h2>{t(lang, "monthly.title")}</h2>
           <span className="page-count">{formatMonthUrdu(month)}</span>
           <PrintButton lang={lang} />
+        </div>
+
+        {/* پرنٹ والا سرنامہ — مدرسے کا نام، مہینہ، شعبہ */}
+        <div className="print-only print-box">
+          <h2>{madrasaName}</h2>
+          <p>
+            {t(lang, "monthly.title")} — {formatMonthUrdu(month)}
+            {section !== "all"
+              ? ` — ${t(lang, "section." + section)}`
+              : ""}
+          </p>
         </div>
 
         <form className="att-controls no-print" method="get">
