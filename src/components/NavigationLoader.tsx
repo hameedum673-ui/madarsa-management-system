@@ -1,26 +1,19 @@
 /**
- * مرحلہ 66 — عالمی لوڈنگ (ہر بٹن پر)
- * مسئلہ: مرحلہ 45 والا loading.tsx صرف اس وقت دکھتا ہے جب اگلا
- * صفحہ کھلنے میں وقت لگے — جلدی کھلنے والے نئے صفحوں (ہب، نتیجہ
- * کارڈ) پر ذکر نظر نہیں آتا تھا۔
- * حل: یہ جزو اصل layout میں ایک بار لگتا ہے اور سسٹم کے اندر کسی
- * بھی لنک/بٹن پر کلک ہوتے ہی ذکر + گھومتا ہوا دائرہ دکھا دیتا ہے۔
- * نیا صفحہ کھل جائے تو ذکر خودبخود غائب ہو جاتا ہے۔ اگر صفحہ کسی
- * وجہ سے نہ کھلے تو ذکر 15 سیکنڈ بعد خودبخود غائب ہو جاتا ہے —
- * کبھی پھنسے گا نہیں۔ (مرحلہ 87: کم از کم مدت ختم — ذکر صرف اتنی
- * دیر چلے جتنی دیر صفحہ لوڈ ہو رہا ہے؛ تیز صفحے پر جھلک بھر دکھے
- * یا نہ دکھے، یہی مطلوب ہے۔) آئندہ بننے والے ہر بٹن پر یہ خودبخود
- * چلے گا — کسی صفحے میں الگ کچھ لگانے کی ضرورت نہیں۔
+ * رفتار والا مرحلہ (2026-12-12) — اوپر باریک پٹی (اسکول نظام جیسی)
+ * پہلے یہ جزو ہر کلک/بیک پر پوری اسکرین کا ذکر والا پردہ دکھاتا تھا۔
+ * پردہ خود اضافی وقت نہیں لیتا تھا، مگر اسکرین ڈھکی رہنے سے انتظار
+ * بہت لمبا محسوس ہوتا تھا۔ اب صرف اوپر ایک باریک سنہری پٹی چلتی ہے،
+ * پرانا صفحہ سامنے رہتا ہے، نیا صفحہ آتے ہی پٹی غائب ہو جاتی ہے۔
+ * صفحہ کسی وجہ سے نہ کھلے تو پٹی 15 سیکنڈ بعد خود غائب — پھنسے گی نہیں۔
+ * (ذکر والی اسکرین اب صرف اس وقت آتی ہے جب صفحہ واقعی دیر لگائے —
+ * وہ سرور والی loading.tsx ہے۔)
  */
 "use client";
 
 import { Suspense, useEffect, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 
-/** کوئی فرضی کم از کم مدت نہیں (مرحلہ 87) — ذکر صرف اتنی دیر نظر
- * آئے جتنی دیر صفحہ لوڈ ہو رہا ہے؛ نیا صفحہ تیار ہوتے ہی غائب */
-const MIN_SHOW_MS = 0;
-/** اگر صفحہ نہ کھلے تو ذکر خودبخود اتنی دیر بعد غائب ہو جائے */
+/** اگر صفحہ نہ کھلے تو پٹی خودبخود اتنی دیر بعد غائب ہو جائے */
 const MAX_SHOW_MS = 15000;
 
 function NavigationLoaderInner() {
@@ -30,7 +23,6 @@ function NavigationLoaderInner() {
   const [visible, setVisible] = useState(false);
   const visibleRef = useRef(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const shownAtRef = useRef(0);
 
   function clearTimer() {
     if (timerRef.current) {
@@ -47,23 +39,15 @@ function NavigationLoaderInner() {
 
   function show() {
     clearTimer();
-    shownAtRef.current = Date.now();
     visibleRef.current = true;
     setVisible(true);
     timerRef.current = setTimeout(hideNow, MAX_SHOW_MS);
   }
 
-  // نیا صفحہ کھل جائے (پتہ یا فلٹر بدلے) تو ذکر فوراً غائب ہو جائے
-  // (مرحلہ 87: کوئی کم از کم مدت نہیں — جتنی دیر لوڈنگ، اتنی دیر ذکر)
+  // نیا صفحہ کھل جائے (پتہ یا فلٹر بدلے) تو پٹی فوراً غائب ہو جائے
   useEffect(() => {
     if (!visibleRef.current) return;
-    clearTimer();
-    const elapsed = Date.now() - shownAtRef.current;
-    if (elapsed < MIN_SHOW_MS) {
-      timerRef.current = setTimeout(hideNow, MIN_SHOW_MS - elapsed);
-    } else {
-      hideNow();
-    }
+    hideNow();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname, search]);
 
@@ -99,16 +83,7 @@ function NavigationLoaderInner() {
   }, []);
 
   if (!visible) return null;
-  return (
-    <div className="nav-loader-overlay" aria-hidden="true">
-      <div className="loading-screen">
-        <p className="loading-dhikr" lang="ar" dir="rtl">
-          سبحان اللہ و بحمدہ سبحان اللہ العظیم
-        </p>
-        <div className="loading-spinner" aria-label="لوڈ ہو رہا ہے" />
-      </div>
-    </div>
-  );
+  return <div className="nav-progress" aria-hidden="true" />;
 }
 
 export default function NavigationLoader() {
