@@ -52,9 +52,13 @@ export async function updateSession(request: NextRequest) {
   );
 
   // سیشن تازہ کرنا — اہم: getUser() ضرور چلائیں، صرف getSession() کافی نہیں۔
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // رفتار کی دوسری درستی: شناخت اور منظوری والا snapshot ایک ساتھ
+  // پوچھے جاتے ہیں (snapshot صرف پڑھتا ہے، کچھ لکھتا نہیں) — پہلے
+  // ایک کے بعد ایک تھے، ہر صفحے پر ایک اضافی چکر لگتا تھا۔
+  const [{ data: { user } }, snapResult] = await Promise.all([
+    supabase.auth.getUser(),
+    supabase.rpc("my_access_snapshot"),
+  ]);
 
   const pathname = request.nextUrl.pathname;
   const isLoginPage = pathname === "/login";
@@ -102,8 +106,7 @@ export async function updateSession(request: NextRequest) {
     // پرانا رستہ حفاظتی جال کے طور پر نیچے باقی ہے — snapshot نہ چلے
     // (migration 050 ابھی نہیں چلی) تو وہی پرانا فیصلہ کرے گا، سسٹم
     // ویسے ہی چلے گا۔ فیصلے بالکل ویسے ہی ہیں جیسے پہلے تھے۔
-    const { data: snap, error: snapError } =
-      await supabase.rpc("my_access_snapshot");
+    const { data: snap, error: snapError } = snapResult;
     if (!snapError && snap && typeof snap === "object") {
       const s = snap as {
         role?: string | null;

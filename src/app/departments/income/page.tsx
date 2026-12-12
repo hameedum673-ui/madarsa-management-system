@@ -28,18 +28,18 @@ export default async function IncomeHubPage() {
   let ushrAllowed = true;
   let donationsAllowed = true;
   if (!admin) {
-    const { data: iAllowed } = await supabase.rpc("my_module_allowed", {
-      p_module: "income",
-    });
-    const { data: zAllowed } = await supabase.rpc("my_module_allowed", {
-      p_module: "zakat",
-    });
-    const { data: uAllowed } = await supabase.rpc("my_module_allowed", {
-      p_module: "ushr",
-    });
-    const { data: dAllowed } = await supabase.rpc("my_module_allowed", {
-      p_module: "donations",
-    });
+    // رفتار کی دوسری درستی: چاروں اجازتیں ایک ساتھ پوچھی جاتی ہیں
+    const [
+      { data: iAllowed },
+      { data: zAllowed },
+      { data: uAllowed },
+      { data: dAllowed },
+    ] = await Promise.all([
+      supabase.rpc("my_module_allowed", { p_module: "income" }),
+      supabase.rpc("my_module_allowed", { p_module: "zakat" }),
+      supabase.rpc("my_module_allowed", { p_module: "ushr" }),
+      supabase.rpc("my_module_allowed", { p_module: "donations" }),
+    ]);
     // فنکشن نہ چلا تو اجازت ہے — پرانا کام نہیں رکتا
     incomeAllowed = iAllowed !== false;
     zakatAllowed = zAllowed !== false;
@@ -68,13 +68,43 @@ export default async function IncomeHubPage() {
   let ushrTotal: number | null = null;
   let donationsTotal: number | null = null;
 
-  if (incomeAllowed) {
-    const { data } = await supabase
-      .from("fee_payments")
-      .select("amount, students(section)")
-      .eq("status", "active");
+  // رفتار کی دوسری درستی: پانچوں سوال ایک ساتھ — پہلے ایک کے بعد
+  // ایک تھے، ہر سوال سرور کا الگ چکر تھا۔
+  const [feesRes, zakatRes, ushrRes, donationsRes, expensesRes] =
+    await Promise.all([
+      incomeAllowed
+        ? supabase
+            .from("fee_payments")
+            .select("amount, students(section)")
+            .eq("status", "active")
+        : Promise.resolve(null),
+      zakatAllowed
+        ? supabase
+            .from("zakat_records")
+            .select("kind, amount, section")
+            .eq("status", "active")
+        : Promise.resolve(null),
+      ushrAllowed
+        ? supabase
+            .from("ushr_records")
+            .select("kind, amount, section")
+            .eq("status", "active")
+        : Promise.resolve(null),
+      donationsAllowed
+        ? supabase
+            .from("donations")
+            .select("amount, section")
+            .eq("status", "active")
+        : Promise.resolve(null),
+      supabase
+        .from("expenses")
+        .select("amount, section")
+        .eq("status", "active"),
+    ]);
+
+  if (feesRes) {
     // مرحلہ 62 — فیس بھی صرف اجازت والے شعبے کی
-    const rows = ((data ?? []) as unknown as {
+    const rows = ((feesRes.data ?? []) as unknown as {
       amount: number;
       students: { section: string } | null;
     }[]).filter((r) =>
@@ -83,13 +113,9 @@ export default async function IncomeHubPage() {
     feesTotal = rows.reduce((sum, r) => sum + (r.amount ?? 0), 0);
     feesCount = rows.length;
   }
-  if (zakatAllowed) {
-    const { data } = await supabase
-      .from("zakat_records")
-      .select("kind, amount, section")
-      .eq("status", "active");
+  if (zakatRes) {
     // مرحلہ 62 — زکوٰۃ بھی صرف اجازت والے شعبے کی
-    const rows = ((data ?? []) as {
+    const rows = ((zakatRes.data ?? []) as {
       kind: string;
       amount: number;
       section: string | null;
@@ -101,36 +127,23 @@ export default async function IncomeHubPage() {
       .filter((r) => r.kind === "received")
       .reduce((sum, r) => sum + (r.amount ?? 0), 0);
   }
-  if (ushrAllowed) {
-    try {
-      const { data, error } = await supabase
-        .from("ushr_records")
-        .select("kind, amount, section")
-        .eq("status", "active");
-      if (!error) {
-        // مرحلہ 62 — عشر بھی صرف اجازت والے شعبے کا
-        const rows = ((data ?? []) as {
-          kind: string;
-          amount: number;
-          section: string | null;
-        }[]).filter((r) =>
-          allowedSections.has((r.section ?? "banat") as SectionId),
-        );
-        ushrTotal = rows
-          .filter((r) => r.kind === "received")
-          .reduce((sum, r) => sum + (r.amount ?? 0), 0);
-      }
-    } catch {
-      /* میز ابھی نہ بنی ہو تو عشر کا حصہ خالی رقم دکھائے گا */
-    }
+  if (ushrRes && !ushrRes.error) {
+    // مرحلہ 62 — عشر بھی صرف اجازت والے شعبے کا
+    // (میز نہ بنی ہو تو عشر کا حصہ خالی رقم دکھائے گا)
+    const rows = ((ushrRes.data ?? []) as {
+      kind: string;
+      amount: number;
+      section: string | null;
+    }[]).filter((r) =>
+      allowedSections.has((r.section ?? "banat") as SectionId),
+    );
+    ushrTotal = rows
+      .filter((r) => r.kind === "received")
+      .reduce((sum, r) => sum + (r.amount ?? 0), 0);
   }
-  if (donationsAllowed) {
-    const { data } = await supabase
-      .from("donations")
-      .select("amount, section")
-      .eq("status", "active");
+  if (donationsRes) {
     // مرحلہ 62 — عطیات بھی صرف اجازت والے شعبے کے
-    const rows = ((data ?? []) as {
+    const rows = ((donationsRes.data ?? []) as {
       amount: number;
       section: string | null;
     }[]).filter((d) =>
@@ -144,11 +157,7 @@ export default async function IncomeHubPage() {
   // آخر میں فیس (زکوٰۃ/عشر امانت ہیں، پہلے خرچ ہوں؛ فیس اپنی آمدنی)۔
   let expensesTotal = 0;
   {
-    const { data } = await supabase
-      .from("expenses")
-      .select("amount, section")
-      .eq("status", "active");
-    const rows = ((data ?? []) as {
+    const rows = ((expensesRes.data ?? []) as {
       amount: number;
       section: string | null;
     }[]).filter((e) =>

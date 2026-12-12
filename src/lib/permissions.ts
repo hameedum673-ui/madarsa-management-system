@@ -5,6 +5,7 @@
  * طور پر بند کرے۔ "صارفین اور اکاؤنٹس"، "اختیارات اور اجازتیں" اور
  * "تنخواہیں" اس فہرست میں نہیں ہیں — وہ صرف ایڈمن کے لیے ہیں۔
  */
+import { cache } from "react";
 import { GROUPS } from "@/data/departments";
 import { SECTION_IDS, type SectionId } from "@/lib/students";
 import { isAppAdmin } from "@/lib/approval";
@@ -40,28 +41,36 @@ export interface UserSectionRow {
  * ایڈمن → دونوں؛ ورنہ user_sections کی بند والی قطاریں ہٹا دی جاتی ہیں۔
  * کسی غلطی پر پہلے سے دونوں (کبھی غلطی سے تالا نہیں لگے گا)۔
  */
+const getMyAllowedSectionsCached = cache(
+  async (supabase: ServerClient): Promise<Set<SectionId>> => {
+    const all = new Set<SectionId>(SECTION_IDS);
+    try {
+      if (await isAppAdmin(supabase)) return all;
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user?.email) return all;
+      const { data } = await supabase
+        .from("user_sections")
+        .select("section, allowed")
+        .eq("user_email", user.email.toLowerCase());
+      const rows = (data ?? []) as { section: string; allowed: boolean }[];
+      for (const r of rows) {
+        if (!r.allowed) all.delete(r.section as SectionId);
+      }
+      return all;
+    } catch {
+      return all;
+    }
+  },
+);
+
 export async function getMyAllowedSections(
   supabase: ServerClient,
 ): Promise<Set<SectionId>> {
-  const all = new Set<SectionId>(SECTION_IDS);
-  try {
-    if (await isAppAdmin(supabase)) return all;
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (!user?.email) return all;
-    const { data } = await supabase
-      .from("user_sections")
-      .select("section, allowed")
-      .eq("user_email", user.email.toLowerCase());
-    const rows = (data ?? []) as { section: string; allowed: boolean }[];
-    for (const r of rows) {
-      if (!r.allowed) all.delete(r.section as SectionId);
-    }
-    return all;
-  } catch {
-    return all;
-  }
+  // نقل واپس کریں — کوئی صفحہ اس میں تبدیلی کرے تو یادداشت والی
+  // اصل فہرست خراب نہ ہو۔
+  return new Set(await getMyAllowedSectionsCached(supabase));
 }
 
 /**

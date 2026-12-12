@@ -12,12 +12,12 @@
  * یا پروفائل والا سوال ناکام ہو تو کوکی والی زبان ملتی ہے — سائٹ نہیں
  * رکتی۔ انگریزی کا UI ابھی نہیں بنا، اس لیے 'en' ملے تو بھی اردو دکھے گی۔
  */
+import { cache } from "react";
 import { cookies } from "next/headers";
-import { createClient } from "@/lib/supabase/server";
-import { getMyMadrasa } from "@/lib/students";
+import { getMyProfile } from "@/lib/myProfile";
 import { isLang, type Lang } from "@/i18n/dictionary";
 
-export async function getMyLanguage(): Promise<Lang> {
+async function getMyLanguageImpl(): Promise<Lang> {
   let cookieLang: Lang | null = null;
   try {
     const cookieStore = await cookies();
@@ -28,16 +28,11 @@ export async function getMyLanguage(): Promise<Lang> {
     /* کوکی نہ پڑھی جا سکے تو پروفائل دیکھیں */
   }
   try {
-    const supabase = await createClient();
-    const mine = await getMyMadrasa(supabase).catch(() => null);
-    if (!mine) return cookieLang ?? "ur";
-    const { data, error } = await supabase
-      .from("profiles")
-      .select("language")
-      .eq("id", mine.userId)
-      .maybeSingle();
-    if (error || !data) return cookieLang ?? "ur";
-    const l = (data as { language?: string } | null)?.language;
+    // رفتار کی دوسری درستی: شناخت ایک بار (getMyProfile) — پہلے یہاں
+    // الگ سے تین سوال سرور سے پوچھے جاتے تھے، ہر صفحے پر دوبارہ۔
+    const profile = await getMyProfile();
+    if (!profile?.madrasaId) return cookieLang ?? "ur";
+    const l = profile.language;
     if (!isLang(l)) return cookieLang ?? "ur";
     const effective: Lang = l === "en" ? "ur" : l;
     // اکاؤنٹ کی زبان کوکی سے مختلف ہو تو کوکی ملا دیں (مشترکہ فون) —
@@ -59,3 +54,7 @@ export async function getMyLanguage(): Promise<Lang> {
     return cookieLang ?? "ur";
   }
 }
+
+/** رفتار کی دوسری درستی: ایک درخواست میں زبان ایک بار — layout اور
+ * صفحہ دونوں پوچھتے ہیں، سرور کا چکر صرف پہلی بار لگتا ہے۔ */
+export const getMyLanguage = cache(getMyLanguageImpl);

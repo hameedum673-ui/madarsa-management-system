@@ -3,6 +3,7 @@
  * شعبے وہی تین ہیں جو مرحلہ 1 میں منظور ہوئے تھے: حفظ، ناظرہ، درسِ نظامی۔
  * مرحلہ 90 — چوتھا شعبہ: اسکول (مدارس میں جدید تعلیم کا شعبہ)۔
  */
+import { cache } from "react";
 import type { createClient } from "@/lib/supabase/server";
 
 export type DepartmentId = "hifz" | "nazira" | "dars_e_nizami" | "school";
@@ -69,68 +70,72 @@ type ServerClient = Awaited<ReturnType<typeof createClient>>;
 /**
  * لاگ اِن صارف کا مدرسہ اور صارف شناخت نکالیں۔
  * profiles کی RLS پالیسی صرف اپنا ریکارڈ پڑھنے دیتی ہے، اس لیے یہ محفوظ ہے۔
+ * رفتار کی دوسری درستی: cache — ایک درخواست میں بار بار پوچھنے پر
+ * سرور کا چکر صرف پہلی بار لگتا ہے، باقی جواب یادداشت سے آتا ہے۔
  */
-export async function getMyMadrasa(
-  supabase: ServerClient,
-): Promise<{ madrasaId: string; userId: string } | null> {
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return null;
+export const getMyMadrasa = cache(
+  async (
+    supabase: ServerClient,
+  ): Promise<{ madrasaId: string; userId: string } | null> => {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return null;
 
-  const { data } = await supabase
-    .from("profiles")
-    .select("madrasa_id")
-    .eq("id", user.id)
-    .single();
+    const { data } = await supabase
+      .from("profiles")
+      .select("madrasa_id")
+      .eq("id", user.id)
+      .single();
 
-  if (!data?.madrasa_id) return null;
-  return { madrasaId: data.madrasa_id as string, userId: user.id };
-}
+    if (!data?.madrasa_id) return null;
+    return { madrasaId: data.madrasa_id as string, userId: user.id };
+  },
+);
 
 /**
  * لاگ اِن صارف کے مدرسے کا پتہ نکالیں (مدرسے کا عمومی ریکارڈ)۔
  * پتہ نہ لکھا ہو، پروفائل نہ بنی ہو یا میز نہ بنی ہو تو null —
  * کال کرنے والا پتہ کی لائن چھپا دے، کسی اور کا پتہ کبھی نہ دکھائے۔
  */
-export async function getMyMadrasaAddress(
-  supabase: ServerClient,
-): Promise<string | null> {
-  try {
-    const mine = await getMyMadrasa(supabase);
-    if (!mine) return null;
-    const { data, error } = await supabase
-      .from("madrasa_profile")
-      .select("address")
-      .eq("madrasa_id", mine.madrasaId)
-      .maybeSingle();
-    if (error || !data) return null;
-    const address = (data.address as string | undefined)?.trim();
-    return address ? address : null;
-  } catch {
-    return null;
-  }
-}
+export const getMyMadrasaAddress = cache(
+  async (supabase: ServerClient): Promise<string | null> => {
+    try {
+      const mine = await getMyMadrasa(supabase);
+      if (!mine) return null;
+      const { data, error } = await supabase
+        .from("madrasa_profile")
+        .select("address")
+        .eq("madrasa_id", mine.madrasaId)
+        .maybeSingle();
+      if (error || !data) return null;
+      const address = (data.address as string | undefined)?.trim();
+      return address ? address : null;
+    } catch {
+      return null;
+    }
+  },
+);
 
 /**
  * لاگ اِن صارف کے مدرسے کا نام نکالیں (پرنٹ والے سرنامے کے لیے)۔
  * نام نہ ملے تو null — کال کرنے والا نظام کا نام دکھا دے۔
  */
-export async function getMyMadrasaName(
-  supabase: ServerClient,
-): Promise<string | null> {
-  try {
-    const mine = await getMyMadrasa(supabase);
-    if (!mine) return null;
-    const { data, error } = await supabase
-      .from("madrasas")
-      .select("name")
-      .eq("id", mine.madrasaId)
-      .maybeSingle();
-    if (error || !data) return null;
-    const name = (data.name as string | undefined)?.trim();
-    return name ? name : null;
-  } catch {
-    return null;
-  }
-}
+export const getMyMadrasaName = cache(
+  async (supabase: ServerClient): Promise<string | null> => {
+    try {
+      const mine = await getMyMadrasa(supabase);
+      if (!mine) return null;
+      const { data, error } = await supabase
+        .from("madrasas")
+        .select("name")
+        .eq("id", mine.madrasaId)
+        .maybeSingle();
+      if (error || !data) return null;
+      const name = (data.name as string | undefined)?.trim();
+      return name ? name : null;
+    } catch {
+      return null;
+    }
+  },
+);

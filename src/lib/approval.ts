@@ -3,6 +3,7 @@
  * منظوری کی جانچ سرور پر ہوتی ہے (middleware + محفوظ SQL فنکشن) —
  * فرنٹ اینڈ پر بٹن چھپانا سکیورٹی نہیں ہے۔
  */
+import { cache } from "react";
 import type { createClient } from "@/lib/supabase/server";
 import type { MadrasaRole } from "@/lib/tenancy";
 
@@ -94,16 +95,19 @@ export async function isMadrasaOwner(
   return data === true;
 }
 
-/** کیا موجودہ صارف ایڈمن (super_admin) ہے؟ — سرور پر جانچ */
-export async function isAppAdmin(supabase: ServerClient): Promise<boolean> {
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return false;
-  const { data } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", user.id)
-    .single();
-  return (data as { role?: string } | null)?.role === "super_admin";
-}
+/** کیا موجودہ صارف ایڈمن (super_admin) ہے؟ — سرور پر جانچ
+ * رفتار کی دوسری درستی: cache — ایک درخواست میں ایک بار پوچھا جاتا ہے۔ */
+export const isAppAdmin = cache(
+  async (supabase: ServerClient): Promise<boolean> => {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return false;
+    const { data } = await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", user.id)
+      .single();
+    return (data as { role?: string } | null)?.role === "super_admin";
+  },
+);
