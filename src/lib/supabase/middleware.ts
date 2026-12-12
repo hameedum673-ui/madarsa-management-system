@@ -55,9 +55,15 @@ export async function updateSession(request: NextRequest) {
   // رفتار کی دوسری درستی: شناخت اور منظوری والا snapshot ایک ساتھ
   // پوچھے جاتے ہیں (snapshot صرف پڑھتا ہے، کچھ لکھتا نہیں) — پہلے
   // ایک کے بعد ایک تھے، ہر صفحے پر ایک اضافی چکر لگتا تھا۔
+  // لاگ آؤٹ حالت میں (کوکی ہی نہیں) snapshot نہیں پوچھا جاتا۔
+  const hasAuthCookie = request.cookies
+    .getAll()
+    .some((c) => c.name.includes("auth-token"));
   const [{ data: { user } }, snapResult] = await Promise.all([
     supabase.auth.getUser(),
-    supabase.rpc("my_access_snapshot"),
+    hasAuthCookie
+      ? supabase.rpc("my_access_snapshot")
+      : Promise.resolve({ data: null, error: null }),
   ]);
 
   const pathname = request.nextUrl.pathname;
