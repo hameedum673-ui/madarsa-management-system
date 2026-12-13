@@ -122,3 +122,19 @@ export function admissionApprovedMessage(args: {
     `رجسٹریشن نمبر: ${args.registrationNumber}۔ مبارک ہو!`
   );
 }
+
+/** فیس ادا ہونے کی رسید کا پیغام (13-12-2026) */
+export function feeReceiptMessage(args: {
+  madrasaName: string;
+  studentName: string;
+  monthUrdu: string;
+  amount: number;
+  receiptNumber: string;
+}): string {
+  return (
+    `السلام علیکم ورحمة الله وبركاته! ${args.madrasaName} کی طرف سے اطلاع ہے ` +
+    `کہ طالب علم ${args.studentName} کی ${args.monthUrdu} کی فیس ` +
+    `${money(args.amount)} وصول ہو گئی ہے۔ رسید نمبر: ${args.receiptNumber}۔ ` +
+    `جزاک الله خیرا!`
+  );
+}

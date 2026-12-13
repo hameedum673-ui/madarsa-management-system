@@ -21,6 +21,11 @@ import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
 import VoidButton from "@/app/departments/income/fees/[id]/VoidButton";
 import SaveReceiptImageButton from "@/app/departments/income/fees/[id]/SaveReceiptImageButton";
+import {
+  feeReceiptMessage,
+  messagePhone,
+  whatsappLink,
+} from "@/lib/whatsapp";
 
 function formatDate(value: string): string {
   return new Date(value).toLocaleDateString("ur-PK");
@@ -37,7 +42,7 @@ export default async function ReceiptPage({
 
   const { data, error } = await supabase
     .from("fee_payments")
-    .select("*, students(name, father_name, registration_number, section)")
+    .select("*, students(name, father_name, registration_number, section, guardian_phone, whatsapp_number)")
     .eq("id", id)
     .single();
 
@@ -65,6 +70,8 @@ export default async function ReceiptPage({
       father_name: string;
       registration_number: string;
       section: string;
+      guardian_phone: string | null;
+      whatsapp_number: string | null;
     } | null;
   };
   // مرحلہ 54 — بند شعبے کی فیس نہیں کھلے گی
@@ -89,6 +96,24 @@ export default async function ReceiptPage({
   }
   // مدرسے کا پتہ اپنے عمومی ریکارڈ سے — نہ ہو تو null
   const madrasaAddress = await getMyMadrasaAddress(supabase);
+
+  // فیس رسید WhatsApp پر — منسوخ رسید پر بٹن نہیں آتا
+  const receiptWhatsappLink =
+    payment.status === "active"
+      ? whatsappLink(
+          messagePhone(
+            payment.students?.guardian_phone,
+            payment.students?.whatsapp_number,
+          ),
+          feeReceiptMessage({
+            madrasaName,
+            studentName: payment.students?.name ?? "—",
+            monthUrdu: formatMonthUrdu(payment.fee_month),
+            amount: payment.amount,
+            receiptNumber: payment.receipt_number,
+          }),
+        )
+      : null;
 
   return (
     <div className="module-view open">
@@ -178,6 +203,16 @@ export default async function ReceiptPage({
             }}
             lang={lang}
           />
+          {receiptWhatsappLink ? (
+            <a
+              className="btn-whatsapp"
+              href={receiptWhatsappLink}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {t(lang, "schedule.whatsapp_send")}
+            </a>
+          ) : null}
           {payment.status === "active" ? (
             <VoidButton id={payment.id} lang={lang} />
           ) : null}
