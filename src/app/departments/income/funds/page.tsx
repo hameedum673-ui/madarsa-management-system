@@ -52,9 +52,11 @@ export default async function FundsPage({
 
   const supabase = await createClient();
   const lang = await getMyLanguage();
-  const admin = await isAppAdmin(supabase);
-  // مرحلہ 62 — اجازت والے شعبے + چنا ہوا شعبہ (بنین / بنات / سب)
-  const allowedSections = await getMyAllowedSections(supabase);
+  const [admin, allowedSections] = await Promise.all([
+    isAppAdmin(supabase),
+    getMyAllowedSections(supabase),
+  ]);
+  // مرحلہ 62 — چنا ہوا شعبہ (بنین / بنات / سب)
   const section = getMySectionFilter(allowedSections, params.section);
   const sectionEq =
     section !== "all"
@@ -67,15 +69,13 @@ export default async function FundsPage({
   let ushrAllowed = true;
   let donationsAllowed = true;
   if (!admin) {
-    const { data: zAllowed } = await supabase.rpc("my_module_allowed", {
-      p_module: "zakat",
-    });
-    const { data: uAllowed } = await supabase.rpc("my_module_allowed", {
-      p_module: "ushr",
-    });
-    const { data: dAllowed } = await supabase.rpc("my_module_allowed", {
-      p_module: "donations",
-    });
+    // رفتار درستی 13-12-2026: اجازت کی تینوں جانچیں ایک ساتھ
+    const [{ data: zAllowed }, { data: uAllowed }, { data: dAllowed }] =
+      await Promise.all([
+        supabase.rpc("my_module_allowed", { p_module: "zakat" }),
+        supabase.rpc("my_module_allowed", { p_module: "ushr" }),
+        supabase.rpc("my_module_allowed", { p_module: "donations" }),
+      ]);
     zakatAllowed = zAllowed !== false;
     ushrAllowed = uAllowed !== false;
     donationsAllowed = dAllowed !== false;
@@ -89,12 +89,39 @@ export default async function FundsPage({
   const rows: FundRow[] = [];
   let tableMissing = false;
 
-  if (zakatAllowed && (fund === "all" || fund === "zakat")) {
-    const { data, error } = await supabase
-      .from("zakat_records")
-      .select("id, receipt_number, kind, person_name, amount, record_date, payment_method, section, status")
-      .order("record_date", { ascending: false })
-      .order("receipt_number", { ascending: false });
+  // رفتار درستی 13-12-2026: تینوں فنڈوں کے سوال ایک ساتھ شروع
+  const zakatQuery =
+    zakatAllowed && (fund === "all" || fund === "zakat")
+      ? supabase
+          .from("zakat_records")
+          .select("id, receipt_number, kind, person_name, amount, record_date, payment_method, section, status")
+          .order("record_date", { ascending: false })
+          .order("receipt_number", { ascending: false })
+      : null;
+  const ushrQuery =
+    ushrAllowed && (fund === "all" || fund === "ushr")
+      ? supabase
+          .from("ushr_records")
+          .select("id, receipt_number, kind, person_name, amount, record_date, payment_method, section, status")
+          .order("record_date", { ascending: false })
+          .order("receipt_number", { ascending: false })
+      : null;
+  const donationsQuery =
+    donationsAllowed && (fund === "all" || fund === "sadaqah" || fund === "other")
+      ? supabase
+          .from("donations")
+          .select("id, receipt_number, kind, donor_name, amount, donation_date, payment_method, section, status")
+          .order("donation_date", { ascending: false })
+          .order("receipt_number", { ascending: false })
+      : null;
+  const [zakatResult, ushrResult, donationsResult] = await Promise.all([
+    zakatQuery,
+    ushrQuery,
+    donationsQuery,
+  ]);
+
+  if (zakatResult) {
+    const { data, error } = zakatResult;
     if ((error as { code?: string } | null)?.code === "42P01")
       tableMissing = true;
     for (const r of (data ?? []) as {
@@ -124,12 +151,8 @@ export default async function FundsPage({
       });
     }
   }
-  if (ushrAllowed && (fund === "all" || fund === "ushr")) {
-    const { data, error } = await supabase
-      .from("ushr_records")
-      .select("id, receipt_number, kind, person_name, amount, record_date, payment_method, section, status")
-      .order("record_date", { ascending: false })
-      .order("receipt_number", { ascending: false });
+  if (ushrResult) {
+    const { data, error } = ushrResult;
     if ((error as { code?: string } | null)?.code === "42P01")
       tableMissing = true;
     for (const r of (data ?? []) as {
@@ -159,12 +182,8 @@ export default async function FundsPage({
       });
     }
   }
-  if (donationsAllowed && (fund === "all" || fund === "sadaqah" || fund === "other")) {
-    const { data, error } = await supabase
-      .from("donations")
-      .select("id, receipt_number, kind, donor_name, amount, donation_date, payment_method, section, status")
-      .order("donation_date", { ascending: false })
-      .order("receipt_number", { ascending: false });
+  if (donationsResult) {
+    const { data, error } = donationsResult;
     if ((error as { code?: string } | null)?.code === "42P01")
       tableMissing = true;
     for (const r of (data ?? []) as {

@@ -62,23 +62,57 @@ export default async function FinReportsPage({
   const to = isValidDate(rawTo) && rawTo <= today && rawTo >= from ? rawTo : today;
 
   const supabase = await createClient();
-  // پرنٹ والے سرنامے کے لیے مدرسے کا نام
-  const madrasaName =
-    (await getMyMadrasaName(supabase)) ?? t(lang, "app.name");
-  // مرحلہ 54 — اجازت والے شعبے (بنین / بنات)
-  const allowedSections = await getMyAllowedSections(supabase);
+  // پرنٹ والے سرنامے کے لیے مدرسے کا نام + اجازت والے شعبے — ایک ساتھ
+  const [madrasaNameRaw, allowedSections] = await Promise.all([
+    getMyMadrasaName(supabase),
+    getMyAllowedSections(supabase),
+  ]);
+  const madrasaName = madrasaNameRaw ?? t(lang, "app.name");
   // مرحلہ 55 — چنا ہوا شعبہ (بنین / بنات / سب)
   const section = getMySectionFilter(allowedSections, params.section);
   const effectiveSections =
     section === "all" ? allowedSections : new Set<SectionId>([section]);
 
-  const { data: feesData, error: feesError } = await supabase
-    .from("fee_payments")
-    .select("amount, payment_method, students(section)")
-    .gte("payment_date", from)
-    .lte("payment_date", to)
-    .eq("status", "active");
-  // مرحلہ 54 — فیس صرف اجازت والے شعبے کی
+  // رفتار درستی 13-12-2026: پانچوں سوال ایک ساتھ
+  const [
+    { data: feesData, error: feesError },
+    { data: expensesData, error: expensesError },
+    { data: donationsData, error: donationsError },
+    { data: zakatData, error: zakatError },
+    { data: ushrData },
+  ] = await Promise.all([
+    supabase
+      .from("fee_payments")
+      .select("amount, payment_method, students(section)")
+      .gte("payment_date", from)
+      .lte("payment_date", to)
+      .eq("status", "active"),
+    supabase
+      .from("expenses")
+      .select("amount, category, section")
+      .gte("expense_date", from)
+      .lte("expense_date", to)
+      .eq("status", "active"),
+    supabase
+      .from("donations")
+      .select("amount, kind, section")
+      .gte("donation_date", from)
+      .lte("donation_date", to)
+      .eq("status", "active"),
+    supabase
+      .from("zakat_records")
+      .select("amount, kind, section")
+      .gte("record_date", from)
+      .lte("record_date", to)
+      .eq("status", "active"),
+    supabase
+      .from("ushr_records")
+      .select("amount, kind, section")
+      .gte("record_date", from)
+      .lte("record_date", to)
+      .eq("status", "active"),
+  ]);
+
   const fees = ((feesData ?? []) as unknown as {
     amount: number;
     payment_method: PaymentMethod;
@@ -86,14 +120,6 @@ export default async function FinReportsPage({
   }[]).filter((f) =>
     effectiveSections.has((f.students?.section ?? "banat") as SectionId),
   );
-
-  const { data: expensesData, error: expensesError } = await supabase
-    .from("expenses")
-    .select("amount, category, section")
-    .gte("expense_date", from)
-    .lte("expense_date", to)
-    .eq("status", "active");
-  // مرحلہ 62 — اخراجات بھی چنے ہوئے شعبے کے
   const expenses = ((expensesData ?? []) as {
     amount: number;
     category: ExpenseCategory;
@@ -101,14 +127,6 @@ export default async function FinReportsPage({
   }[]).filter((e) =>
     effectiveSections.has((e.section ?? "banat") as SectionId),
   );
-
-  const { data: donationsData, error: donationsError } = await supabase
-    .from("donations")
-    .select("amount, kind, section")
-    .gte("donation_date", from)
-    .lte("donation_date", to)
-    .eq("status", "active");
-  // مرحلہ 62 — عطیات بھی چنے ہوئے شعبے کے
   const donations = ((donationsData ?? []) as {
     amount: number;
     kind: DonationKind;
@@ -116,16 +134,6 @@ export default async function FinReportsPage({
   }[]).filter((d) =>
     effectiveSections.has((d.section ?? "banat") as SectionId),
   );
-
-  // مرحلہ 48 — وکالت کا اصول: زکوٰۃ اور عشر آمدنی میں شامل ہیں
-  // (وصولی مائنس تقسیم)۔ عشر کی میز نہ ہو تو خالی مانا جاتا ہے۔
-  const { data: zakatData, error: zakatError } = await supabase
-    .from("zakat_records")
-    .select("amount, kind, section")
-    .gte("record_date", from)
-    .lte("record_date", to)
-    .eq("status", "active");
-  // مرحلہ 62 — زکوٰۃ بھی چنے ہوئے شعبے کی
   const zakat = ((zakatData ?? []) as {
     amount: number;
     kind: "received" | "distributed";
@@ -133,13 +141,6 @@ export default async function FinReportsPage({
   }[]).filter((r) =>
     effectiveSections.has((r.section ?? "banat") as SectionId),
   );
-  const { data: ushrData } = await supabase
-    .from("ushr_records")
-    .select("amount, kind, section")
-    .gte("record_date", from)
-    .lte("record_date", to)
-    .eq("status", "active");
-  // مرحلہ 62 — عشر بھی چنے ہوئے شعبے کا
   const ushr = ((ushrData ?? []) as {
     amount: number;
     kind: "received" | "distributed";
