@@ -12,6 +12,7 @@ import ChangePasswordForm from "@/app/departments/settings/ChangePasswordForm";
 import AcademicYearForm from "@/app/departments/settings/AcademicYearForm";
 import PastAcademicYearForm from "@/app/departments/settings/PastAcademicYearForm";
 import YearEditForm from "@/app/departments/settings/YearEditForm";
+import MakeCurrentYearButton from "@/app/departments/settings/MakeCurrentYearButton";
 import MfaSettings from "@/app/departments/settings/MfaSettings";
 import { createClient } from "@/lib/supabase/server";
 import { getMyMadrasa } from "@/lib/students";
@@ -150,6 +151,9 @@ export default async function SettingsPage({
                       >
                         {t(lang, "settings.year.edit")}
                       </Link>
+                      {year.is_current ? null : (
+                        <MakeCurrentYearButton yearId={year.id} lang={lang} />
+                      )}
                     </span>
                     <strong>
                       {t(lang, "settings.year.enrolled", {

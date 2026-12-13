@@ -110,7 +110,7 @@ export default async function AttendancePage({
     <div className="module-view open">
       <div className="page-card">
         <div className="page-head">
-          <BackButton />
+          <BackButton href="/departments/attendance" />
           <h2>{t(lang, "module.att-students")}</h2>
           <span className="page-count">{formatDate(date)}</span>
         </div>

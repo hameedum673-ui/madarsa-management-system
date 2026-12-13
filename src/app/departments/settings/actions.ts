@@ -271,3 +271,54 @@ export async function updateAcademicYear(
   revalidatePath("/departments/settings");
   return { ok: true, count: 0 };
 }
+
+/**
+ * پہلے سے بنے ہوئے سال کو موجودہ بنائیں — صرف مالک یا ایڈمن۔
+ * درستی 13-12-2026: پہلے موجودہ سال بدلنے کا کوئی راستہ نہیں تھا۔
+ * پرانا موجودہ سال ہٹتا ہے، یہ سال موجودہ بنتا ہے؛ کوئی ریکارڈ
+ * حذف یا تبدیل نہیں ہوتا، صرف is_current بدلتا ہے۔
+ */
+export async function makeAcademicYearCurrent(
+  yearId: string,
+  lang: Lang,
+): Promise<YearResult> {
+  const supabase = await createClient();
+  const mine = await getMyMadrasa(supabase);
+  if (!mine) return { error: t(lang, "common.not_logged_in") };
+  const owner = await isMadrasaOwner(supabase);
+  const admin = await isAppAdmin(supabase);
+  if (!owner && !admin) return { error: t(lang, "common.not_allowed") };
+
+  // سال میرا ہونا چاہیے
+  const { data: year } = await supabase
+    .from("academic_years")
+    .select("id, label, is_current")
+    .eq("id", yearId)
+    .eq("madrasa_id", mine.madrasaId)
+    .single();
+  if (!year) return { error: t(lang, "settings.year.err.failed") };
+  if (year.is_current) return { ok: true, count: 0 };
+
+  // پہلے پرانا موجودہ ہٹائیں، پھر یہ سال موجودہ بنائیں
+  await supabase
+    .from("academic_years")
+    .update({ is_current: false })
+    .eq("madrasa_id", mine.madrasaId)
+    .eq("is_current", true);
+  const { error } = await supabase
+    .from("academic_years")
+    .update({ is_current: true })
+    .eq("id", yearId)
+    .eq("madrasa_id", mine.madrasaId);
+  if (error) return { error: t(lang, "settings.year.err.failed") };
+
+  await writeAudit(supabase, mine.madrasaId, mine.userId, "academic_year_made_current", {
+    year_id: yearId,
+    label: year.label as string,
+  });
+
+  revalidatePath("/departments/settings");
+  revalidatePath("/");
+  revalidatePath("/departments/students");
+  return { ok: true, count: 0 };
+}
