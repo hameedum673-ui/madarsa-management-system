@@ -68,22 +68,91 @@ export default async function YearlyPage({
 
   const supabase = await createClient();
   const lang = await getMyLanguage();
-  // پرنٹ والے سرنامے کے لیے مدرسے کا نام
-  const madrasaName =
-    (await getMyMadrasaName(supabase)) ?? t(lang, "app.name");
-  // مرحلہ 54 — اجازت والے شعبے (بنین / بنات)
-  const allowedSections = await getMyAllowedSections(supabase);
+  // پرنٹ والے سرنامے کے لیے مدرسے کا نام + اجازت والے شعبے — ایک ساتھ
+  const [madrasaNameRaw, allowedSections] = await Promise.all([
+    getMyMadrasaName(supabase),
+    getMyAllowedSections(supabase),
+  ]);
+  const madrasaName = madrasaNameRaw ?? t(lang, "app.name");
   // مرحلہ 55 — چنا ہوا شعبہ (بنین / بنات / سب)
   const section = getMySectionFilter(allowedSections, params.section);
   const effectiveSections =
     section === "all" ? allowedSections : new Set<SectionId>([section]);
 
-  const { data: feesData, error: feesError } = await supabase
-    .from("fee_payments")
-    .select("amount, payment_method, fee_month, students(section)")
-    .like("fee_month", `${year}-%`)
-    .eq("status", "active");
-  // مرحلہ 54 — فیس صرف اجازت والے شعبے کی
+  // رفتار درستی 13-12-2026: دسوں سوال ایک ساتھ — پہلے ایک کے بعد
+  // ایک پوچھے جاتے تھے، اسی لیے یہ صفحہ سست تھا۔ حساب ویسا ہی ہے۔
+  const [
+    { data: feesData, error: feesError },
+    { data: expensesData, error: expensesError },
+    { data: donationsData, error: donationsError },
+    { data: zakatData },
+    { data: ushrData },
+    { data: voidedFeesData },
+    { data: voidedExpensesData },
+    { data: voidedDonationsData },
+    { data: voidedZakatData },
+    { data: voidedUshrData },
+  ] = await Promise.all([
+    supabase
+      .from("fee_payments")
+      .select("amount, payment_method, fee_month, students(section)")
+      .like("fee_month", `${year}-%`)
+      .eq("status", "active"),
+    supabase
+      .from("expenses")
+      .select("amount, category, expense_date, section")
+      .gte("expense_date", `${year}-01-01`)
+      .lt("expense_date", `${Number(year) + 1}-01-01`)
+      .eq("status", "active"),
+    supabase
+      .from("donations")
+      .select("amount, kind, donation_date, section")
+      .gte("donation_date", `${year}-01-01`)
+      .lt("donation_date", `${Number(year) + 1}-01-01`)
+      .eq("status", "active"),
+    supabase
+      .from("zakat_records")
+      .select("kind, amount, record_date, section")
+      .gte("record_date", `${year}-01-01`)
+      .lt("record_date", `${Number(year) + 1}-01-01`)
+      .eq("status", "active"),
+    supabase
+      .from("ushr_records")
+      .select("kind, amount, record_date, section")
+      .gte("record_date", `${year}-01-01`)
+      .lt("record_date", `${Number(year) + 1}-01-01`)
+      .eq("status", "active"),
+    supabase
+      .from("fee_payments")
+      .select("receipt_number, students(section)")
+      .like("fee_month", `${year}-%`)
+      .eq("status", "voided"),
+    supabase
+      .from("expenses")
+      .select("voucher_number, section")
+      .gte("expense_date", `${year}-01-01`)
+      .lt("expense_date", `${Number(year) + 1}-01-01`)
+      .eq("status", "voided"),
+    supabase
+      .from("donations")
+      .select("receipt_number, section")
+      .gte("donation_date", `${year}-01-01`)
+      .lt("donation_date", `${Number(year) + 1}-01-01`)
+      .eq("status", "voided"),
+    supabase
+      .from("zakat_records")
+      .select("receipt_number, section")
+      .gte("record_date", `${year}-01-01`)
+      .lt("record_date", `${Number(year) + 1}-01-01`)
+      .eq("status", "voided"),
+    supabase
+      .from("ushr_records")
+      .select("receipt_number, section")
+      .gte("record_date", `${year}-01-01`)
+      .lt("record_date", `${Number(year) + 1}-01-01`)
+      .eq("status", "voided"),
+  ]);
+
   const fees = ((feesData ?? []) as unknown as {
     amount: number;
     payment_method: PaymentMethod;
@@ -92,14 +161,6 @@ export default async function YearlyPage({
   }[]).filter((f) =>
     effectiveSections.has((f.students?.section ?? "banat") as SectionId),
   );
-
-  const { data: expensesData, error: expensesError } = await supabase
-    .from("expenses")
-    .select("amount, category, expense_date, section")
-    .gte("expense_date", `${year}-01-01`)
-    .lt("expense_date", `${Number(year) + 1}-01-01`)
-    .eq("status", "active");
-  // مرحلہ 62 — اخراجات بھی چنے ہوئے شعبے کے
   const expenses = ((expensesData ?? []) as {
     amount: number;
     category: ExpenseCategory;
@@ -108,15 +169,6 @@ export default async function YearlyPage({
   }[]).filter((e) =>
     effectiveSections.has((e.section ?? "banat") as SectionId),
   );
-
-  // مرحلہ 20 — عطیات بھی آمدنی ہیں (فیس کے ساتھ)
-  const { data: donationsData, error: donationsError } = await supabase
-    .from("donations")
-    .select("amount, kind, donation_date, section")
-    .gte("donation_date", `${year}-01-01`)
-    .lt("donation_date", `${Number(year) + 1}-01-01`)
-    .eq("status", "active");
-  // مرحلہ 62 — عطیات بھی چنے ہوئے شعبے کے
   const donations = ((donationsData ?? []) as {
     amount: number;
     kind: DonationKind;
@@ -125,16 +177,6 @@ export default async function YearlyPage({
   }[]).filter((d) =>
     effectiveSections.has((d.section ?? "banat") as SectionId),
   );
-
-  // مرحلہ 48 — وکالت کا اصول: زکوٰۃ اور عشر بھی آمدنی ہیں
-  // (وصولی مائنس تقسیم)۔ میز نہ ہو تو خالی مانا جاتا ہے۔
-  const { data: zakatData } = await supabase
-    .from("zakat_records")
-    .select("kind, amount, record_date, section")
-    .gte("record_date", `${year}-01-01`)
-    .lt("record_date", `${Number(year) + 1}-01-01`)
-    .eq("status", "active");
-  // مرحلہ 62 — زکوٰۃ بھی چنے ہوئے شعبے کی
   const zakatRows = ((zakatData ?? []) as {
     kind: string;
     amount: number;
@@ -143,13 +185,6 @@ export default async function YearlyPage({
   }[]).filter((r) =>
     effectiveSections.has((r.section ?? "banat") as SectionId),
   );
-  const { data: ushrData } = await supabase
-    .from("ushr_records")
-    .select("kind, amount, record_date, section")
-    .gte("record_date", `${year}-01-01`)
-    .lt("record_date", `${Number(year) + 1}-01-01`)
-    .eq("status", "active");
-  // مرحلہ 62 — عشر بھی چنے ہوئے شعبے کا
   const ushrRows = ((ushrData ?? []) as {
     kind: string;
     amount: number;
@@ -158,62 +193,30 @@ export default async function YearlyPage({
   }[]).filter((r) =>
     effectiveSections.has((r.section ?? "banat") as SectionId),
   );
-  // منسوخ شدہ رسیدیں — خلاصے میں نہیں گنتیں، مگر ان کے نمبر خلاصے کے نیچے
-  // دکھائے جاتے ہیں تاکہ نمبروں کا خالی سلسلہ سمجھ آئے۔ شعبے کا فلٹر وہی ہے
-  // جو فعال ریکارڈوں پر لگتا ہے۔
-  const { data: voidedFeesData } = await supabase
-    .from("fee_payments")
-    .select("receipt_number, students(section)")
-    .like("fee_month", `${year}-%`)
-    .eq("status", "voided");
   const voidedFees = ((voidedFeesData ?? []) as unknown as {
     receipt_number: string;
     students: { section: string } | null;
   }[]).filter((f) =>
     effectiveSections.has((f.students?.section ?? "banat") as SectionId),
   );
-  const { data: voidedExpensesData } = await supabase
-    .from("expenses")
-    .select("voucher_number, section")
-    .gte("expense_date", `${year}-01-01`)
-    .lt("expense_date", `${Number(year) + 1}-01-01`)
-    .eq("status", "voided");
   const voidedExpenses = ((voidedExpensesData ?? []) as {
     voucher_number: string;
     section: string;
   }[]).filter((e) =>
     effectiveSections.has((e.section ?? "banat") as SectionId),
   );
-  const { data: voidedDonationsData } = await supabase
-    .from("donations")
-    .select("receipt_number, section")
-    .gte("donation_date", `${year}-01-01`)
-    .lt("donation_date", `${Number(year) + 1}-01-01`)
-    .eq("status", "voided");
   const voidedDonations = ((voidedDonationsData ?? []) as {
     receipt_number: string;
     section: string;
   }[]).filter((d) =>
     effectiveSections.has((d.section ?? "banat") as SectionId),
   );
-  const { data: voidedZakatData } = await supabase
-    .from("zakat_records")
-    .select("receipt_number, section")
-    .gte("record_date", `${year}-01-01`)
-    .lt("record_date", `${Number(year) + 1}-01-01`)
-    .eq("status", "voided");
   const voidedZakat = ((voidedZakatData ?? []) as {
     receipt_number: string;
     section: string;
   }[]).filter((r) =>
     effectiveSections.has((r.section ?? "banat") as SectionId),
   );
-  const { data: voidedUshrData } = await supabase
-    .from("ushr_records")
-    .select("receipt_number, section")
-    .gte("record_date", `${year}-01-01`)
-    .lt("record_date", `${Number(year) + 1}-01-01`)
-    .eq("status", "voided");
   const voidedUshr = ((voidedUshrData ?? []) as {
     receipt_number: string;
     section: string;
@@ -240,14 +243,17 @@ export default async function YearlyPage({
 
   // مرحلہ 39 — سال کا ابتدائی بقیہ + مہینوں کی بندش کی حالت
   // (بندش کی میز نہ ہو تو سب مہینے کھلے مانے جاتے ہیں)
-  const openingBalance = await getBalanceBefore(supabase, `${year}-01`, effectiveSections);
-  const closedMonths = new Set<string>();
-  try {
-    const { data: closingsData } = await supabase
+  const [openingBalance, closingsResult] = await Promise.all([
+    getBalanceBefore(supabase, `${year}-01`, effectiveSections),
+    supabase
       .from("month_closings")
       .select("month, is_closed")
       .gte("month", `${year}-01`)
-      .lte("month", `${year}-12`);
+      .lte("month", `${year}-12`),
+  ]);
+  const closedMonths = new Set<string>();
+  try {
+    const { data: closingsData } = closingsResult;
     for (const c of (closingsData ?? []) as {
       month: string;
       is_closed: boolean;

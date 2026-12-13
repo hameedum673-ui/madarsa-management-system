@@ -58,22 +58,91 @@ export default async function MonthlyPage({
 
   const supabase = await createClient();
   const lang = await getMyLanguage();
-  // پرنٹ والے سرنامے کے لیے مدرسے کا نام
-  const madrasaName =
-    (await getMyMadrasaName(supabase)) ?? t(lang, "app.name");
-  // مرحلہ 54 — اجازت والے شعبے (بنین / بنات)
-  const allowedSections = await getMyAllowedSections(supabase);
+  // پرنٹ والے سرنامے کے لیے مدرسے کا نام + اجازت والے شعبے — ایک ساتھ
+  const [madrasaNameRaw, allowedSections] = await Promise.all([
+    getMyMadrasaName(supabase),
+    getMyAllowedSections(supabase),
+  ]);
+  const madrasaName = madrasaNameRaw ?? t(lang, "app.name");
   // مرحلہ 55 — چنا ہوا شعبہ (بنین / بنات / سب)
   const section = getMySectionFilter(allowedSections, params.section);
   const effectiveSections =
     section === "all" ? allowedSections : new Set<SectionId>([section]);
 
-  const { data: feesData, error: feesError } = await supabase
-    .from("fee_payments")
-    .select("amount, payment_method, students(section)")
-    .eq("fee_month", month)
-    .eq("status", "active");
-  // مرحلہ 54 — فیس صرف اجازت والے شعبے کی
+  // رفتار درستی 13-12-2026: دسوں سوال ایک ساتھ — پہلے ایک کے بعد
+  // ایک پوچھے جاتے تھے، اسی لیے یہ صفحہ سست تھا۔ حساب ویسا ہی ہے۔
+  const [
+    { data: feesData, error: feesError },
+    { data: expensesData, error: expensesError },
+    { data: donationsData, error: donationsError },
+    { data: zakatData },
+    { data: ushrData },
+    { data: voidedFeesData },
+    { data: voidedExpensesData },
+    { data: voidedDonationsData },
+    { data: voidedZakatData },
+    { data: voidedUshrData },
+  ] = await Promise.all([
+    supabase
+      .from("fee_payments")
+      .select("amount, payment_method, students(section)")
+      .eq("fee_month", month)
+      .eq("status", "active"),
+    supabase
+      .from("expenses")
+      .select("amount, category, section")
+      .gte("expense_date", `${month}-01`)
+      .lt("expense_date", nextMonthStart(month))
+      .eq("status", "active"),
+    supabase
+      .from("donations")
+      .select("amount, kind, section")
+      .gte("donation_date", `${month}-01`)
+      .lt("donation_date", nextMonthStart(month))
+      .eq("status", "active"),
+    supabase
+      .from("zakat_records")
+      .select("kind, amount, section")
+      .gte("record_date", `${month}-01`)
+      .lt("record_date", nextMonthStart(month))
+      .eq("status", "active"),
+    supabase
+      .from("ushr_records")
+      .select("kind, amount, section")
+      .gte("record_date", `${month}-01`)
+      .lt("record_date", nextMonthStart(month))
+      .eq("status", "active"),
+    supabase
+      .from("fee_payments")
+      .select("receipt_number, students(section)")
+      .eq("fee_month", month)
+      .eq("status", "voided"),
+    supabase
+      .from("expenses")
+      .select("voucher_number, section")
+      .gte("expense_date", `${month}-01`)
+      .lt("expense_date", nextMonthStart(month))
+      .eq("status", "voided"),
+    supabase
+      .from("donations")
+      .select("receipt_number, section")
+      .gte("donation_date", `${month}-01`)
+      .lt("donation_date", nextMonthStart(month))
+      .eq("status", "voided"),
+    supabase
+      .from("zakat_records")
+      .select("receipt_number, section")
+      .gte("record_date", `${month}-01`)
+      .lt("record_date", nextMonthStart(month))
+      .eq("status", "voided"),
+    supabase
+      .from("ushr_records")
+      .select("receipt_number, section")
+      .gte("record_date", `${month}-01`)
+      .lt("record_date", nextMonthStart(month))
+      .eq("status", "voided"),
+  ]);
+
   const fees = ((feesData ?? []) as unknown as {
     amount: number;
     payment_method: PaymentMethod;
@@ -81,14 +150,6 @@ export default async function MonthlyPage({
   }[]).filter((f) =>
     effectiveSections.has((f.students?.section ?? "banat") as SectionId),
   );
-
-  const { data: expensesData, error: expensesError } = await supabase
-    .from("expenses")
-    .select("amount, category, section")
-    .gte("expense_date", `${month}-01`)
-    .lt("expense_date", nextMonthStart(month))
-    .eq("status", "active");
-  // مرحلہ 62 — اخراجات بھی چنے ہوئے شعبے کے
   const expenses = ((expensesData ?? []) as {
     amount: number;
     category: ExpenseCategory;
@@ -96,15 +157,6 @@ export default async function MonthlyPage({
   }[]).filter((e) =>
     effectiveSections.has((e.section ?? "banat") as SectionId),
   );
-
-  // مرحلہ 20 — عطیات بھی آمدنی ہیں (فیس کے ساتھ)
-  const { data: donationsData, error: donationsError } = await supabase
-    .from("donations")
-    .select("amount, kind, section")
-    .gte("donation_date", `${month}-01`)
-    .lt("donation_date", nextMonthStart(month))
-    .eq("status", "active");
-  // مرحلہ 62 — عطیات بھی چنے ہوئے شعبے کے
   const donations = ((donationsData ?? []) as {
     amount: number;
     kind: DonationKind;
@@ -112,16 +164,6 @@ export default async function MonthlyPage({
   }[]).filter((d) =>
     effectiveSections.has((d.section ?? "banat") as SectionId),
   );
-
-  // مرحلہ 48 — وکالت کا اصول: زکوٰۃ اور عشر بھی آمدنی ہیں
-  // (وصولی مائنس تقسیم)۔ میز نہ ہو تو خالی مانا جاتا ہے۔
-  const { data: zakatData } = await supabase
-    .from("zakat_records")
-    .select("kind, amount, section")
-    .gte("record_date", `${month}-01`)
-    .lt("record_date", nextMonthStart(month))
-    .eq("status", "active");
-  // مرحلہ 62 — زکوٰۃ بھی چنے ہوئے شعبے کی
   const zakatRows = ((zakatData ?? []) as {
     kind: string;
     amount: number;
@@ -129,13 +171,6 @@ export default async function MonthlyPage({
   }[]).filter((r) =>
     effectiveSections.has((r.section ?? "banat") as SectionId),
   );
-  const { data: ushrData } = await supabase
-    .from("ushr_records")
-    .select("kind, amount, section")
-    .gte("record_date", `${month}-01`)
-    .lt("record_date", nextMonthStart(month))
-    .eq("status", "active");
-  // مرحلہ 62 — عشر بھی چنے ہوئے شعبے کا
   const ushrRows = ((ushrData ?? []) as {
     kind: string;
     amount: number;
@@ -143,63 +178,30 @@ export default async function MonthlyPage({
   }[]).filter((r) =>
     effectiveSections.has((r.section ?? "banat") as SectionId),
   );
-  // منسوخ شدہ رسیدیں — خلاصے میں نہیں گنتیں، مگر ان کے نمبر خلاصے کے نیچے
-  // دکھائے جاتے ہیں تاکہ نمبروں کا خالی سلسلہ سمجھ آئے (مثال: R-0005 منسوخ
-  // ہو تو اگلی رسید R-0006 بنتی ہے — نمبر دوبارہ استعمال نہیں ہوتا)۔
-  // شعبے کا فلٹر وہی ہے جو فعال ریکارڈوں پر لگتا ہے۔
-  const { data: voidedFeesData } = await supabase
-    .from("fee_payments")
-    .select("receipt_number, students(section)")
-    .eq("fee_month", month)
-    .eq("status", "voided");
   const voidedFees = ((voidedFeesData ?? []) as unknown as {
     receipt_number: string;
     students: { section: string } | null;
   }[]).filter((f) =>
     effectiveSections.has((f.students?.section ?? "banat") as SectionId),
   );
-  const { data: voidedExpensesData } = await supabase
-    .from("expenses")
-    .select("voucher_number, section")
-    .gte("expense_date", `${month}-01`)
-    .lt("expense_date", nextMonthStart(month))
-    .eq("status", "voided");
   const voidedExpenses = ((voidedExpensesData ?? []) as {
     voucher_number: string;
     section: string;
   }[]).filter((e) =>
     effectiveSections.has((e.section ?? "banat") as SectionId),
   );
-  const { data: voidedDonationsData } = await supabase
-    .from("donations")
-    .select("receipt_number, section")
-    .gte("donation_date", `${month}-01`)
-    .lt("donation_date", nextMonthStart(month))
-    .eq("status", "voided");
   const voidedDonations = ((voidedDonationsData ?? []) as {
     receipt_number: string;
     section: string;
   }[]).filter((d) =>
     effectiveSections.has((d.section ?? "banat") as SectionId),
   );
-  const { data: voidedZakatData } = await supabase
-    .from("zakat_records")
-    .select("receipt_number, section")
-    .gte("record_date", `${month}-01`)
-    .lt("record_date", nextMonthStart(month))
-    .eq("status", "voided");
   const voidedZakat = ((voidedZakatData ?? []) as {
     receipt_number: string;
     section: string;
   }[]).filter((r) =>
     effectiveSections.has((r.section ?? "banat") as SectionId),
   );
-  const { data: voidedUshrData } = await supabase
-    .from("ushr_records")
-    .select("receipt_number, section")
-    .gte("record_date", `${month}-01`)
-    .lt("record_date", nextMonthStart(month))
-    .eq("status", "voided");
   const voidedUshr = ((voidedUshrData ?? []) as {
     receipt_number: string;
     section: string;
@@ -229,8 +231,10 @@ export default async function MonthlyPage({
   let monthClosed = false;
   let openingBalance = 0;
   if (mine) {
-    monthClosed = await isMonthClosed(supabase, mine.madrasaId, month);
-    openingBalance = await getBalanceBefore(supabase, month, effectiveSections);
+    [monthClosed, openingBalance] = await Promise.all([
+      isMonthClosed(supabase, mine.madrasaId, month),
+      getBalanceBefore(supabase, month, effectiveSections),
+    ]);
   }
 
   const feesTotal = fees.reduce((sum, f) => sum + (f.amount ?? 0), 0);

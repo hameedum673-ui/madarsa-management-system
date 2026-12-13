@@ -74,31 +74,40 @@ export async function getBalanceBefore(
   allowedSections?: Set<SectionId>,
 ): Promise<number> {
   try {
-    const { data: feesData } = await supabase
-      .from("fee_payments")
-      .select("amount, students(section)")
-      .lt("fee_month", month)
-      .eq("status", "active");
-    const { data: donationsData } = await supabase
-      .from("donations")
-      .select("amount, section")
-      .lt("donation_date", `${month}-01`)
-      .eq("status", "active");
-    const { data: expensesData } = await supabase
-      .from("expenses")
-      .select("amount, section")
-      .lt("expense_date", `${month}-01`)
-      .eq("status", "active");
-    const { data: zakatData } = await supabase
-      .from("zakat_records")
-      .select("kind, amount, section")
-      .lt("record_date", `${month}-01`)
-      .eq("status", "active");
-    const { data: ushrData } = await supabase
-      .from("ushr_records")
-      .select("kind, amount, section")
-      .lt("record_date", `${month}-01`)
-      .eq("status", "active");
+    // رفتار درستی 13-12-2026: پانچوں سوال ایک ساتھ
+    const [
+      { data: feesData },
+      { data: donationsData },
+      { data: expensesData },
+      { data: zakatData },
+      { data: ushrData },
+    ] = await Promise.all([
+      supabase
+        .from("fee_payments")
+        .select("amount, students(section)")
+        .lt("fee_month", month)
+        .eq("status", "active"),
+      supabase
+        .from("donations")
+        .select("amount, section")
+        .lt("donation_date", `${month}-01`)
+        .eq("status", "active"),
+      supabase
+        .from("expenses")
+        .select("amount, section")
+        .lt("expense_date", `${month}-01`)
+        .eq("status", "active"),
+      supabase
+        .from("zakat_records")
+        .select("kind, amount, section")
+        .lt("record_date", `${month}-01`)
+        .eq("status", "active"),
+      supabase
+        .from("ushr_records")
+        .select("kind, amount, section")
+        .lt("record_date", `${month}-01`)
+        .eq("status", "active"),
+    ]);
     const fees = (
       (feesData ?? []) as unknown as {
         amount: number;

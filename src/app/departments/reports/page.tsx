@@ -22,6 +22,7 @@ import {
 import {
   DEPARTMENT_IDS,
   SECTION_IDS,
+  getMyMadrasaName,
   type DepartmentId,
   type SectionId,
 } from "@/lib/students";
@@ -49,7 +50,11 @@ export default async function ReportsPage({
   const money = (value: number): string =>
     t(lang, "common.money", { n: value.toLocaleString("ur-PK") });
   // مرحلہ 55 — چنا ہوا شعبہ (بنین / بنات / سب)
-  const allowedSections = await getMyAllowedSections(supabase);
+  const [allowedSections, madrasaNameRaw] = await Promise.all([
+    getMyAllowedSections(supabase),
+    getMyMadrasaName(supabase),
+  ]);
+  const madrasaName = madrasaNameRaw ?? t(lang, "app.name");
   const sp = await searchParams;
   const section = getMySectionFilter(allowedSections, sp.section);
   const effectiveSections =
@@ -278,13 +283,22 @@ export default async function ReportsPage({
   return (
     <div className="module-view open">
       <div className="page-card">
-        <div className="page-head">
+        <div className="page-head no-print">
           <BackButton href="/departments/reports-hub" />
           <h2>{t(lang, "hub.reports")}</h2>
           <PrintButton lang={lang} />
         </div>
+        <div className="print-only print-box">
+          <h2>{madrasaName}</h2>
+          <p>
+            {t(lang, "hub.reports")} — {formatMonthUrdu(month)}
+            {section !== "all"
+              ? ` — ${t(lang, "section." + section)}`
+              : ""}
+          </p>
+        </div>
 
-        <form className="att-controls" method="get">
+        <form className="att-controls no-print" method="get">
           <label className="field">
             <span className="field-label">{t(lang, "students.section_filter")}</span>
             <select
@@ -495,7 +509,7 @@ export default async function ReportsPage({
               </div>
             </div>
 
-            <div className="form-actions">
+            <div className="form-actions no-print">
               <Link className="btn-ghost" href="/departments/fin-reports">
                 {t(lang, "finreports.title")}
               </Link>
