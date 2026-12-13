@@ -5,6 +5,7 @@
  */
 import Link from "next/link";
 import BackButton from "@/components/BackButton";
+import AutoFilterForm from "@/components/AutoFilterForm";
 import { createClient } from "@/lib/supabase/server";
 import { parsePage, pageRange, pageCount } from "@/lib/pagination";
 import Pagination from "@/components/Pagination";
@@ -66,7 +67,7 @@ export default async function NoticesPage({
           <p className="empty-state">{t(lang, "notices.table_missing")}</p>
         ) : (
           <>
-            <form className="filter-row" method="get">
+            <AutoFilterForm className="filter-row">
               <label className="field">
                 <span className="field-label">{t(lang, "col.type")}</span>
                 <select
@@ -82,10 +83,7 @@ export default async function NoticesPage({
                   ))}
                 </select>
               </label>
-              <button className="btn-primary" type="submit">
-                {t(lang, "common.show")}
-              </button>
-            </form>
+            </AutoFilterForm>
 
             <p className="sub">{t(lang, "notices.filter_note")}</p>
 

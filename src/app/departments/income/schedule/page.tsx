@@ -6,6 +6,7 @@
  */
 import Link from "next/link";
 import BackButton from "@/components/BackButton";
+import AutoFilterForm from "@/components/AutoFilterForm";
 import { createClient } from "@/lib/supabase/server";
 import {
   getMyAllowedSections,
@@ -225,11 +226,7 @@ export default async function FeeSchedulePage({
             )}
 
             <h3 className="form-section-title">{t(lang, "schedule.due_title")}</h3>
-            <form
-              method="get"
-              action="/departments/income/schedule"
-              className="att-controls"
-            >
+            <AutoFilterForm action="/departments/income/schedule" className="att-controls">
               <label className="field">
                 <span className="field-label">{t(lang, "fees.month")}</span>
                 <input
@@ -269,9 +266,6 @@ export default async function FeeSchedulePage({
                   ))}
                 </select>
               </label>
-              <button className="btn-primary" type="submit">
-                {t(lang, "common.show")}
-              </button>
               <span className="spacer" />
               <span className="page-count">
                 {t(lang, "schedule.counts_line", {
@@ -282,7 +276,7 @@ export default async function FeeSchedulePage({
                   unset: counts.unset.toLocaleString("ur-PK"),
                 })}
               </span>
-            </form>
+            </AutoFilterForm>
             <p className="sub">
 {t(lang, "schedule.hint")}
             </p>

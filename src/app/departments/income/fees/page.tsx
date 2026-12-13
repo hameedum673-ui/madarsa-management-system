@@ -6,6 +6,7 @@
  */
 import Link from "next/link";
 import BackButton from "@/components/BackButton";
+import AutoFilterForm from "@/components/AutoFilterForm";
 import { createClient } from "@/lib/supabase/server";
 import { parsePage, pageRange, pageCount } from "@/lib/pagination";
 import Pagination from "@/components/Pagination";
@@ -127,11 +128,7 @@ export default async function IncomePage({
           </Link>
         </div>
 
-        <form
-          method="get"
-          action="/departments/income/fees"
-          className="att-controls"
-        >
+        <AutoFilterForm action="/departments/income/fees" className="att-controls">
           <label className="field">
             <span className="field-label">{t(lang, "fees.month")}</span>
             <input
@@ -171,9 +168,6 @@ export default async function IncomePage({
               ))}
             </select>
           </label>
-          <button className="btn-primary" type="submit">
-            {t(lang, "common.view")}
-          </button>
           <Link className="btn-ghost" href="/departments/income/fees?month=all">
 {t(lang, "fees.show_all_months")}
           </Link>
@@ -183,7 +177,7 @@ export default async function IncomePage({
               total: totalCollected.toLocaleString("ur-PK"),
             })}
           </span>
-        </form>
+        </AutoFilterForm>
 
         {tableMissing ? (
           <p className="empty-state">

@@ -8,6 +8,7 @@
  */
 import Link from "next/link";
 import BackButton from "@/components/BackButton";
+import AutoFilterForm from "@/components/AutoFilterForm";
 import { createClient } from "@/lib/supabase/server";
 import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
@@ -124,7 +125,7 @@ export default async function StudentExpPage({
           </Link>
         </div>
 
-        <form className="filter-row" method="get">
+        <AutoFilterForm className="filter-row">
           <label className="field">
             <span className="field-label">{t(lang, "col.student")}</span>
             <select
@@ -157,10 +158,7 @@ export default async function StudentExpPage({
               ))}
             </select>
           </label>
-          <button className="btn-primary" type="submit">
-            {t(lang, "common.show")}
-          </button>
-        </form>
+        </AutoFilterForm>
 
         {selectedStudent !== "all" ? (
           <p className="sub">

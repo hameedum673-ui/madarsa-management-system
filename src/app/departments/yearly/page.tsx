@@ -8,6 +8,7 @@
  */
 import Link from "next/link";
 import BackButton from "@/components/BackButton";
+import AutoFilterForm from "@/components/AutoFilterForm";
 import PrintButton from "@/components/PrintButton";
 import { createClient } from "@/lib/supabase/server";
 import { getMyLanguage } from "@/lib/language";
@@ -332,7 +333,7 @@ export default async function YearlyPage({
           </p>
         </div>
 
-        <form className="att-controls no-print" method="get">
+        <AutoFilterForm className="att-controls no-print">
           <label className="field">
             <span className="field-label">{t(lang, "yearly.year_label")}</span>
             <input
@@ -360,10 +361,7 @@ export default async function YearlyPage({
               ))}
             </select>
           </label>
-          <button className="btn-primary" type="submit">
-            {t(lang, "common.show")}
-          </button>
-        </form>
+        </AutoFilterForm>
 
         <p className="sub">{t(lang, "monthly.section_note")}</p>
 

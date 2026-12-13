@@ -5,6 +5,7 @@
  */
 import Link from "next/link";
 import BackButton from "@/components/BackButton";
+import AutoFilterForm from "@/components/AutoFilterForm";
 import { createClient } from "@/lib/supabase/server";
 import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
@@ -70,7 +71,7 @@ export default async function LibraryPage({
           <p className="empty-state">{t(lang, "library.table_missing")}</p>
         ) : (
           <>
-            <form className="filter-row" method="get">
+            <AutoFilterForm className="filter-row">
               <label className="field">
                 <span className="field-label">
                   {t(lang, "library.search_label")}
@@ -98,10 +99,7 @@ export default async function LibraryPage({
                   ))}
                 </select>
               </label>
-              <button className="btn-primary" type="submit">
-                {t(lang, "common.show")}
-              </button>
-            </form>
+            </AutoFilterForm>
 
             <p className="sub">{t(lang, "library.hint")}</p>
 

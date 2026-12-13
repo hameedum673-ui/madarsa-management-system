@@ -5,6 +5,7 @@
  */
 import Link from "next/link";
 import BackButton from "@/components/BackButton";
+import AutoFilterForm from "@/components/AutoFilterForm";
 import { createClient } from "@/lib/supabase/server";
 import {
   parsePage,
@@ -97,7 +98,7 @@ export default async function StaffPage({
           </Link>
         </div>
 
-        <form className="att-controls" method="get">
+        <AutoFilterForm className="att-controls">
           <label className="att-field">
             <span className="att-label">{t(lang, "students.search_label")}</span>
             <input
@@ -138,15 +139,12 @@ export default async function StaffPage({
               ))}
             </select>
           </label>
-          <button className="btn-primary" type="submit">
-            {t(lang, "students.search_button")}
-          </button>
           {q ? (
             <Link className="btn-ghost" href="/departments/staff">
               {t(lang, "students.show_all")}
             </Link>
           ) : null}
-        </form>
+        </AutoFilterForm>
 
         {tableMissing ? (
           <p className="empty-state">

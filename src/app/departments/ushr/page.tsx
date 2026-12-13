@@ -8,6 +8,7 @@
  */
 import Link from "next/link";
 import BackButton from "@/components/BackButton";
+import AutoFilterForm from "@/components/AutoFilterForm";
 import { createClient } from "@/lib/supabase/server";
 import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
@@ -97,7 +98,7 @@ export default async function UshrPage({
           </div>
         </div>
 
-        <form className="att-controls" method="get">
+        <AutoFilterForm className="att-controls">
           <label className="field">
             <span className="field-label">
               {t(lang, "students.section_filter")}
@@ -111,10 +112,7 @@ export default async function UshrPage({
               ))}
             </select>
           </label>
-          <button className="btn-primary" type="submit">
-            {t(lang, "common.show")}
-          </button>
-        </form>
+        </AutoFilterForm>
 
         {tableMissing ? (
           <p className="empty-state">{t(lang, "ushr.table_missing")}</p>

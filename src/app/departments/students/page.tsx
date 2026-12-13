@@ -5,6 +5,7 @@
  */
 import Link from "next/link";
 import BackButton from "@/components/BackButton";
+import AutoFilterForm from "@/components/AutoFilterForm";
 import { createClient } from "@/lib/supabase/server";
 import { parsePage, pageRange, pageCount } from "@/lib/pagination";
 import Pagination from "@/components/Pagination";
@@ -212,11 +213,7 @@ export default async function StudentsPage({
           </Link>
         </div>
 
-        <form
-          method="get"
-          action="/departments/students"
-          className="att-controls"
-        >
+        <AutoFilterForm action="/departments/students" className="att-controls">
           <label className="field">
             <span className="field-label">{t(lang, "students.search_label")}</span>
             <input
@@ -287,9 +284,6 @@ export default async function StudentsPage({
               ))}
             </select>
           </label>
-          <button className="btn-primary" type="submit">
-            {t(lang, "students.search_button")}
-          </button>
           {/* جماعت وار فہرست — یہ بٹن فارم کی موجودہ قدریں پرنٹ والے صفحے پر بھیجتا ہے */}
           <button
             className="btn-ghost"
@@ -303,7 +297,7 @@ export default async function StudentsPage({
               {t(lang, "students.show_all")}
             </Link>
           ) : null}
-        </form>
+        </AutoFilterForm>
         <p className="sub">{t(lang, "students.hint")}</p>
 
         {tableMissing ? (

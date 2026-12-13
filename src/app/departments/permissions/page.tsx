@@ -8,6 +8,7 @@
  */
 import { notFound } from "next/navigation";
 import BackButton from "@/components/BackButton";
+import AutoFilterForm from "@/components/AutoFilterForm";
 import { createClient } from "@/lib/supabase/server";
 import { isSystemAdmin, type ApprovedUser } from "@/lib/approval";
 import { SECTION_IDS } from "@/lib/students";
@@ -99,7 +100,7 @@ export default async function PermissionsPage({
           <p className="empty-state">{t(lang, "permissions.empty")}</p>
         ) : (
           <>
-            <form className="filter-row" method="get">
+            <AutoFilterForm className="filter-row">
               <label className="field">
                 <span className="field-label">
                   {t(lang, "permissions.user")}
@@ -116,10 +117,7 @@ export default async function PermissionsPage({
                   ))}
                 </select>
               </label>
-              <button className="btn-primary" type="submit">
-                {t(lang, "common.show")}
-              </button>
-            </form>
+            </AutoFilterForm>
 
             <p className="sub">{t(lang, "permissions.sub")}</p>
 

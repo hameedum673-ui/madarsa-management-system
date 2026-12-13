@@ -5,6 +5,7 @@
  */
 import Link from "next/link";
 import BackButton from "@/components/BackButton";
+import AutoFilterForm from "@/components/AutoFilterForm";
 import { createClient } from "@/lib/supabase/server";
 import { getMyAllowedSections } from "@/lib/permissions";
 import { getActiveClasses } from "@/lib/classes";
@@ -166,7 +167,7 @@ export default async function AcademicPage({
           </span>
         </div>
 
-        <form className="att-controls" method="get">
+        <AutoFilterForm className="att-controls">
           <label className="field">
             <span className="field-label">{t(lang, "students.search_label")}</span>
             <input
@@ -237,10 +238,7 @@ export default async function AcademicPage({
               ))}
             </select>
           </label>
-          <button className="btn-primary" type="submit">
-            {t(lang, "common.show")}
-          </button>
-        </form>
+        </AutoFilterForm>
 
         {error ? (
           <p className="empty-state">{t(lang, "common.list_error")}</p>

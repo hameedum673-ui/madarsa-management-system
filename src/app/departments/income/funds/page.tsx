@@ -7,6 +7,7 @@
  */
 import Link from "next/link";
 import BackButton from "@/components/BackButton";
+import AutoFilterForm from "@/components/AutoFilterForm";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getMyAllowedSections, getMySectionFilter } from "@/lib/permissions";
@@ -279,7 +280,7 @@ export default async function FundsPage({
           ))}
         </div>
 
-        <form className="att-controls" method="get">
+        <AutoFilterForm className="att-controls">
           <label className="field">
             <span className="field-label">{t(lang, "funds.filter_fund")}</span>
             <select className="field-input" name="fund" defaultValue={fund}>
@@ -302,10 +303,7 @@ export default async function FundsPage({
               ))}
             </select>
           </label>
-          <button className="btn-primary" type="submit">
-            {t(lang, "common.show")}
-          </button>
-        </form>
+        </AutoFilterForm>
 
         {tableMissing ? (
           <p className="empty-state">

@@ -6,6 +6,7 @@
  */
 import Link from "next/link";
 import BackButton from "@/components/BackButton";
+import AutoFilterForm from "@/components/AutoFilterForm";
 import { createClient } from "@/lib/supabase/server";
 import { getMyAllowedSections } from "@/lib/permissions";
 import { getActiveClasses } from "@/lib/classes";
@@ -156,7 +157,7 @@ export default async function IdCardsPage({
 
         <p className="form-note">{t(lang, "idcards.note")}</p>
 
-        <form className="att-controls" method="get">
+        <AutoFilterForm className="att-controls">
           <label className="field">
             <span className="field-label">{t(lang, "students.year_filter")}</span>
             <select
@@ -219,10 +220,7 @@ export default async function IdCardsPage({
               ))}
             </select>
           </label>
-          <button className="btn-primary" type="submit">
-            {t(lang, "common.show")}
-          </button>
-        </form>
+        </AutoFilterForm>
 
         {tableMissing ? (
           <p className="empty-state">{t(lang, "students.table_missing")}</p>

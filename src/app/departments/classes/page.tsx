@@ -6,6 +6,7 @@
  */
 import Link from "next/link";
 import BackButton from "@/components/BackButton";
+import AutoFilterForm from "@/components/AutoFilterForm";
 import { createClient } from "@/lib/supabase/server";
 import { parsePage, pageRange, pageCount } from "@/lib/pagination";
 import Pagination from "@/components/Pagination";
@@ -84,7 +85,7 @@ export default async function ClassesPage({
           </Link>
         </div>
 
-        <form className="att-controls" method="get">
+        <AutoFilterForm className="att-controls">
           <label className="field">
             <span className="field-label">{t(lang, "col.dept")}</span>
             <select
@@ -117,10 +118,7 @@ export default async function ClassesPage({
               ))}
             </select>
           </label>
-          <button className="btn-primary" type="submit">
-            {t(lang, "common.show")}
-          </button>
-        </form>
+        </AutoFilterForm>
 
         {tableMissing ? (
           <p className="empty-state">{t(lang, "classes.table_missing")}</p>

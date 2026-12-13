@@ -5,6 +5,7 @@
  * پرنٹ میں صرف فہرست آتی ہے (بٹن/مینیو چھپ جاتے ہیں)۔
  */
 import BackButton from "@/components/BackButton";
+import AutoFilterForm from "@/components/AutoFilterForm";
 import PrintButton from "@/components/PrintButton";
 import { createClient } from "@/lib/supabase/server";
 import { getMyAllowedSections } from "@/lib/permissions";
@@ -249,11 +250,7 @@ export default async function StudentsPrintPage({
         </div>
 
         {/* سال کا فلٹر (صرف اسکرین پر — پرنٹ میں نہیں آتا) */}
-        <form
-          method="get"
-          action="/departments/students/print"
-          className="att-controls no-print"
-        >
+        <AutoFilterForm action="/departments/students/print" className="att-controls no-print">
           {q ? <input type="hidden" name="q" value={q} /> : null}
           {department !== "all" ? (
             <input type="hidden" name="department" value={department} />
@@ -279,10 +276,7 @@ export default async function StudentsPrintPage({
               ))}
             </select>
           </label>
-          <button className="btn-primary" type="submit">
-            {t(lang, "common.show")}
-          </button>
-        </form>
+        </AutoFilterForm>
 
         {/* پرنٹ والی شیٹ کا سرنامہ (صرف پرنٹ میں دکھتا ہے) */}
         <div className="print-only print-sheet-head">

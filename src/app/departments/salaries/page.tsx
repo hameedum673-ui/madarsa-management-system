@@ -6,6 +6,7 @@
  */
 import Link from "next/link";
 import BackButton from "@/components/BackButton";
+import AutoFilterForm from "@/components/AutoFilterForm";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getMyMadrasa } from "@/lib/students";
@@ -134,7 +135,7 @@ export default async function SalariesPage({
           </div>
         </div>
 
-        <form className="att-controls" method="get">
+        <AutoFilterForm className="att-controls">
           <label className="field">
             <span className="field-label">{t(lang, "fees.month")}</span>
             <input
@@ -144,10 +145,7 @@ export default async function SalariesPage({
               defaultValue={month}
             />
           </label>
-          <button className="btn-primary" type="submit">
-            {t(lang, "common.show")}
-          </button>
-        </form>
+        </AutoFilterForm>
         <p className="sub">{t(lang, "salaries.month_hint")}</p>
 
         {tableMissing ? (

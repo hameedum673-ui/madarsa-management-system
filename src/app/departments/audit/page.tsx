@@ -8,6 +8,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import BackButton from "@/components/BackButton";
+import AutoFilterForm from "@/components/AutoFilterForm";
 import { createClient } from "@/lib/supabase/server";
 import { isMadrasaOwner } from "@/lib/approval";
 import {
@@ -94,11 +95,7 @@ export default async function AuditPage({
           </Link>
         </div>
 
-        <form
-          method="get"
-          action="/departments/audit"
-          className="att-controls"
-        >
+        <AutoFilterForm action="/departments/audit" className="att-controls">
           <label className="field">
             <span className="field-label">{t(lang, "audit.filter_label")}</span>
             <select
@@ -113,10 +110,7 @@ export default async function AuditPage({
               ))}
             </select>
           </label>
-          <button className="btn-primary" type="submit">
-            {t(lang, "common.show")}
-          </button>
-        </form>
+        </AutoFilterForm>
         <p className="sub">{t(lang, "audit.filter_note")}</p>
 
         {error ? (

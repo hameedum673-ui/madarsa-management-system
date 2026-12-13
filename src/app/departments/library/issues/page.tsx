@@ -6,6 +6,7 @@
  */
 import Link from "next/link";
 import BackButton from "@/components/BackButton";
+import AutoFilterForm from "@/components/AutoFilterForm";
 import ReturnButton from "@/app/departments/library/ReturnButton";
 import { createClient } from "@/lib/supabase/server";
 import { getMyLanguage } from "@/lib/language";
@@ -71,7 +72,7 @@ export default async function LibraryIssuesPage({
           </p>
         ) : (
           <>
-            <form className="filter-row" method="get">
+            <AutoFilterForm className="filter-row">
               <label className="field">
                 <span className="field-label">{t(lang, "col.status")}</span>
                 <select
@@ -88,10 +89,7 @@ export default async function LibraryIssuesPage({
                   <option value="all">{t(lang, "common.all")}</option>
                 </select>
               </label>
-              <button className="btn-primary" type="submit">
-                {t(lang, "common.show")}
-              </button>
-            </form>
+            </AutoFilterForm>
 
             <p className="sub">{t(lang, "library.issues_hint")}</p>
 

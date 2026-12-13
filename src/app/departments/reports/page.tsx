@@ -8,6 +8,7 @@
  */
 import Link from "next/link";
 import BackButton from "@/components/BackButton";
+import AutoFilterForm from "@/components/AutoFilterForm";
 import PrintButton from "@/components/PrintButton";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -298,7 +299,7 @@ export default async function ReportsPage({
           </p>
         </div>
 
-        <form className="att-controls no-print" method="get">
+        <AutoFilterForm className="att-controls no-print">
           <label className="field">
             <span className="field-label">{t(lang, "students.section_filter")}</span>
             <select
@@ -314,10 +315,7 @@ export default async function ReportsPage({
               ))}
             </select>
           </label>
-          <button className="btn-primary" type="submit">
-            {t(lang, "common.show")}
-          </button>
-        </form>
+        </AutoFilterForm>
 
         <p className="sub">{t(lang, "reports.note")}</p>
 

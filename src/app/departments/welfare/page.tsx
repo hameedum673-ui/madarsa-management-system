@@ -6,6 +6,7 @@
  */
 import Link from "next/link";
 import BackButton from "@/components/BackButton";
+import AutoFilterForm from "@/components/AutoFilterForm";
 import { createClient } from "@/lib/supabase/server";
 import { getMyAllowedSections, getMySectionFilter } from "@/lib/permissions";
 import { SECTION_IDS } from "@/lib/students";
@@ -77,7 +78,7 @@ export default async function WelfarePage({
           </Link>
         </div>
 
-        <form className="att-controls" method="get">
+        <AutoFilterForm className="att-controls">
           <label className="field">
             <span className="field-label">
               {t(lang, "students.section_filter")}
@@ -91,10 +92,7 @@ export default async function WelfarePage({
               ))}
             </select>
           </label>
-          <button className="btn-primary" type="submit">
-            {t(lang, "common.show")}
-          </button>
-        </form>
+        </AutoFilterForm>
 
         {tableMissing ? (
           <p className="empty-state">{t(lang, "welfare.table_missing")}</p>
