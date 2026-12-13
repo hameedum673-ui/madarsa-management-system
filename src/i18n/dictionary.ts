@@ -421,6 +421,10 @@ const ur: Dict = {
   "idcards.view_card": "کارڈ دیکھیں",
   "idcards.batch": "سب کارڈ ایک ساتھ",
   "idcards.batch_title": "پوری جماعت کے شناختی کارڈ",
+  "receipt.respected": "محترم جناب",
+  "receipt.words": "حروف میں",
+  "receipt.head": "بمد",
+  "receipt.received_by_sign": "دستخط وصول کنندہ",
 
   "idcard.title": "طالب علم کا شناختی کارڈ",
   "idcard.withdrawn": "یہ طالب علم خارج ہے — اس کا شناختی کارڈ نہیں بنے گا۔",
@@ -2342,6 +2346,10 @@ const ar: Dict = {
   "idcards.view_card": "عرض البطاقة",
   "idcards.batch": "كل البطاقات معاً",
   "idcards.batch_title": "بطاقات هوية الفصل كاملاً",
+  "receipt.respected": "المحترم",
+  "receipt.words": "بالحروف",
+  "receipt.head": "بند",
+  "receipt.received_by_sign": "توقيع المستلم",
 
   "idcard.title": "بطاقة هوية الطالب",
   "idcard.withdrawn": "هذا الطالب منسحب — لن تُصدر له بطاقة هوية.",

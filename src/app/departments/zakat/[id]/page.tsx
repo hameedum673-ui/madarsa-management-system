@@ -9,12 +9,14 @@ import { createClient } from "@/lib/supabase/server";
 import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
 import { getMyAllowedSections } from "@/lib/permissions";
-import { getMyMadrasa, getMyMadrasaAddress, type SectionId } from "@/lib/students";
+import { getMyMadrasa, getMyMadrasaReceiptInfo, type SectionId } from "@/lib/students";
 import { type ZakatRecord } from "@/lib/zakat";
 import VoidButton from "@/app/departments/zakat/[id]/VoidButton";
-import SaveSlipImageButton, {
-  type SlipImageData,
-} from "@/components/SaveSlipImageButton";
+import IncomeReceipt, {
+  type IncomeReceiptData,
+} from "@/components/IncomeReceipt";
+import SaveIncomeReceiptImageButton from "@/components/SaveIncomeReceiptImageButton";
+import { amountInUrduWords } from "@/lib/urduWords";
 
 function formatDate(value: string | null): string {
   if (!value) return "—";
@@ -69,107 +71,41 @@ export default async function ZakatDetailPage({
       .single();
     if (madrasa?.name) madrasaName = madrasa.name as string;
   }
-  // مدرسے کا پتہ اپنے عمومی ریکارڈ سے — نہ ہو تو null
-  const madrasaAddress = await getMyMadrasaAddress(supabase);
+  // مدرسے کی معلومات رسید کے لیے — پتہ، لوگو، فون
+  const receiptInfo = await getMyMadrasaReceiptInfo(supabase);
 
-  // مرحلہ 40 — تصویر کے لیے وہی قطاریں جو صفحے پر ہیں
-  const imageRows: [string, string][] = [
-    [t(lang, "col.name"), record.person_name],
-    [
-      t(lang, "students.section_filter"),
-      t(lang, `section.${record.section ?? "banat"}`),
-    ],
-    [
-      t(lang, "fee.amount_label"),
-      `${record.amount.toLocaleString("ur-PK")} ${t(lang, "audit.detail.currency")}`,
-    ],
-    [t(lang, "col.date"), formatDate(record.record_date)],
-    [
-      t(lang, "fee.method_label"),
-      t(lang, `fee.method.${record.payment_method}`),
-    ],
-  ];
-  if (record.note) imageRows.push([t(lang, "fee.form.note"), record.note]);
-  imageRows.push([
-    t(lang, "col.status"),
-    t(lang, `fee.status.${record.status}`),
-  ]);
-  const imageData: SlipImageData = {
+  const receiptData: IncomeReceiptData = {
     madrasaName,
-    madrasaAddress,
+    madrasaAddress: receiptInfo.address,
+    logoUrl: receiptInfo.logoUrl,
+    phone: receiptInfo.phone,
     title: t(lang, "slip.zakat_title"),
-    numberLabel: t(lang, "col.receipt"),
-    numberValue: record.receipt_number,
-    rows: imageRows,
-    filename: `receipt-${record.receipt_number}.png`,
+    receiptNumber: record.receipt_number,
+    date: formatDate(record.record_date),
+    personName: record.person_name,
+    sectionLabel: t(lang, `section.${record.section ?? "banat"}`),
+    amount: record.amount,
+    amountWords: amountInUrduWords(record.amount),
+    headLabel: t(lang, "module.zakat"),
+    methodLabel: t(lang, `fee.method.${record.payment_method}`),
+    note: record.note,
+    statusLabel: t(lang, `fee.status.${record.status}`),
+    voided: record.status !== "active",
   };
 
   return (
     <div className="module-view open">
-      <div className="page-card receipt receipt-slip">
+      <div className="page-card">
         <div className="page-head no-print">
           <BackButton href="/departments/zakat" />
           <h2>{t(lang, "zakat.detail_title")}</h2>
           <span className="page-count">{record.receipt_number}</span>
         </div>
 
-        <div className="receipt-head">
-          <strong>{madrasaName}</strong>
-          {madrasaAddress ? <div className="receipt-sub">{madrasaAddress}</div> : null}
-          <div className="receipt-title">{t(lang, "zakat.detail_title")}</div>
-          <div className="receipt-wave" />
-        </div>
-
-        <div className="detail-rows">
-          <div className="row">
-            <span>{t(lang, "col.receipt")}</span>
-            <span>{record.receipt_number}</span>
-          </div>
-          <div className="row">
-            <span>{t(lang, "col.name")}</span>
-            <span>{record.person_name}</span>
-          </div>
-          <div className="row">
-            <span>{t(lang, "students.section_filter")}</span>
-            <span>
-              {t(lang, `section.${(record.section ?? "banat") as SectionId}`)}
-            </span>
-          </div>
-          <div className="row">
-            <span>{t(lang, "col.amount")}</span>
-            <span>
-              {t(lang, "common.money", {
-                n: record.amount.toLocaleString("ur-PK"),
-              })}
-            </span>
-          </div>
-          <div className="row">
-            <span>{t(lang, "col.date")}</span>
-            <span>{formatDate(record.record_date)}</span>
-          </div>
-          <div className="row">
-            <span>{t(lang, "fee.method_label")}</span>
-            <span>{t(lang, `fee.method.${record.payment_method}`)}</span>
-          </div>
-          {record.note ? (
-            <div className="row">
-              <span>{t(lang, "fee.form.note")}</span>
-              <span>{record.note}</span>
-            </div>
-          ) : null}
-          <div className="row">
-            <span>{t(lang, "col.status")}</span>
-            <span>{t(lang, `fee.status.${record.status}`)}</span>
-          </div>
-        </div>
-
-        <div className="receipt-foot">
-          <span>{t(lang, "exam.result.sign_mohtamim")}</span>
-          <span>{t(lang, "exam.result.sign_issued")}</span>
-        </div>
+        <IncomeReceipt lang={lang} data={receiptData} />
 
         <div className="form-actions no-print">
-          <SaveSlipImageButton data={imageData} lang={lang} />
+          <SaveIncomeReceiptImageButton data={receiptData} filename={`receipt-${record.receipt_number}.png`} lang={lang} />
           {record.status === "active" ? (
             <VoidButton id={record.id} lang={lang} />
           ) : null}

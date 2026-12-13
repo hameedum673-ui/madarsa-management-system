@@ -594,3 +594,29 @@ table.tbl{width:100%;border-collapse:collapse;font-size:.92rem}
 .offline-banner{background:var(--gold-soft);border:1px solid var(--gold);color:var(--navy);border-radius:10px;padding:10px 14px;margin:12px auto 0;max-width:1100px;text-align:center;font-weight:700}
 .backup-banner{background:var(--gold-soft);border:1px solid var(--gold);color:var(--navy);border-radius:10px;padding:10px 14px;margin:12px auto 0;max-width:1100px;text-align:center;font-weight:700}
 .backup-banner a{color:var(--navy);text-decoration:underline}
+
+/* آمدنی کی رسید — کاغذی رسید جیسی چوڑی (13-12-2026) */
+.income-receipt{width:min(680px,100%);margin:6px auto 0;background:#fff;border:2px solid var(--gold);border-radius:14px;overflow:hidden;box-shadow:0 4px 18px rgba(10,74,71,.15);container-type:inline-size}
+.ir-head{background:linear-gradient(135deg,#0a4a47,#0e6b66 75%);color:#fff;padding:3.4cqw 4.5cqw;display:flex;align-items:center;justify-content:space-between;gap:3cqw}
+.ir-head-text{min-width:0}
+.ir-head strong{display:block;font-size:5cqw;font-weight:800;color:#e8c85a;line-height:1.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ir-address{font-size:3.2cqw;color:rgba(255,255,255,.9);line-height:1.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ir-head-side{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:1cqw}
+.ir-logo{width:13cqw;height:13cqw;object-fit:contain;background:#fff;border-radius:2cqw;padding:.6cqw}
+.ir-phone{font-size:3.2cqw;font-weight:700;color:#fff;letter-spacing:.04em}
+.ir-title-row{display:flex;align-items:center;gap:3cqw;padding:2.6cqw 4.5cqw 0}
+.ir-title{background:#0e6b66;color:#fff;border-radius:999px;padding:.5cqw 4cqw;font-size:3.6cqw;font-weight:700;line-height:1.9}
+.ir-voided{background:#b3261e;color:#fff;border-radius:999px;padding:.5cqw 3.4cqw;font-size:3.2cqw;font-weight:700;line-height:1.9}
+.ir-rows{padding:2cqw 4.5cqw 1cqw}
+.ir-row{display:flex;gap:2.5cqw;align-items:baseline;padding:1.5cqw 0;border-bottom:1px solid #c8d4e2;font-size:3.6cqw;line-height:1.95}
+.ir-row-split{justify-content:space-between}
+.ir-cell{display:flex;gap:2.5cqw;align-items:baseline;min-width:0}
+.ir-label{color:#5d6f86;white-space:nowrap}
+.ir-value{font-weight:700;color:#182638}
+.ir-name{font-size:4.4cqw;color:#0a4a47}
+.ir-amount{font-size:4.6cqw;color:#0a4a47}
+.ir-foot{display:flex;justify-content:flex-start;padding:7cqw 4.5cqw 4cqw}
+.ir-sign{border-top:1px solid #9aa8ba;padding-top:1.4cqw;min-width:34cqw;text-align:center;color:#5d6f86;font-size:3.4cqw;line-height:1.9}
+@media print{
+  .income-receipt{width:100%;box-shadow:none}
+}

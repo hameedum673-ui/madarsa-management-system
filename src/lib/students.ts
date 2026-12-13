@@ -139,3 +139,38 @@ export const getMyMadrasaName = cache(
     }
   },
 );
+
+/**
+ * مدرسے کی معلومات رسید کے لیے — پتہ، لوگو، واٹس ایپ نمبر
+ * جو نہ ہو وہ null، کسی اور مدرسے کی معلومات کبھی نہیں آتی۔
+ */
+export const getMyMadrasaReceiptInfo = cache(
+  async (
+    supabase: ServerClient,
+  ): Promise<{
+    address: string | null;
+    logoUrl: string | null;
+    phone: string | null;
+  }> => {
+    const empty = { address: null, logoUrl: null, phone: null };
+    try {
+      const mine = await getMyMadrasa(supabase);
+      if (!mine) return empty;
+      const { data, error } = await supabase
+        .from("madrasa_profile")
+        .select("address, logo_url, whatsapp")
+        .eq("madrasa_id", mine.madrasaId)
+        .maybeSingle();
+      if (error || !data) return empty;
+      const clean = (v: unknown) =>
+        typeof v === "string" && v.trim() ? v.trim() : null;
+      return {
+        address: clean(data.address),
+        logoUrl: clean(data.logo_url),
+        phone: clean(data.whatsapp),
+      };
+    } catch {
+      return empty;
+    }
+  },
+);
