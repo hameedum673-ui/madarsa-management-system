@@ -99,75 +99,91 @@ export default function SaveImageButton({
       if (!ctx) throw new Error("canvas نہیں بنا");
       ctx.scale(scale, scale);
       ctx.direction = "rtl";
+      const g: CanvasRenderingContext2D = ctx;
 
-      // پس منظر + گول کنارے
+      // پس منظر — سفید کارڈ
       ctx.fillStyle = WHITE;
       ctx.fillRect(0, 0, W, H);
 
-      // سرنامہ — سمندری رنگ کی تدریج
-      const grad = ctx.createLinearGradient(W, 0, 0, 170);
-      grad.addColorStop(0, SEA_DARK);
-      grad.addColorStop(1, SEA);
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, W, 168);
-      // سنہری لہر کی لکیر + سفید لہر
-      ctx.fillStyle = WHITE;
-      ctx.beginPath();
-      ctx.ellipse(W / 2, 196, W * 0.62, 34, 0, Math.PI, 2 * Math.PI);
-      ctx.fill();
-      ctx.strokeStyle = GOLD;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.ellipse(W / 2, 196, W * 0.62, 34, 0, Math.PI * 1.08, Math.PI * 1.92);
-      ctx.stroke();
-
-      ctx.textAlign = "center";
-      fitFont(ctx, data.madrasaName, 36, W - 80, family, 700);
-      ctx.fillStyle = GOLD_BRIGHT;
-      ctx.fillText(data.madrasaName, W / 2, 54);
-      let headY = 54;
-      if (data.madrasaAddress) {
-        fitFont(ctx, data.madrasaAddress, 22, W - 80, family, 400);
-        ctx.fillStyle = "rgba(255,255,255,0.85)";
-        ctx.fillText(data.madrasaAddress, W / 2, 98);
-        headY = 98;
+      // کونوں پر سمندری ترچھی پٹیاں — اوپر بائیں، نیچے دائیں
+      const stripeColors = ["#0a4a47", SEA, "#2aa198", SEA, "#0a4a47"];
+      function cornerStripes(topLeft: boolean) {
+        g.save();
+        g.beginPath();
+        if (topLeft) {
+          g.moveTo(0, 0);
+          g.lineTo(230, 0);
+          g.lineTo(0, 230);
+        } else {
+          g.moveTo(W, H);
+          g.lineTo(W - 230, H);
+          g.lineTo(W, H - 230);
+        }
+        g.closePath();
+        g.clip();
+        for (let i = 0; i < stripeColors.length; i++) {
+          g.fillStyle = stripeColors[i];
+          g.save();
+          if (topLeft) {
+            g.translate(i * 46, 0);
+            g.transform(1, 0, -1, 1, 0, 0);
+            g.fillRect(0, 0, 46, 300);
+          } else {
+            g.translate(W - i * 46, H);
+            g.transform(1, 0, -1, 1, 0, 0);
+            g.fillRect(-46, -300, 46, 300);
+          }
+          g.restore();
+        }
+        g.restore();
       }
-      // شناختی کارڈ کی گول پٹی
-      const title = t(lang, "idcard.title");
-      ctx.font = `700 23px ${family}`;
-      const titleW = ctx.measureText(title).width + 44;
-      const pillY = headY + 16;
-      ctx.fillStyle = "rgba(193,154,46,0.25)";
-      ctx.strokeStyle = GOLD;
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.roundRect(W / 2 - titleW / 2, pillY, titleW, 44, 22);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = WHITE;
-      ctx.fillText(title, W / 2, pillY + 32);
+      cornerStripes(true);
+      cornerStripes(false);
 
-      // گول تصویر — دائیں طرف (RTL شروع)
-      const cx = W - 118;
-      const cy = 338;
-      const r = 80;
-      ctx.fillStyle = "#e6f2f1";
-      ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, 2 * Math.PI);
+      // سرنامہ — دائیں سے شروع
+      const textRight = W - 44;
+      ctx.textAlign = "right";
+      fitFont(ctx, data.madrasaName, 38, 560, family, 800);
+      ctx.fillStyle = SEA_DARK;
+      ctx.fillText(data.madrasaName, textRight, 62);
+      let headY = 62;
+      if (data.madrasaAddress) {
+        fitFont(ctx, data.madrasaAddress, 23, 560, family, 400);
+        ctx.fillStyle = MUTED;
+        ctx.fillText(data.madrasaAddress, textRight, 104);
+        headY = 104;
+      }
+      ctx.font = `700 30px ${family}`;
+      ctx.fillStyle = SEA;
+      ctx.fillText(t(lang, "idcard.title"), textRight, headY + 48);
+
+      // تصویر — بائیں طرف محراب نما
+      const px = 44;
+      const py = 196;
+      const pw = 190;
+      const ph = 248;
+      function archPath() {
+        g.beginPath();
+        g.moveTo(px, py + ph);
+        g.lineTo(px, py + pw / 2);
+        g.arc(px + pw / 2, py + pw / 2, pw / 2, Math.PI, 0);
+        g.lineTo(px + pw, py + ph);
+        g.closePath();
+      }
+      ctx.fillStyle = SEA;
+      archPath();
       ctx.fill();
       let photoDrawn = false;
       if (data.photoUrl) {
         try {
           const img = await loadPhoto(data.photoUrl);
-          const s = Math.max((r * 2) / img.naturalWidth, (r * 2) / img.naturalHeight);
-          const dw = img.naturalWidth * s;
-          const dh = img.naturalHeight * s;
+          const sc = Math.max(pw / img.naturalWidth, ph / img.naturalHeight);
+          const dw = img.naturalWidth * sc;
+          const dh = img.naturalHeight * sc;
           ctx.save();
-          ctx.beginPath();
-          ctx.arc(cx, cy, r, 0, 2 * Math.PI);
+          archPath();
           ctx.clip();
-          // سر نہ کٹے — اوپر سے ملائیں
-          ctx.drawImage(img, cx - dw / 2, cy - r, dw, dh);
+          ctx.drawImage(img, px + (pw - dw) / 2, py, dw, dh);
           ctx.restore();
           photoDrawn = true;
         } catch {
@@ -176,23 +192,22 @@ export default function SaveImageButton({
       }
       if (!photoDrawn) {
         ctx.textAlign = "center";
-        ctx.font = `700 72px ${family}`;
-        ctx.fillStyle = SEA_DARK;
-        ctx.fillText(data.name.trim().charAt(0), cx, cy + 26);
+        ctx.font = `700 96px ${family}`;
+        ctx.fillStyle = WHITE;
+        ctx.fillText(data.name.trim().charAt(0), px + pw / 2, py + 160);
       }
       ctx.strokeStyle = GOLD;
       ctx.lineWidth = 5;
-      ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, 2 * Math.PI);
+      archPath();
       ctx.stroke();
 
-      // نام + تفصیل — دائیں سے شروع، تصویر کے بائیں
-      const textRight = W - 228;
-      const textMax = textRight - 36;
+      // نام + تفصیل — تصویر کے سامنے دائیں طرف
+      const rowsRight = textRight;
+      const rowsMax = rowsRight - (px + pw + 36);
       ctx.textAlign = "right";
-      fitFont(ctx, data.name, 36, textMax, family, 700);
-      ctx.fillStyle = SEA_DARK;
-      ctx.fillText(data.name, textRight, 252);
+      fitFont(ctx, data.name, 40, rowsMax, family, 800);
+      ctx.fillStyle = TEXT;
+      ctx.fillText(data.name, rowsRight, 244);
 
       const rows: [string, string][] = [
         [t(lang, "col.father"), data.fatherName],
@@ -203,49 +218,30 @@ export default function SaveImageButton({
         ],
         [t(lang, "exam.result.dob"), data.dateOfBirth],
         [t(lang, "idcard.guardian_phone"), data.guardianPhone],
+        [t(lang, "col.reg"), data.registrationNumber],
       ];
-      let y = 306;
+      let y = 296;
       for (const [label, value] of rows) {
         ctx.textAlign = "right";
-        ctx.font = `400 23px ${family}`;
+        ctx.font = `400 24px ${family}`;
         ctx.fillStyle = MUTED;
         const labelText = `${label}:`;
-        ctx.fillText(labelText, textRight, y);
-        const labelW = ctx.measureText(labelText).width;
-        fitFont(ctx, value, 24, textMax - labelW - 24, family, 700);
-        ctx.textAlign = "left";
+        ctx.fillText(labelText, rowsRight, y);
+        const labelW = Math.max(ctx.measureText(labelText).width, 150);
+        fitFont(ctx, value, 25, rowsMax - labelW - 18, family, 700);
         ctx.fillStyle = TEXT;
-        ctx.fillText(value, 40, y);
-        ctx.strokeStyle = "#d5e0ea";
-        ctx.lineWidth = 1;
-        ctx.setLineDash([2, 3]);
-        ctx.beginPath();
-        ctx.moveTo(40, y + 13);
-        ctx.lineTo(textRight, y + 13);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        y += 40;
+        ctx.fillText(value, rowsRight - labelW - 16, y);
+        y += 42;
       }
 
-      // نیچے والی پٹی — رجسٹریشن نمبر + جاری تاریخ
-      ctx.fillStyle = GOLD_SOFT;
-      ctx.fillRect(0, H - 52, W, 52);
-      ctx.textAlign = "right";
-      ctx.font = `400 24px ${family}`;
-      ctx.fillStyle = MUTED;
-      const regLabel = `${t(lang, "col.reg")}:`;
-      ctx.fillText(regLabel, W - 28, H - 18);
-      const regLabelW = ctx.measureText(regLabel).width;
-      ctx.font = `700 30px ${family}`;
-      ctx.fillStyle = SEA_DARK;
-      ctx.fillText(data.registrationNumber, W - 28 - regLabelW - 12, H - 17);
+      // جاری تاریخ — نیچے
       ctx.textAlign = "left";
-      ctx.font = `400 23px ${family}`;
+      ctx.font = `400 21px ${family}`;
       ctx.fillStyle = MUTED;
       ctx.fillText(
         t(lang, "idcard.issued_date", { date: data.issueDate }),
-        28,
-        H - 18,
+        44,
+        H - 24,
       );
 
       // سنہری کنارہ

@@ -29,25 +29,17 @@ export default function StudentIdCard({
 }) {
   return (
     <div className="idcard">
+      <div className="idcard-corner idcard-corner-tr" />
+      <div className="idcard-corner idcard-corner-bl" />
       <div className="idcard-head">
         <strong>{data.madrasaName}</strong>
         {data.madrasaAddress ? (
           <div className="idcard-sub">{data.madrasaAddress}</div>
         ) : null}
         <div className="idcard-title">{t(lang, "idcard.title")}</div>
-        <div className="idcard-wave" />
       </div>
 
       <div className="idcard-body">
-        <div className="idcard-photo">
-          {data.photoUrl ? (
-            <img src={data.photoUrl} alt="" />
-          ) : (
-            <span className="idcard-initial">
-              {data.name.trim().charAt(0)}
-            </span>
-          )}
-        </div>
         <div className="idcard-fields">
           <div className="idcard-name">{data.name}</div>
           <div className="idcard-rows">
@@ -73,14 +65,24 @@ export default function StudentIdCard({
               <span>{t(lang, "idcard.guardian_phone")}:</span>
               <span dir="ltr">{data.guardianPhone}</span>
             </div>
+            <div className="row">
+              <span>{t(lang, "col.reg")}:</span>
+              <span>{data.registrationNumber}</span>
+            </div>
           </div>
+        </div>
+        <div className="idcard-photo">
+          {data.photoUrl ? (
+            <img src={data.photoUrl} alt="" />
+          ) : (
+            <span className="idcard-initial">
+              {data.name.trim().charAt(0)}
+            </span>
+          )}
         </div>
       </div>
 
       <div className="idcard-foot">
-        <span>
-          {t(lang, "col.reg")}: <strong>{data.registrationNumber}</strong>
-        </span>
         <span>{t(lang, "idcard.issued_date", { date: data.issueDate })}</span>
       </div>
     </div>
