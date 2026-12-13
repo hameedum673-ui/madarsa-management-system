@@ -76,7 +76,7 @@ export default function SaveIncomeReceiptImageButton({
       const family = fontFamily(lang);
       const scale = 2;
       const W = 1080;
-      const H = 680;
+      const H = (data.madrasaAddress ? 132 : 100) + 640;
       const canvas = document.createElement("canvas");
       canvas.width = W * scale;
       canvas.height = H * scale;
@@ -128,8 +128,8 @@ export default function SaveIncomeReceiptImageButton({
       if (data.phone) {
         ctx.textAlign = "left";
         ctx.font = `700 27px ${family}`;
-        ctx.fillStyle = data.logoUrl ? TEXT : WHITE;
-        const phoneY = data.logoUrl ? headerH + 40 : headerH / 2 + 10;
+        ctx.fillStyle = WHITE;
+        const phoneY = data.logoUrl ? headerH - 14 : headerH / 2 + 10;
         ctx.fillText(data.phone, 40, phoneY);
       }
 
