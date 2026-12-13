@@ -221,3 +221,100 @@ export async function removeMadrasaLogo(
   revalidatePath("/");
   return { ok: true };
 }
+
+/**
+ * مہتمم کے دستخط / مدرسے کی مہر (13-12-2026)
+ * لوگو والے طریقے پر — صرف مالک، فائل madrasa-logos میں
+ * (<madrasaId>/signature یا stamp)، پتہ madrasa_profile میں۔
+ */
+export async function uploadMadrasaMark(
+  formData: FormData,
+): Promise<ProfileResult> {
+  const formLang = langFromForm(formData);
+  const kind = formData.get("kind") === "stamp" ? "stamp" : "signature";
+  const file = formData.get("mark");
+  if (!(file instanceof File) || file.size === 0)
+    return { error: t(formLang, "profile.logo_err_nofile") };
+  if (!LOGO_TYPES.includes(file.type))
+    return { error: t(formLang, "profile.logo_err_type") };
+  if (file.size > LOGO_MAX_BYTES)
+    return { error: t(formLang, "profile.logo_err_size") };
+
+  const supabase = await createClient();
+  const mine = await getMyMadrasa(supabase);
+  if (!mine) return { error: t(formLang, "profile.err_login") };
+  if (!(await isMadrasaOwner(supabase)))
+    return { error: t(formLang, "profile.logo_owner") };
+
+  const path = `${mine.madrasaId}/${kind}`;
+  const { error: uploadError } = await supabase.storage
+    .from("madrasa-logos")
+    .upload(path, file, { contentType: file.type, upsert: true });
+  if (uploadError) return { error: t(formLang, "profile.logo_err_upload") };
+
+  const { data: pub } = supabase.storage
+    .from("madrasa-logos")
+    .getPublicUrl(path);
+  const url = `${pub.publicUrl}?v=${Date.now()}`;
+  const column = kind === "stamp" ? "stamp_url" : "signature_url";
+
+  const { error: profileError } = await supabase
+    .from("madrasa_profile")
+    .upsert(
+      {
+        madrasa_id: mine.madrasaId,
+        [column]: url,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "madrasa_id" },
+    );
+  if (profileError) {
+    await supabase.storage.from("madrasa-logos").remove([path]);
+    if (profileError.code === "PGRST204")
+      return { error: t(formLang, "profile.mark_err_sql") };
+    return { error: t(formLang, "profile.logo_err_save") };
+  }
+
+  await writeAudit(
+    supabase,
+    mine.madrasaId,
+    mine.userId,
+    kind === "stamp" ? "madrasa_stamp_updated" : "madrasa_signature_updated",
+    { url },
+  );
+  revalidatePath("/profile");
+  return { ok: true };
+}
+
+export async function removeMadrasaMark(
+  kind: string,
+  lang?: string,
+): Promise<ProfileResult> {
+  const formLang = langFromValue(lang);
+  const safeKind = kind === "stamp" ? "stamp" : "signature";
+  const supabase = await createClient();
+  const mine = await getMyMadrasa(supabase);
+  if (!mine) return { error: t(formLang, "profile.err_login") };
+  if (!(await isMadrasaOwner(supabase)))
+    return { error: t(formLang, "profile.logo_owner") };
+
+  await supabase.storage
+    .from("madrasa-logos")
+    .remove([`${mine.madrasaId}/${safeKind}`]);
+  const column = safeKind === "stamp" ? "stamp_url" : "signature_url";
+  const { error } = await supabase
+    .from("madrasa_profile")
+    .update({ [column]: null, updated_at: new Date().toISOString() })
+    .eq("madrasa_id", mine.madrasaId);
+  if (error) return { error: t(formLang, "profile.logo_err_remove") };
+
+  await writeAudit(
+    supabase,
+    mine.madrasaId,
+    mine.userId,
+    safeKind === "stamp" ? "madrasa_stamp_removed" : "madrasa_signature_removed",
+    {},
+  );
+  revalidatePath("/profile");
+  return { ok: true };
+}

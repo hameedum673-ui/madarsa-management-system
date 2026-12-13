@@ -220,6 +220,31 @@ export default function SaveIncomeReceiptImageButton({
       }
       rowLine();
 
+      // مہر + دستخط — سفید پس منظر غائب (multiply)
+      async function drawMark(
+        url: string | null | undefined,
+        cx: number,
+        maxW: number,
+        maxH: number,
+        bottom: number,
+      ) {
+        if (!url) return;
+        try {
+          const img = await loadImage(url);
+          const sc = Math.min(maxW / img.naturalWidth, maxH / img.naturalHeight);
+          const dw = img.naturalWidth * sc;
+          const dh = img.naturalHeight * sc;
+          g.save();
+          g.globalCompositeOperation = "multiply";
+          g.drawImage(img, cx - dw / 2, bottom - dh, dw, dh);
+          g.restore();
+        } catch {
+          /* تصویر نہ آئے تو بھی رسید بنے گی */
+        }
+      }
+      await drawMark(data.stampUrl, left + 130, 210, 120, H - 78);
+      await drawMark(data.signatureUrl, right - 160, 300, 100, H - 78);
+
       // دستخط وصول کنندہ
       const signY = H - 66;
       ctx.strokeStyle = "#9aa8ba";
@@ -232,6 +257,11 @@ export default function SaveIncomeReceiptImageButton({
       ctx.font = `400 25px ${family}`;
       ctx.fillStyle = MUTED;
       ctx.fillText(t(lang, "receipt.received_by_sign"), right - 160, signY + 40);
+      ctx.beginPath();
+      ctx.moveTo(left, signY);
+      ctx.lineTo(left + 260, signY);
+      ctx.stroke();
+      ctx.fillText(t(lang, "exam.result.sign_issued"), left + 130, signY + 40);
 
       ctx.strokeStyle = GOLD;
       ctx.lineWidth = 4;

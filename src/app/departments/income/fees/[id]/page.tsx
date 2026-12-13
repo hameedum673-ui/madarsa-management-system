@@ -10,7 +10,7 @@ import BackButton from "@/components/BackButton";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getMyAllowedSections } from "@/lib/permissions";
-import { getMyMadrasa, getMyMadrasaAddress,
+import { getMyMadrasa, getMyMadrasaAddress, getMyMadrasaReceiptInfo,
   type SectionId,
 } from "@/lib/students";
 import {
@@ -96,6 +96,7 @@ export default async function ReceiptPage({
   }
   // مدرسے کا پتہ اپنے عمومی ریکارڈ سے — نہ ہو تو null
   const madrasaAddress = await getMyMadrasaAddress(supabase);
+  const receiptInfo = await getMyMadrasaReceiptInfo(supabase);
 
   // فیس رسید WhatsApp پر — منسوخ رسید پر بٹن نہیں آتا
   const receiptWhatsappLink =
@@ -181,8 +182,18 @@ export default async function ReceiptPage({
         </div>
 
         <div className="receipt-foot">
-          <span>{t(lang, "exam.result.sign_mohtamim")}</span>
-          <span>{t(lang, "exam.result.sign_issued")}</span>
+          <span>
+            {receiptInfo.signatureUrl ? (
+              <img className="sign-img" src={receiptInfo.signatureUrl} alt="" />
+            ) : null}
+            {t(lang, "exam.result.sign_mohtamim")}
+          </span>
+          <span>
+            {receiptInfo.stampUrl ? (
+              <img className="stamp-img" src={receiptInfo.stampUrl} alt="" />
+            ) : null}
+            {t(lang, "exam.result.sign_issued")}
+          </span>
         </div>
 
         <div className="form-actions no-print">
@@ -200,6 +211,8 @@ export default async function ReceiptPage({
               paymentMethodLabel: t(lang, `fee.method.${payment.payment_method}`),
               note: payment.note,
               statusLabel: t(lang, `fee.status.${payment.status}`),
+              signatureUrl: receiptInfo.signatureUrl,
+              stampUrl: receiptInfo.stampUrl,
             }}
             lang={lang}
           />

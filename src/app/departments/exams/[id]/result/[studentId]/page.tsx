@@ -17,6 +17,7 @@ import {
   t,
 } from "@/i18n/dictionary";
 import {
+  getMyMadrasaReceiptInfo,
   type SectionId,
   type Student,
 } from "@/lib/students";
@@ -200,6 +201,7 @@ export default async function ExamResultPage({
         : marksBySubject[idx].toLocaleString("ur-PK"),
   }));
 
+  const receiptInfo = await getMyMadrasaReceiptInfo(supabase);
   const imageData: ResultCardImageData = {
     madrasaName,
     examName: exam.name,
@@ -226,6 +228,8 @@ export default async function ExamResultPage({
     obtained: mine.totalObtained.toLocaleString("ur-PK"),
     grade: t(lang, gradeKey(mine.grade)),
     filename: `result-${student.registration_number}.png`,
+    signatureUrl: receiptInfo.signatureUrl,
+    stampUrl: receiptInfo.stampUrl,
   };
 
   return (
@@ -338,10 +342,24 @@ export default async function ExamResultPage({
 
             <div className="result-signs">
               <div className="result-sign">
+                {receiptInfo.signatureUrl ? (
+                  <img
+                    className="sign-img"
+                    src={receiptInfo.signatureUrl}
+                    alt=""
+                  />
+                ) : null}
                 <div className="line" />
                 <span>{t(lang, "exam.result.sign_mohtamim")}</span>
               </div>
               <div className="result-sign">
+                {receiptInfo.stampUrl ? (
+                  <img
+                    className="stamp-img"
+                    src={receiptInfo.stampUrl}
+                    alt=""
+                  />
+                ) : null}
                 <div className="line" />
                 <span>{t(lang, "exam.result.sign_issued")}</span>
               </div>

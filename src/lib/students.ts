@@ -151,16 +151,34 @@ export const getMyMadrasaReceiptInfo = cache(
     address: string | null;
     logoUrl: string | null;
     phone: string | null;
+    signatureUrl: string | null;
+    stampUrl: string | null;
   }> => {
-    const empty = { address: null, logoUrl: null, phone: null };
+    const empty = {
+      address: null,
+      logoUrl: null,
+      phone: null,
+      signatureUrl: null,
+      stampUrl: null,
+    };
     try {
       const mine = await getMyMadrasa(supabase);
       if (!mine) return empty;
-      const { data, error } = await supabase
+      let { data, error } = await supabase
         .from("madrasa_profile")
-        .select("address, logo_url, whatsapp")
+        .select("address, logo_url, whatsapp, signature_url, stamp_url")
         .eq("madrasa_id", mine.madrasaId)
         .maybeSingle();
+      if (error) {
+        // SQL 074 نہ چلی ہو تو پرانے خانے ہی لے لیں
+        const retry = await supabase
+          .from("madrasa_profile")
+          .select("address, logo_url, whatsapp")
+          .eq("madrasa_id", mine.madrasaId)
+          .maybeSingle();
+        data = retry.data as typeof data;
+        error = retry.error;
+      }
       if (error || !data) return empty;
       const clean = (v: unknown) =>
         typeof v === "string" && v.trim() ? v.trim() : null;
@@ -168,6 +186,8 @@ export const getMyMadrasaReceiptInfo = cache(
         address: clean(data.address),
         logoUrl: clean(data.logo_url),
         phone: clean(data.whatsapp),
+        signatureUrl: clean(data.signature_url),
+        stampUrl: clean(data.stamp_url),
       };
     } catch {
       return empty;

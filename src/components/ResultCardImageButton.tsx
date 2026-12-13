@@ -37,6 +37,8 @@ export interface ResultCardImageData {
   obtained: string;
   grade: string;
   filename: string;
+  signatureUrl?: string | null;
+  stampUrl?: string | null;
 }
 
 const NAVY = "#0a4a47";
@@ -116,6 +118,7 @@ export default function ResultCardImageButton({
       if (!ctx) throw new Error("canvas نہیں بنا");
       ctx.scale(scale, scale);
       ctx.direction = "rtl";
+      const g: CanvasRenderingContext2D = ctx;
 
       // پس منظر + باہر کی موٹی سرحد + اندر نقطے والی سرحد
       ctx.fillStyle = WHITE;
@@ -319,8 +322,39 @@ export default function ResultCardImageButton({
       );
       y += 30 + 46;
 
+      // مہر + دستخط — سفید پس منظر غائب (multiply)
+      async function drawMark(
+        url: string | null | undefined,
+        cx: number,
+        maxW: number,
+        maxH: number,
+        bottom: number,
+      ) {
+        if (!url) return;
+        try {
+          const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+            const im = new Image();
+            im.crossOrigin = "anonymous";
+            im.onload = () => resolve(im);
+            im.onerror = () => reject(new Error("mark"));
+            im.src = url;
+          });
+          const sc = Math.min(maxW / img.naturalWidth, maxH / img.naturalHeight);
+          const dw = img.naturalWidth * sc;
+          const dh = img.naturalHeight * sc;
+          g.save();
+          g.globalCompositeOperation = "multiply";
+          g.drawImage(img, cx - dw / 2, bottom - dh, dw, dh);
+          g.restore();
+        } catch {
+          /* تصویر نہ آئے تو بھی کارڈ بنے گا */
+        }
+      }
+
       // دستخط — دائیں: مہتمم، بائیں: جاری کردہ
       const signW = 230;
+      await drawMark(data.signatureUrl, rightEdge - signW / 2, 210, 84, y - 6);
+      await drawMark(data.stampUrl, 40 + signW / 2, 150, 100, y - 6);
       ctx.strokeStyle = NAVY;
       ctx.lineWidth = 1;
       ctx.setLineDash([2, 4]);

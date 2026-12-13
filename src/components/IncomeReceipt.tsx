@@ -23,6 +23,8 @@ export interface IncomeReceiptData {
   note: string | null;
   statusLabel: string;
   voided: boolean;
+  signatureUrl?: string | null;
+  stampUrl?: string | null;
 }
 
 export default function IncomeReceipt({
@@ -114,8 +116,19 @@ export default function IncomeReceipt({
       </div>
 
       <div className="ir-foot">
-        <span className="ir-sign">
-          {t(lang, "receipt.received_by_sign")}
+        <span className="ir-sign-box">
+          {data.stampUrl ? (
+            <img className="ir-stamp" src={data.stampUrl} alt="" />
+          ) : null}
+          <span className="ir-sign">{t(lang, "exam.result.sign_issued")}</span>
+        </span>
+        <span className="ir-sign-box">
+          {data.signatureUrl ? (
+            <img className="ir-signature" src={data.signatureUrl} alt="" />
+          ) : null}
+          <span className="ir-sign">
+            {t(lang, "receipt.received_by_sign")}
+          </span>
         </span>
       </div>
     </div>

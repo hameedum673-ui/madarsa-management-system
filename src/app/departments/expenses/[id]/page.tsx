@@ -10,7 +10,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
 import { getMyAllowedSections } from "@/lib/permissions";
-import { getMyMadrasa, getMyMadrasaAddress, type SectionId } from "@/lib/students";
+import { getMyMadrasa, getMyMadrasaAddress, getMyMadrasaReceiptInfo, type SectionId } from "@/lib/students";
 import { type Expense } from "@/lib/expenses";
 import VoidButton from "@/app/departments/expenses/[id]/VoidButton";
 import SaveSlipImageButton, {
@@ -74,6 +74,7 @@ export default async function ExpenseDetailPage({
   }
   // مدرسے کا پتہ اپنے عمومی ریکارڈ سے — نہ ہو تو null
   const madrasaAddress = await getMyMadrasaAddress(supabase);
+  const receiptInfo = await getMyMadrasaReceiptInfo(supabase);
 
   // مرحلہ 40 — تصویر کے لیے وہی قطاریں جو صفحے پر ہیں
   const imageRows: [string, string][] = [
@@ -105,6 +106,8 @@ export default async function ExpenseDetailPage({
     numberLabel: t(lang, "exp.col_voucher"),
     numberValue: expense.voucher_number,
     rows: imageRows,
+    signatureUrl: receiptInfo.signatureUrl,
+    stampUrl: receiptInfo.stampUrl,
     filename: `voucher-${expense.voucher_number}.png`,
   };
 
@@ -166,8 +169,18 @@ export default async function ExpenseDetailPage({
         </div>
 
         <div className="receipt-foot">
-          <span>{t(lang, "exam.result.sign_mohtamim")}</span>
-          <span>{t(lang, "exam.result.sign_issued")}</span>
+          <span>
+            {receiptInfo.signatureUrl ? (
+              <img className="sign-img" src={receiptInfo.signatureUrl} alt="" />
+            ) : null}
+            {t(lang, "exam.result.sign_mohtamim")}
+          </span>
+          <span>
+            {receiptInfo.stampUrl ? (
+              <img className="stamp-img" src={receiptInfo.stampUrl} alt="" />
+            ) : null}
+            {t(lang, "exam.result.sign_issued")}
+          </span>
         </div>
 
         <div className="form-actions no-print">

@@ -567,6 +567,8 @@ table.tbl{width:100%;border-collapse:collapse;font-size:.92rem}
 .result-signs{display:flex;justify-content:space-between;margin-top:56px;padding:0 10px}
 .result-sign{text-align:center;min-width:200px}
 .result-sign .line{border-top:1px dotted var(--navy);margin-bottom:6px}
+.result-sign .sign-img{display:block;max-width:190px;max-height:72px;object-fit:contain;margin:-48px auto 2px;mix-blend-mode:multiply}
+.result-sign .stamp-img{display:block;max-width:130px;max-height:96px;object-fit:contain;margin:-72px auto 2px;mix-blend-mode:multiply}
 @media print{
   .result-card-page{border:none!important;box-shadow:none!important;padding:0}
   .result-card-page .page-head{display:none!important}
@@ -615,7 +617,13 @@ table.tbl{width:100%;border-collapse:collapse;font-size:.92rem}
 .ir-value{font-weight:700;color:#182638}
 .ir-name{font-size:4.4cqw;color:#0a4a47}
 .ir-amount{font-size:4.6cqw;color:#0a4a47}
-.ir-foot{display:flex;justify-content:flex-start;padding:7cqw 4.5cqw 4cqw}
+.ir-foot{display:flex;justify-content:space-between;align-items:flex-end;gap:4cqw;padding:3cqw 4.5cqw 4cqw}
+.ir-sign-box{display:flex;flex-direction:column;align-items:center;gap:.6cqw;min-height:16cqw;justify-content:flex-end}
+.ir-signature{max-width:34cqw;max-height:13cqw;object-fit:contain;mix-blend-mode:multiply}
+.ir-stamp{max-width:24cqw;max-height:15cqw;object-fit:contain;mix-blend-mode:multiply}
+.mark-preview{max-width:260px;max-height:140px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px}
+.receipt-foot .sign-img{display:block;max-width:150px;max-height:64px;object-fit:contain;margin:0 auto 2px;mix-blend-mode:multiply}
+.receipt-foot .stamp-img{display:block;max-width:110px;max-height:84px;object-fit:contain;margin:0 auto 2px;mix-blend-mode:multiply}
 .ir-sign{border-top:1px solid #9aa8ba;padding-top:1.4cqw;min-width:34cqw;text-align:center;color:#5d6f86;font-size:3.4cqw;line-height:1.9}
 @media print{
   .income-receipt{width:100%;box-shadow:none}

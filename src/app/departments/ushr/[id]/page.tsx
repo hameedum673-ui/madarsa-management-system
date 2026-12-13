@@ -90,6 +90,8 @@ export default async function UshrDetailPage({
     methodLabel: t(lang, `fee.method.${record.payment_method}`),
     note: record.note,
     statusLabel: t(lang, `fee.status.${record.status}`),
+    signatureUrl: receiptInfo.signatureUrl,
+    stampUrl: receiptInfo.stampUrl,
     voided: record.status !== "active",
   };
 

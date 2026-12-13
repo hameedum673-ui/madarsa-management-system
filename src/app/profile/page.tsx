@@ -5,6 +5,7 @@
  */
 import ModuleCard from "@/components/ModuleCard";
 import LogoForm from "@/app/profile/LogoForm";
+import MarkForm from "@/app/profile/MarkForm";
 import ProfileForm from "@/app/profile/ProfileForm";
 import { createClient } from "@/lib/supabase/server";
 import { isMadrasaOwner } from "@/lib/approval";
@@ -25,6 +26,8 @@ export default async function ProfilePage() {
   let userRole = "—";
   let userWhatsapp = "";
   let madrasaLogoUrl: string | null = null;
+  let signatureUrl: string | null = null;
+  let stampUrl: string | null = null;
   let canManageLogo = false;
   try {
     const mine = await getMyMadrasa(supabase);
@@ -41,12 +44,15 @@ export default async function ProfilePage() {
       try {
         const { data: profile, error } = await supabase
           .from("madrasa_profile")
-          .select("logo_url")
+          .select("logo_url, signature_url, stamp_url")
           .eq("madrasa_id", mine.madrasaId)
           .maybeSingle();
         if (!error && profile)
           madrasaLogoUrl =
             (profile.logo_url as string | undefined) ?? null;
+          signatureUrl =
+            (profile?.signature_url as string | undefined) ?? null;
+          stampUrl = (profile?.stamp_url as string | undefined) ?? null;
       } catch {
         madrasaLogoUrl = null;
       }
@@ -126,6 +132,18 @@ export default async function ProfilePage() {
             logoUrl={madrasaLogoUrl}
             canManage={canManageLogo}
             madrasaName={madrasaName === "—" ? "" : madrasaName}
+            lang={lang}
+          />
+          <MarkForm
+            kind="signature"
+            imageUrl={signatureUrl}
+            canManage={canManageLogo}
+            lang={lang}
+          />
+          <MarkForm
+            kind="stamp"
+            imageUrl={stampUrl}
+            canManage={canManageLogo}
             lang={lang}
           />
         </>

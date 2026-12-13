@@ -90,6 +90,8 @@ export default async function DonationDetailPage({
     methodLabel: t(lang, `fee.method.${donation.payment_method}`),
     note: donation.note,
     statusLabel: t(lang, `fee.status.${donation.status}`),
+    signatureUrl: receiptInfo.signatureUrl,
+    stampUrl: receiptInfo.stampUrl,
     voided: donation.status !== "active",
   };
 

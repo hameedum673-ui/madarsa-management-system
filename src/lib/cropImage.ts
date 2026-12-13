@@ -48,3 +48,36 @@ export async function getCroppedImg(
   if (!blob) throw new Error("تصویر کاٹی نہیں جا سکی۔");
   return new File([blob], "logo.jpg", { type: "image/jpeg" });
 }
+
+/** دستخط/مہر کے لیے — اصل تناسب برقرار رکھ کر کاٹیں */
+export async function getCroppedImgRect(
+  imageSrc: string,
+  pixelCrop: CropArea,
+  maxWidth = 800,
+): Promise<File> {
+  const image = await createImage(imageSrc);
+  const scale = Math.min(1, maxWidth / pixelCrop.width);
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(pixelCrop.width * scale);
+  canvas.height = Math.round(pixelCrop.height * scale);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("تصویر کاٹی نہیں جا سکی۔");
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(
+    image,
+    pixelCrop.x,
+    pixelCrop.y,
+    pixelCrop.width,
+    pixelCrop.height,
+    0,
+    0,
+    canvas.width,
+    canvas.height,
+  );
+  const blob = await new Promise<Blob | null>((resolve) =>
+    canvas.toBlob(resolve, "image/jpeg", 0.92),
+  );
+  if (!blob) throw new Error("تصویر کاٹی نہیں جا سکی۔");
+  return new File([blob], "mark.jpg", { type: "image/jpeg" });
+}

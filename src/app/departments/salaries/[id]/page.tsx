@@ -8,7 +8,7 @@ import BackButton from "@/components/BackButton";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { getMyMadrasa, getMyMadrasaAddress } from "@/lib/students";
+import { getMyMadrasa, getMyMadrasaAddress, getMyMadrasaReceiptInfo } from "@/lib/students";
 import { isMadrasaOwner } from "@/lib/approval";
 import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
@@ -75,6 +75,7 @@ export default async function SalaryDetailPage({
   }
   // مدرسے کا پتہ اپنے عمومی ریکارڈ سے — نہ ہو تو null
   const madrasaAddress = await getMyMadrasaAddress(supabase);
+  const receiptInfo = await getMyMadrasaReceiptInfo(supabase);
 
   // شخص کا نام ID سے دیکھیں
   let personName = "—";
@@ -128,6 +129,8 @@ export default async function SalaryDetailPage({
     numberLabel: t(lang, "exp.col_voucher"),
     numberValue: voucherNumber,
     rows: imageRows,
+    signatureUrl: receiptInfo.signatureUrl,
+    stampUrl: receiptInfo.stampUrl,
     filename: `salary-${record.salary_month}.png`,
   };
 
@@ -199,8 +202,18 @@ export default async function SalaryDetailPage({
         </div>
 
         <div className="receipt-foot">
-          <span>{t(lang, "exam.result.sign_mohtamim")}</span>
-          <span>{t(lang, "exam.result.sign_issued")}</span>
+          <span>
+            {receiptInfo.signatureUrl ? (
+              <img className="sign-img" src={receiptInfo.signatureUrl} alt="" />
+            ) : null}
+            {t(lang, "exam.result.sign_mohtamim")}
+          </span>
+          <span>
+            {receiptInfo.stampUrl ? (
+              <img className="stamp-img" src={receiptInfo.stampUrl} alt="" />
+            ) : null}
+            {t(lang, "exam.result.sign_issued")}
+          </span>
         </div>
 
         <div className="form-actions no-print">

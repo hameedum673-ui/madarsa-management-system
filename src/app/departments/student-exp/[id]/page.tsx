@@ -10,7 +10,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
 import { getMyAllowedSections } from "@/lib/permissions";
-import { getMyMadrasa, getMyMadrasaAddress,
+import { getMyMadrasa, getMyMadrasaAddress, getMyMadrasaReceiptInfo,
   type SectionId,
 } from "@/lib/students";
 import { type StudentExpense } from "@/lib/studentExpenses";
@@ -77,6 +77,7 @@ export default async function StudentExpDetailPage({
   }
   // مدرسے کا پتہ اپنے عمومی ریکارڈ سے — نہ ہو تو null
   const madrasaAddress = await getMyMadrasaAddress(supabase);
+  const receiptInfo = await getMyMadrasaReceiptInfo(supabase);
 
   // جڑے ہوئے واؤچر کا نمبر (پرانے ریکارڈوں میں جڑا واؤچر نہیں ہوتا)
   let voucherNumber = "—";
@@ -114,6 +115,8 @@ export default async function StudentExpDetailPage({
     numberLabel: t(lang, "welfare.col_record"),
     numberValue: record.record_number,
     rows: imageRows,
+    signatureUrl: receiptInfo.signatureUrl,
+    stampUrl: receiptInfo.stampUrl,
     filename: `record-${record.record_number}.png`,
   };
 
@@ -191,8 +194,18 @@ export default async function StudentExpDetailPage({
         </div>
 
         <div className="receipt-foot">
-          <span>{t(lang, "exam.result.sign_mohtamim")}</span>
-          <span>{t(lang, "exam.result.sign_issued")}</span>
+          <span>
+            {receiptInfo.signatureUrl ? (
+              <img className="sign-img" src={receiptInfo.signatureUrl} alt="" />
+            ) : null}
+            {t(lang, "exam.result.sign_mohtamim")}
+          </span>
+          <span>
+            {receiptInfo.stampUrl ? (
+              <img className="stamp-img" src={receiptInfo.stampUrl} alt="" />
+            ) : null}
+            {t(lang, "exam.result.sign_issued")}
+          </span>
         </div>
 
         <div className="form-actions no-print">

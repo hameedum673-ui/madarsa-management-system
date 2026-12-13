@@ -27,6 +27,8 @@ export interface SlipImageData {
   rows: [string, string][];
   /** ڈاؤن لوڈ ہونے والی فائل کا نام — مثلاً "voucher-V-0001.png" */
   filename: string;
+  signatureUrl?: string | null;
+  stampUrl?: string | null;
 }
 
 const SEA = "#0e6b66";
@@ -58,6 +60,16 @@ function fitFont(
     s -= 1;
     ctx.font = `${weight} ${s}px ${family}`;
   }
+}
+
+function loadMark(url: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error("mark"));
+    img.src = url;
+  });
 }
 
 export default function SaveSlipImageButton({
@@ -97,6 +109,7 @@ export default function SaveSlipImageButton({
       if (!ctx) throw new Error("canvas نہیں بنا");
       ctx.scale(scale, scale);
       ctx.direction = "rtl";
+      const g: CanvasRenderingContext2D = ctx;
 
       // پس منظر
       ctx.fillStyle = WHITE;
@@ -182,6 +195,31 @@ export default function SaveSlipImageButton({
         ctx.setLineDash([]);
         y += 38;
       }
+
+      // مہر + دستخط — سفید پس منظر غائب (multiply)
+      async function drawMark(
+        url: string | null | undefined,
+        cx: number,
+        maxW: number,
+        maxH: number,
+        bottom: number,
+      ) {
+        if (!url) return;
+        try {
+          const img = await loadMark(url);
+          const sc = Math.min(maxW / img.naturalWidth, maxH / img.naturalHeight);
+          const dw = img.naturalWidth * sc;
+          const dh = img.naturalHeight * sc;
+          g.save();
+          g.globalCompositeOperation = "multiply";
+          g.drawImage(img, cx - dw / 2, bottom - dh, dw, dh);
+          g.restore();
+        } catch {
+          /* تصویر نہ آئے تو بھی پرچی بنے گی */
+        }
+      }
+      await drawMark(data.signatureUrl, (W * 3) / 4, 170, 72, H - 72);
+      await drawMark(data.stampUrl, W / 4, 120, 88, H - 72);
 
       // دستخط + جاری کردہ
       const footY = H - 58;
