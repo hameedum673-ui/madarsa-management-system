@@ -76,7 +76,7 @@ export default function SaveIncomeReceiptImageButton({
       const family = fontFamily(lang);
       const scale = 2;
       const W = 1080;
-      const H = (data.madrasaAddress ? 132 : 100) + 640;
+      const H = (data.phone ? 168 : data.madrasaAddress ? 132 : 100) + 640;
       const canvas = document.createElement("canvas");
       canvas.width = W * scale;
       canvas.height = H * scale;
@@ -90,7 +90,7 @@ export default function SaveIncomeReceiptImageButton({
       ctx.fillRect(0, 0, W, H);
 
       // اوپر رنگین پٹی
-      const headerH = data.madrasaAddress ? 132 : 100;
+      const headerH = data.phone ? 168 : data.madrasaAddress ? 132 : 100;
       const grad = ctx.createLinearGradient(W, 0, 0, headerH);
       grad.addColorStop(0, SEA_DARK);
       grad.addColorStop(1, SEA);
@@ -126,11 +126,10 @@ export default function SaveIncomeReceiptImageButton({
         }
       }
       if (data.phone) {
-        ctx.textAlign = "left";
-        ctx.font = `700 27px ${family}`;
+        ctx.textAlign = "right";
+        ctx.font = `700 26px ${family}`;
         ctx.fillStyle = WHITE;
-        const phoneY = data.logoUrl ? headerH - 14 : headerH / 2 + 10;
-        ctx.fillText(data.phone, 40, phoneY);
+        ctx.fillText(data.phone, W - 44, data.madrasaAddress ? 146 : 110);
       }
 
       // عنوان کی پٹی
