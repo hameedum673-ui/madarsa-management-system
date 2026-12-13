@@ -2,7 +2,7 @@
  * مرحلہ 12 — ایک طالبہ کا شناختی کارڈ (سرور صفحہ)
  * کارڈ طلبہ کی موجودہ میز سے بنتا ہے — نام ایک جگہ بدلیں تو کارڈ پر بھی
  * نیا نام آتا ہے، کیونکہ نام کہیں نقل نہیں کیا جاتا۔
- * کارڈ پرچی جیسا چھوٹا ہے (تنگ اور لمبا)؛ "تصویر محفوظ کریں" سے کارڈ PNG
+ * کارڈ پروفیشنل آڑا ہے (86×54، اردو/عربی RTL)؛ "تصویر محفوظ کریں" سے کارڈ PNG
  * تصویر کے طور پر محفوظ ہوتا ہے — کوئی PDF نہیں بنتا۔
  * خارج شدہ طالبہ کا کارڈ نہیں بنتا۔
  */
@@ -108,6 +108,7 @@ export default async function IdCardPage({
             <strong>{madrasaName}</strong>
             {madrasaAddress ? <div className="idcard-sub">{madrasaAddress}</div> : null}
             <div className="idcard-title">{t(lang, "idcard.title")}</div>
+            <div className="idcard-wave" />
           </div>
 
           <div className="idcard-body">
@@ -115,50 +116,46 @@ export default async function IdCardPage({
               {photoUrl ? (
                 <img src={photoUrl} alt="" />
               ) : (
-                t(lang, "idcard.photo_ph")
+                <span className="idcard-initial">
+                  {student.name.trim().charAt(0)}
+                </span>
               )}
             </div>
             <div className="idcard-fields">
-              <div className="idcard-reg">
-                <span>{t(lang, "col.reg")}</span>
-                <strong>{student.registration_number}</strong>
-              </div>
+              <div className="idcard-name">{student.name}</div>
               <div className="idcard-rows">
                 <div className="row">
-                  <span>{t(lang, "col.name")}</span>
-                  <span>{student.name}</span>
-                </div>
-                <div className="row">
-                  <span>{t(lang, "col.father")}</span>
+                  <span>{t(lang, "col.father")}:</span>
                   <span>{student.father_name}</span>
                 </div>
                 <div className="row">
-                  <span>{t(lang, "col.dept")}</span>
-                  <span>{t(lang, "dept." + student.department)}</span>
-                </div>
-                <div className="row">
-                  <span>{t(lang, "col.class")}</span>
+                  <span>{t(lang, "col.class")}:</span>
                   <span>{student.class_name ?? "—"}</span>
                 </div>
                 <div className="row">
-                  <span>{t(lang, "exam.result.dob")}</span>
+                  <span>{t(lang, "col.dept")}:</span>
+                  <span>
+                    {t(lang, "dept." + student.department)} —{" "}
+                    {t(lang, "section." + student.section)}
+                  </span>
+                </div>
+                <div className="row">
+                  <span>{t(lang, "exam.result.dob")}:</span>
                   <span>{formatDate(student.date_of_birth)}</span>
                 </div>
                 <div className="row">
-                  <span>{t(lang, "idcard.admission_date")}</span>
-                  <span>{formatDate(student.admission_date)}</span>
-                </div>
-                <div className="row">
-                  <span>{t(lang, "idcard.guardian_phone")}</span>
-                  <span>{student.guardian_phone ?? "—"}</span>
+                  <span>{t(lang, "idcard.guardian_phone")}:</span>
+                  <span dir="ltr">{student.guardian_phone ?? "—"}</span>
                 </div>
               </div>
             </div>
           </div>
 
           <div className="idcard-foot">
+            <span>
+              {t(lang, "col.reg")}: <strong>{student.registration_number}</strong>
+            </span>
             <span>{t(lang, "idcard.issued_date", { date: issueDate })}</span>
-            <span>{t(lang, "idcard.property")}</span>
           </div>
         </div>
 
@@ -173,9 +170,9 @@ export default async function IdCardPage({
               fatherName: student.father_name,
               registrationNumber: student.registration_number,
               departmentLabel: t(lang, "dept." + student.department),
+              sectionLabel: t(lang, "section." + student.section),
               className: student.class_name ?? "—",
               dateOfBirth: formatDate(student.date_of_birth),
-              admissionDate: formatDate(student.admission_date),
               guardianPhone: student.guardian_phone ?? "—",
               issueDate,
             }}

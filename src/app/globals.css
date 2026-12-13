@@ -462,30 +462,31 @@ table.tbl{width:100%;border-collapse:collapse;font-size:.92rem}
 /* مرحلہ 8 (ترمیم) — فیس کی رسید بھی پرچی جیسی چھوٹی (تنگ اور لمبی) */
 .receipt-slip{max-width:340px;margin-left:auto;margin-right:auto}
 
-/* مرحلہ 12 — طلبہ کے شناختی کارڈ: پرچی جیسا چھوٹا کارڈ (تنگ اور لمبا)، نیوی بلیو / سنہری */
-.idcard{max-width:320px;margin:6px auto 0;background:#fff;border:2px solid var(--gold);border-radius:14px;overflow:hidden}
-.idcard-head{background:var(--navy);color:#fff;text-align:center;padding:14px 12px 10px}
-.idcard-head strong{display:block;font-size:1.15rem;color:var(--gold);line-height:1.9}
-.idcard-sub{font-size:.82rem;color:rgba(255,255,255,.8)}
-.idcard-title{margin-top:6px;font-size:.95rem;font-weight:700}
-.idcard-body{display:flex;flex-direction:column;gap:14px;padding:14px}
-.idcard-photo{width:150px;height:170px;margin:0 auto;border:2px dashed #9aa5b1;border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center;color:#7a8794;font-size:.8rem;padding:6px;box-sizing:border-box}
-.idcard-photo img{width:100%;height:100%;object-fit:cover;border-radius:6px;display:block}
+/* شناختی کارڈ — پروفیشنل آڑا کارڈ (13-12-2026، اردو/عربی RTL) */
+.idcard{width:min(540px,100%);aspect-ratio:86/54;margin:6px auto 0;background:#fff;border:2px solid var(--gold);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 4px 18px rgba(10,74,71,.18)}
+.idcard-head{position:relative;background:linear-gradient(135deg,#0a4a47,#0e6b66 70%);color:#fff;text-align:center;padding:12px 14px 20px}
+.idcard-head strong{display:block;font-size:1.25rem;color:#e8c85a;line-height:1.9}
+.idcard-sub{font-size:.8rem;color:rgba(255,255,255,.85);line-height:1.8}
+.idcard-title{display:inline-block;margin-top:4px;background:rgba(193,154,46,.25);border:1px solid #c19a2e;color:#fff;border-radius:999px;padding:1px 14px;font-size:.85rem;font-weight:700;line-height:1.9}
+.idcard-wave{position:absolute;inset-inline:0;bottom:-1px;height:14px;background:#fff;border-radius:50% 50% 0 0/100% 100% 0 0}
+.idcard-body{flex:1;display:flex;gap:16px;padding:6px 18px 4px;align-items:center}
+.idcard-photo{flex:0 0 auto;width:112px;height:112px;border-radius:50%;border:3px solid var(--gold);overflow:hidden;background:#e6f2f1;display:flex;align-items:center;justify-content:center}
+.idcard-photo img{width:100%;height:100%;object-fit:cover;object-position:top center;display:block}
+.idcard-initial{font-size:2.6rem;font-weight:700;color:#0a4a47;line-height:1}
+.idcard-fields{flex:1;min-width:0}
+.idcard-name{font-size:1.3rem;font-weight:700;color:#0a4a47;line-height:2;margin-bottom:2px}
+.idcard-rows .row{display:flex;gap:8px;padding:2px 0;font-size:.92rem;line-height:1.9}
+.idcard-rows .row span:first-child{color:#5d6f86;white-space:nowrap}
+.idcard-rows .row span:last-child{font-weight:700;color:#182638}
+.idcard-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#f3e9cd;padding:6px 16px;font-size:.82rem;color:#5d6f86;line-height:1.9}
+.idcard-foot strong{color:#0a4a47;font-size:1rem}
+@media print{
+  .idcard-page .page-head,.idcard-page .form-actions{display:none!important}
+  .idcard{width:86mm;height:54mm;margin:0 auto;box-shadow:none}
+}
 .photo-preview{width:120px;height:150px;object-fit:cover;border-radius:8px;border:1px solid #dde4ee;display:block}
 .photo-field-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:8px}
 .photo-remove{display:flex;align-items:center;gap:6px;font-size:.9rem;color:var(--muted,#5d6f86)}
-.idcard-fields{flex:1;min-width:0}
-.idcard-reg{display:flex;justify-content:space-between;align-items:baseline;gap:10px;background:var(--gold-soft);border-radius:8px;padding:6px 10px;margin-bottom:8px}
-.idcard-reg span{font-size:.85rem;color:var(--muted)}
-.idcard-reg strong{font-size:1.25rem;color:var(--navy)}
-.idcard-rows .row{display:flex;justify-content:space-between;gap:12px;padding:6px 2px;border-bottom:1px solid var(--line);font-size:.92rem}
-.idcard-rows .row span:first-child{color:var(--muted)}
-.idcard-rows .row span:last-child{font-weight:700;text-align:left}
-.idcard-foot{display:flex;flex-direction:column;gap:4px;text-align:center;border-top:1px solid var(--line);padding:10px 14px;font-size:.82rem;color:var(--muted)}
-@media print{
-  .idcard-page .page-head,.idcard-page .form-actions{display:none!important}
-  .idcard{max-width:320px;margin:0 auto}
-}
 
 /* مرحلہ 45 — لوڈنگ اسکرین: ذکر + چھوٹا گھومتا ہوا گول دائرہ */
 .loading-screen{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;min-height:55vh;padding:32px 16px;text-align:center}
