@@ -401,9 +401,23 @@ table.tbl{width:100%;border-collapse:collapse;font-size:.92rem}
 .att-btn.sel-sick{background:#b25e09;color:#fff;border-color:#b25e09}
 .att-success{background:#e6f2e6;color:#1e5c2a;border:1px solid #bcd8bc;border-radius:10px;padding:10px 12px;font-size:.9rem;margin:12px 0 0}
 
-/* مرحلہ 8 — فیس اور رسیدیں */
-.receipt-head{text-align:center;padding:6px 0 14px;border-bottom:2px solid var(--gold);margin-bottom:6px}
-.receipt-head strong{font-size:1.15rem;color:var(--navy)}
+/* فیس اور رسیدیں — پروفیشنل ڈیزائن (13-12-2026، اردو/عربی RTL) */
+.receipt-slip{padding:0!important;overflow:hidden;border:2px solid var(--gold)!important;border-radius:16px;background:#fff}
+.receipt-head{position:relative;text-align:center;padding:16px 16px 24px;background:linear-gradient(135deg,#0a4a47,#0e6b66 70%);color:#fff}
+.receipt-head strong{display:block;font-size:1.3rem;color:#e8c85a;line-height:1.9}
+.receipt-sub{font-size:.82rem;color:rgba(255,255,255,.85);line-height:1.8}
+.receipt-title{display:inline-block;margin-top:6px;background:rgba(193,154,46,.25);border:1px solid #c19a2e;color:#fff;border-radius:999px;padding:1px 16px;font-size:.9rem;font-weight:700;line-height:1.9}
+.receipt-wave{position:absolute;inset-inline:0;bottom:-1px;height:13px;background:#fff;border-radius:50% 50% 0 0/100% 100% 0 0}
+.receipt-slip .page-head{padding:14px 18px 0}
+.receipt-slip .page-head h2{color:#0a4a47}
+.receipt-slip .page-count{color:#5d6f86}
+.receipt-slip .detail-rows{padding:8px 20px 4px}
+.receipt-slip .detail-rows .row{padding:7px 2px;line-height:1.9;border-bottom:1px dotted #c8d4e2}
+.receipt-slip .detail-rows .row span:first-child{color:#5d6f86}
+.receipt-slip .detail-rows .row span:last-child{color:#182638}
+.receipt-foot{display:flex;justify-content:space-between;gap:24px;padding:26px 20px 18px;color:#5d6f86;font-size:.88rem}
+.receipt-foot span{flex:1;text-align:center;border-top:1px solid #9aa8ba;padding-top:6px;line-height:1.9}
+.receipt-slip .form-actions{padding:0 18px 18px}
 .badge-muted{background:#eee;color:#555}
 .sub{font-size:.82rem;color:#666}
 .spacer{flex:1}
@@ -460,7 +474,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:.92rem}
 .login11-submit:disabled{opacity:.6;cursor:wait}
 
 /* مرحلہ 8 (ترمیم) — فیس کی رسید بھی پرچی جیسی چھوٹی (تنگ اور لمبی) */
-.receipt-slip{max-width:340px;margin-left:auto;margin-right:auto}
+.receipt-slip{max-width:430px;margin-left:auto;margin-right:auto}
 
 /* شناختی کارڈ — پروفیشنل آڑا کارڈ (13-12-2026، اردو/عربی RTL) */
 .idcard{width:min(540px,100%);aspect-ratio:86/54;margin:6px auto 0;background:#fff;border:2px solid var(--gold);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 4px 18px rgba(10,74,71,.18)}

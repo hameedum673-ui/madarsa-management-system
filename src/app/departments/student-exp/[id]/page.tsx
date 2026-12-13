@@ -120,7 +120,7 @@ export default async function StudentExpDetailPage({
   return (
     <div className="module-view open">
       <div className="page-card receipt receipt-slip">
-        <div className="page-head">
+        <div className="page-head no-print">
           <BackButton href="/departments/student-exp" />
           <h2>{t(lang, "studentexp.detail_title")}</h2>
           <span className="page-count">{record.record_number}</span>
@@ -128,7 +128,9 @@ export default async function StudentExpDetailPage({
 
         <div className="receipt-head">
           <strong>{madrasaName}</strong>
-          {madrasaAddress ? <span>{madrasaAddress}</span> : null}
+          {madrasaAddress ? <div className="receipt-sub">{madrasaAddress}</div> : null}
+          <div className="receipt-title">{t(lang, "studentexp.detail_title")}</div>
+          <div className="receipt-wave" />
         </div>
 
         <div className="detail-rows">
@@ -186,6 +188,11 @@ export default async function StudentExpDetailPage({
             <span>{t(lang, "col.status")}</span>
             <span>{t(lang, `fee.status.${record.status}`)}</span>
           </div>
+        </div>
+
+        <div className="receipt-foot">
+          <span>{t(lang, "exam.result.sign_mohtamim")}</span>
+          <span>{t(lang, "exam.result.sign_issued")}</span>
         </div>
 
         <div className="form-actions no-print">

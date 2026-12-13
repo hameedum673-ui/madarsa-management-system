@@ -108,7 +108,7 @@ export default async function DonationDetailPage({
   return (
     <div className="module-view open">
       <div className="page-card receipt receipt-slip">
-        <div className="page-head">
+        <div className="page-head no-print">
           <BackButton href="/departments/donations" />
           <h2>{t(lang, "donations.detail_title")}</h2>
           <span className="page-count">{donation.receipt_number}</span>
@@ -116,7 +116,9 @@ export default async function DonationDetailPage({
 
         <div className="receipt-head">
           <strong>{madrasaName}</strong>
-          {madrasaAddress ? <span>{madrasaAddress}</span> : null}
+          {madrasaAddress ? <div className="receipt-sub">{madrasaAddress}</div> : null}
+          <div className="receipt-title">{t(lang, "donations.detail_title")}</div>
+          <div className="receipt-wave" />
         </div>
 
         <div className="detail-rows">
@@ -164,6 +166,11 @@ export default async function DonationDetailPage({
             <span>{t(lang, "col.status")}</span>
             <span>{t(lang, `fee.status.${donation.status}`)}</span>
           </div>
+        </div>
+
+        <div className="receipt-foot">
+          <span>{t(lang, "exam.result.sign_mohtamim")}</span>
+          <span>{t(lang, "exam.result.sign_issued")}</span>
         </div>
 
         <div className="form-actions no-print">
