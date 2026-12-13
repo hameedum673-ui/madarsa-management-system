@@ -222,6 +222,17 @@ export default async function IdCardsPage({
           </label>
         </AutoFilterForm>
 
+        {students.length > 0 ? (
+          <div className="form-actions">
+            <Link
+              className="btn-primary"
+              href={`/departments/idcards/batch?year=${yearId}&section=${section}&department=${department}&class=${encodeURIComponent(className)}`}
+            >
+              {t(lang, "idcards.batch")}
+            </Link>
+          </div>
+        ) : null}
+
         {tableMissing ? (
           <p className="empty-state">{t(lang, "students.table_missing")}</p>
         ) : error ? (

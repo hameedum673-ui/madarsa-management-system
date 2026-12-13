@@ -496,9 +496,15 @@ table.tbl{width:100%;border-collapse:collapse;font-size:.92rem}
 .idcard-rows .row span:last-child{font-weight:700;color:#182638}
 .idcard-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;background:#f3e9cd;padding:6px 16px;font-size:.82rem;color:#5d6f86;line-height:1.9}
 .idcard-foot strong{color:#0a4a47;font-size:1rem}
+.idcard-batch{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(540px,100%),1fr));gap:22px;margin-top:14px}
+.idcard-batch-item{display:flex;flex-direction:column;gap:8px}
+.idcard-batch-save{display:flex;justify-content:center}
 @media print{
   .idcard-page .page-head,.idcard-page .form-actions{display:none!important}
   .idcard{width:86mm;height:54mm;margin:0 auto;box-shadow:none}
+  .idcard-batch{display:block;margin:0}
+  .idcard-batch-item{break-inside:avoid;margin-bottom:6mm}
+  .idcard-batch-page{border:none!important;box-shadow:none!important;padding:0!important}
 }
 .photo-preview{width:120px;height:150px;object-fit:cover;border-radius:8px;border:1px solid #dde4ee;display:block}
 .photo-field-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:8px}

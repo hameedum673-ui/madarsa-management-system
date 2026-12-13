@@ -17,6 +17,7 @@ import {
 import { todayInKarachi } from "@/lib/attendance";
 import { getStudentPhotoUrl } from "@/lib/photos";
 import SaveImageButton from "@/app/departments/idcards/[id]/SaveImageButton";
+import StudentIdCard from "@/components/StudentIdCard";
 import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
 
@@ -103,61 +104,23 @@ export default async function IdCardPage({
           <span className="page-count">{student.registration_number}</span>
         </div>
 
-        <div className="idcard">
-          <div className="idcard-head">
-            <strong>{madrasaName}</strong>
-            {madrasaAddress ? <div className="idcard-sub">{madrasaAddress}</div> : null}
-            <div className="idcard-title">{t(lang, "idcard.title")}</div>
-            <div className="idcard-wave" />
-          </div>
-
-          <div className="idcard-body">
-            <div className="idcard-photo">
-              {photoUrl ? (
-                <img src={photoUrl} alt="" />
-              ) : (
-                <span className="idcard-initial">
-                  {student.name.trim().charAt(0)}
-                </span>
-              )}
-            </div>
-            <div className="idcard-fields">
-              <div className="idcard-name">{student.name}</div>
-              <div className="idcard-rows">
-                <div className="row">
-                  <span>{t(lang, "col.father")}:</span>
-                  <span>{student.father_name}</span>
-                </div>
-                <div className="row">
-                  <span>{t(lang, "col.class")}:</span>
-                  <span>{student.class_name ?? "—"}</span>
-                </div>
-                <div className="row">
-                  <span>{t(lang, "col.dept")}:</span>
-                  <span>
-                    {t(lang, "dept." + student.department)} —{" "}
-                    {t(lang, "section." + student.section)}
-                  </span>
-                </div>
-                <div className="row">
-                  <span>{t(lang, "exam.result.dob")}:</span>
-                  <span>{formatDate(student.date_of_birth)}</span>
-                </div>
-                <div className="row">
-                  <span>{t(lang, "idcard.guardian_phone")}:</span>
-                  <span dir="ltr">{student.guardian_phone ?? "—"}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="idcard-foot">
-            <span>
-              {t(lang, "col.reg")}: <strong>{student.registration_number}</strong>
-            </span>
-            <span>{t(lang, "idcard.issued_date", { date: issueDate })}</span>
-          </div>
-        </div>
+        <StudentIdCard
+          lang={lang}
+          data={{
+            madrasaName,
+            madrasaAddress,
+            photoUrl,
+            name: student.name,
+            fatherName: student.father_name,
+            registrationNumber: student.registration_number,
+            departmentLabel: t(lang, "dept." + student.department),
+            sectionLabel: t(lang, "section." + student.section),
+            className: student.class_name ?? "—",
+            dateOfBirth: formatDate(student.date_of_birth),
+            guardianPhone: student.guardian_phone ?? "—",
+            issueDate,
+          }}
+        />
 
         <div className="form-actions no-print">
           <SaveImageButton
