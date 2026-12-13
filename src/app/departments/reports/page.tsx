@@ -2,8 +2,9 @@
  * مرحلہ 29 — رپورٹس (سرور صفحہ، صرف دیکھنے کے لیے)
  * کوئی نئی میز نہیں، کوئی SQL نہیں — خلاصہ موجودہ ڈیٹا سے بنتا ہے:
  * طلبہ (شعبہ وار)، اساتذہ/عملہ، آج کی حاضری، امتحانات، اس مہینے کا مالی
- * خلاصہ، اطلاعات اور دستاویزات۔ زکوٰۃ الگ دکھائی جاتی ہے — کبھی بیلنس
- * میں نہیں گنی جاتی۔ منسوخ ریکارڈ خلاصے میں نہیں گنے جاتے۔
+ * خلاصہ، اطلاعات اور دستاویزات۔ زکوٰۃ اور عشر وکالت کے اصول پر آمدنی
+ * میں گنے جاتے ہیں (درستی 13-12-2026 — پہلے زکوٰۃ الگ فنڈ تھی اور
+ * بیلنس ماہانہ حسابات سے مختلف آتا تھا)۔ منسوخ ریکارڈ نہیں گنے جاتے۔
  */
 import Link from "next/link";
 import BackButton from "@/components/BackButton";
@@ -72,6 +73,7 @@ export default async function ReportsPage({
     { data: donationsData, error: donationsError },
     { data: expensesData, error: expensesError },
     { data: zakatData, error: zakatError },
+    { data: ushrData, error: ushrError },
     { data: noticesData, error: noticesError },
     { data: documentsData, error: documentsError },
   ] = await Promise.all([
@@ -112,6 +114,12 @@ export default async function ReportsPage({
       .eq("status", "active"),
     supabase
       .from("zakat_records")
+      .select("kind, amount, section")
+      .gte("record_date", monthStart)
+      .lt("record_date", monthEnd)
+      .eq("status", "active"),
+    supabase
+      .from("ushr_records")
       .select("kind, amount, section")
       .gte("record_date", monthStart)
       .lt("record_date", monthEnd)
@@ -205,6 +213,14 @@ export default async function ReportsPage({
   }[]).filter((r) =>
     effectiveSections.has((r.section ?? "banat") as SectionId),
   );
+  // عشر بھی چنے ہوئے شعبے کا
+  const ushr = ((ushrData ?? []) as {
+    kind: string;
+    amount: number;
+    section: string;
+  }[]).filter((r) =>
+    effectiveSections.has((r.section ?? "banat") as SectionId),
+  );
 
   // اطلاعات اور دستاویزات
   const notices = (noticesData ?? []) as { status: string }[];
@@ -225,6 +241,7 @@ export default async function ReportsPage({
     donationsError,
     expensesError,
     zakatError,
+    ushrError,
     noticesError,
     documentsError,
   ].some((e) => (e as { code?: string } | null)?.code === "42P01");
@@ -235,12 +252,16 @@ export default async function ReportsPage({
   const feesTotal = fees.reduce((a, r) => a + r.amount, 0);
   const donationsTotal = donations.reduce((a, r) => a + r.amount, 0);
   const expensesTotal = expenses.reduce((a, r) => a + r.amount, 0);
+  // وکالت کا اصول: زکوٰۃ اور عشر آمدنی میں گنے جاتے ہیں، صرف وصولی
   const zakatReceived = zakat
     .filter((r) => r.kind === "received")
     .reduce((a, r) => a + r.amount, 0);
-  const zakatDistributed = zakat
-    .filter((r) => r.kind === "distributed")
+  const ushrReceived = ushr
+    .filter((r) => r.kind === "received")
     .reduce((a, r) => a + r.amount, 0);
+  const incomeTotal =
+    feesTotal + donationsTotal + zakatReceived + ushrReceived;
+  const balance = incomeTotal - expensesTotal;
   const expiredDocs = documents.filter(
     (d) =>
       d.status === "active" && d.expiry_date && d.expiry_date < today,
@@ -435,8 +456,16 @@ export default async function ReportsPage({
                 <strong>{money(donationsTotal)}</strong>
               </div>
               <div className="row">
+                <span>{t(lang, "monthly.zakat")}</span>
+                <strong>{money(zakatReceived)}</strong>
+              </div>
+              <div className="row">
+                <span>{t(lang, "monthly.ushr")}</span>
+                <strong>{money(ushrReceived)}</strong>
+              </div>
+              <div className="row">
                 <span>{t(lang, "finreports.total_income")}</span>
-                <strong>{money(feesTotal + donationsTotal)}</strong>
+                <strong>{money(incomeTotal)}</strong>
               </div>
               <div className="row">
                 <span>{t(lang, "finreports.expenses")}</span>
@@ -444,21 +473,7 @@ export default async function ReportsPage({
               </div>
               <div className="row">
                 <span>{t(lang, "finreports.balance")}</span>
-                <strong>
-                  {money(feesTotal + donationsTotal - expensesTotal)}
-                </strong>
-              </div>
-              <div className="row">
-                <span>{t(lang, "reports.zakat_received")}</span>
-                <strong>{money(zakatReceived)}</strong>
-              </div>
-              <div className="row">
-                <span>{t(lang, "reports.zakat_distributed")}</span>
-                <strong>{money(zakatDistributed)}</strong>
-              </div>
-              <div className="row">
-                <span>{t(lang, "reports.zakat_remaining")}</span>
-                <strong>{money(zakatReceived - zakatDistributed)}</strong>
+                <strong>{money(balance)}</strong>
               </div>
             </div>
 
