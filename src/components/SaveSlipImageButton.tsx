@@ -29,28 +29,34 @@ export interface SlipImageData {
   filename: string;
 }
 
-const NAVY = "#123a63";
+const SEA = "#0e6b66";
+const SEA_DARK = "#0a4a47";
 const GOLD = "#c19a2e";
+const GOLD_BRIGHT = "#e8c85a";
 const GOLD_SOFT = "#f3e9cd";
 const TEXT = "#182638";
 const MUTED = "#5d6f86";
-const LINE = "#dde4ee";
 const WHITE = "#ffffff";
 
-const FONT = '"Noto Naskh Arabic", serif';
+function fontFamily(lang: Lang): string {
+  return lang === "ar"
+    ? '"Noto Naskh Arabic", serif'
+    : '"Noto Nastaliq Urdu", "Noto Naskh Arabic", serif';
+}
 
 function fitFont(
   ctx: CanvasRenderingContext2D,
   text: string,
   size: number,
   maxWidth: number,
+  family: string,
   weight = 700,
 ): void {
   let s = size;
-  ctx.font = `${weight} ${s}px ${FONT}`;
-  while (s > 11 && ctx.measureText(text).width > maxWidth) {
+  ctx.font = `${weight} ${s}px ${family}`;
+  while (s > 12 && ctx.measureText(text).width > maxWidth) {
     s -= 1;
-    ctx.font = `${weight} ${s}px ${FONT}`;
+    ctx.font = `${weight} ${s}px ${family}`;
   }
 }
 
@@ -79,9 +85,11 @@ export default function SaveSlipImageButton({
       }
 
       const rows = data.rows;
+      const family = fontFamily(lang);
       const scale = 2;
-      const W = 320;
-      const H = 200 + rows.length * 30 + 16;
+      const W = 430;
+      const headerH = data.madrasaAddress ? 158 : 128;
+      const H = headerH + 64 + rows.length * 38 + 96;
       const canvas = document.createElement("canvas");
       canvas.width = W * scale;
       canvas.height = H * scale;
@@ -90,61 +98,111 @@ export default function SaveSlipImageButton({
       ctx.scale(scale, scale);
       ctx.direction = "rtl";
 
-      // پس منظر + سنہری کنارہ
+      // پس منظر
       ctx.fillStyle = WHITE;
       ctx.fillRect(0, 0, W, H);
+
+      // سرنامہ — سمندری تدریج + سنہری لہر (اسکرین جیسا)
+      const grad = ctx.createLinearGradient(W, 0, 0, headerH);
+      grad.addColorStop(0, SEA_DARK);
+      grad.addColorStop(1, SEA);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, headerH);
+      ctx.fillStyle = WHITE;
+      ctx.beginPath();
+      ctx.ellipse(W / 2, headerH + 22, W * 0.62, 26, 0, Math.PI, 2 * Math.PI);
+      ctx.fill();
+      ctx.strokeStyle = GOLD;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(W / 2, headerH + 22, W * 0.62, 26, 0, Math.PI * 1.08, Math.PI * 1.92);
+      ctx.stroke();
+
+      ctx.textAlign = "center";
+      fitFont(ctx, data.madrasaName, 27, W - 48, family, 700);
+      ctx.fillStyle = GOLD_BRIGHT;
+      ctx.fillText(data.madrasaName, W / 2, 46);
+      let headY = 46;
+      if (data.madrasaAddress) {
+        fitFont(ctx, data.madrasaAddress, 16, W - 48, family, 400);
+        ctx.fillStyle = "rgba(255,255,255,0.85)";
+        ctx.fillText(data.madrasaAddress, W / 2, 78);
+        headY = 78;
+      }
+      ctx.font = `700 18px ${family}`;
+      const titleW = Math.min(
+        ctx.measureText(data.title).width + 36,
+        W - 40,
+      );
+      const pillY = headY + 12;
+      ctx.fillStyle = "rgba(193,154,46,0.25)";
+      ctx.strokeStyle = GOLD;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(W / 2 - titleW / 2, pillY, titleW, 34, 17);
+      ctx.fill();
+      ctx.stroke();
+      fitFont(ctx, data.title, 18, titleW - 24, family, 700);
+      ctx.fillStyle = WHITE;
+      ctx.fillText(data.title, W / 2, pillY + 25);
+
+      // نمبر کی پٹی
+      const stripY = headerH + 14;
+      ctx.fillStyle = GOLD_SOFT;
+      ctx.beginPath();
+      ctx.roundRect(20, stripY, W - 40, 42, 8);
+      ctx.fill();
+      ctx.textAlign = "right";
+      ctx.font = `400 16px ${family}`;
+      ctx.fillStyle = MUTED;
+      ctx.fillText(data.numberLabel, W - 34, stripY + 28);
+      fitFont(ctx, data.numberValue, 24, 190, family, 700);
+      ctx.textAlign = "left";
+      ctx.fillStyle = SEA_DARK;
+      ctx.fillText(data.numberValue, 34, stripY + 29);
+
+      // تفصیل کی سطریں — لیبل دائیں، قیمت بائیں
+      let y = stripY + 42 + 38;
+      for (const [label, value] of rows) {
+        ctx.textAlign = "right";
+        ctx.font = `400 17px ${family}`;
+        ctx.fillStyle = MUTED;
+        ctx.fillText(label, W - 22, y);
+        fitFont(ctx, value, 17, 220, family, 700);
+        ctx.textAlign = "left";
+        ctx.fillStyle = TEXT;
+        ctx.fillText(value, 22, y);
+        ctx.strokeStyle = "#c8d4e2";
+        ctx.lineWidth = 1;
+        ctx.setLineDash([2, 3]);
+        ctx.beginPath();
+        ctx.moveTo(22, y + 12);
+        ctx.lineTo(W - 22, y + 12);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        y += 38;
+      }
+
+      // دستخط + جاری کردہ
+      const footY = H - 58;
+      ctx.strokeStyle = "#9aa8ba";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(W - 22, footY);
+      ctx.lineTo(W / 2 + 14, footY);
+      ctx.moveTo(W / 2 - 14, footY);
+      ctx.lineTo(22, footY);
+      ctx.stroke();
+      ctx.textAlign = "center";
+      ctx.font = `400 16px ${family}`;
+      ctx.fillStyle = MUTED;
+      ctx.fillText(t(lang, "exam.result.sign_mohtamim"), (W * 3) / 4, footY + 28);
+      ctx.fillText(t(lang, "exam.result.sign_issued"), W / 4, footY + 28);
+
+      // سنہری کنارہ
       ctx.strokeStyle = GOLD;
       ctx.lineWidth = 3;
       ctx.strokeRect(1.5, 1.5, W - 3, H - 3);
-
-      // اوپر والا نیوی حصہ
-      ctx.fillStyle = NAVY;
-      ctx.fillRect(3, 3, W - 6, 105);
-      ctx.textAlign = "center";
-      fitFont(ctx, data.madrasaName, 20, W - 32, 700);
-      ctx.fillStyle = GOLD;
-      ctx.fillText(data.madrasaName, W / 2, 40);
-      if (data.madrasaAddress) {
-        fitFont(ctx, data.madrasaAddress, 13, W - 32, 400);
-        ctx.fillStyle = "rgba(255,255,255,0.8)";
-        ctx.fillText(data.madrasaAddress, W / 2, 66);
-      }
-      fitFont(ctx, data.title, 17, W - 32, 700);
-      ctx.fillStyle = WHITE;
-      ctx.fillText(data.title, W / 2, 94);
-
-      // نمبر کی پٹی
-      const stripY = 124;
-      ctx.fillStyle = GOLD_SOFT;
-      ctx.fillRect(16, stripY, W - 32, 44);
-      ctx.textAlign = "right";
-      ctx.font = `13px ${FONT}`;
-      ctx.fillStyle = MUTED;
-      ctx.fillText(data.numberLabel, W - 26, stripY + 28);
-      fitFont(ctx, data.numberValue, 22, 150, 700);
-      ctx.textAlign = "left";
-      ctx.fillStyle = NAVY;
-      ctx.fillText(data.numberValue, 26, stripY + 28);
-
-      // تفصیل کی سطریں — لیبل دائیں، قیمت بائیں
-      let y = stripY + 44 + 30;
-      for (const [label, value] of rows) {
-        ctx.textAlign = "right";
-        ctx.font = `15px ${FONT}`;
-        ctx.fillStyle = MUTED;
-        ctx.fillText(label, W - 16, y);
-        fitFont(ctx, value, 15, 168, 700);
-        ctx.textAlign = "left";
-        ctx.fillStyle = TEXT;
-        ctx.fillText(value, 16, y);
-        ctx.strokeStyle = LINE;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(16, y + 10);
-        ctx.lineTo(W - 16, y + 10);
-        ctx.stroke();
-        y += 30;
-      }
 
       const blob = await new Promise<Blob | null>((resolve) =>
         canvas.toBlob(resolve, "image/png"),

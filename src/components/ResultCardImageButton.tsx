@@ -39,7 +39,7 @@ export interface ResultCardImageData {
   filename: string;
 }
 
-const NAVY = "#123a63";
+const NAVY = "#0a4a47";
 const GOLD_SOFT = "#f3e9cd";
 const TEXT = "#182638";
 const MUTED = "#5d6f86";
