@@ -122,35 +122,35 @@ export default function SaveImageButton({
       ctx.stroke();
 
       ctx.textAlign = "center";
-      fitFont(ctx, data.madrasaName, 40, W - 80, family, 700);
+      fitFont(ctx, data.madrasaName, 36, W - 80, family, 700);
       ctx.fillStyle = GOLD_BRIGHT;
-      ctx.fillText(data.madrasaName, W / 2, 58);
-      let headY = 58;
+      ctx.fillText(data.madrasaName, W / 2, 54);
+      let headY = 54;
       if (data.madrasaAddress) {
-        fitFont(ctx, data.madrasaAddress, 24, W - 80, family, 400);
+        fitFont(ctx, data.madrasaAddress, 22, W - 80, family, 400);
         ctx.fillStyle = "rgba(255,255,255,0.85)";
         ctx.fillText(data.madrasaAddress, W / 2, 98);
         headY = 98;
       }
       // شناختی کارڈ کی گول پٹی
       const title = t(lang, "idcard.title");
-      ctx.font = `700 26px ${family}`;
+      ctx.font = `700 23px ${family}`;
       const titleW = ctx.measureText(title).width + 44;
-      const pillY = headY + 14;
+      const pillY = headY + 16;
       ctx.fillStyle = "rgba(193,154,46,0.25)";
       ctx.strokeStyle = GOLD;
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.roundRect(W / 2 - titleW / 2, pillY, titleW, 40, 20);
+      ctx.roundRect(W / 2 - titleW / 2, pillY, titleW, 44, 22);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = WHITE;
-      ctx.fillText(title, W / 2, pillY + 30);
+      ctx.fillText(title, W / 2, pillY + 32);
 
       // گول تصویر — دائیں طرف (RTL شروع)
-      const cx = W - 138;
-      const cy = 330;
-      const r = 92;
+      const cx = W - 118;
+      const cy = 338;
+      const r = 80;
       ctx.fillStyle = "#e6f2f1";
       ctx.beginPath();
       ctx.arc(cx, cy, r, 0, 2 * Math.PI);
@@ -176,9 +176,9 @@ export default function SaveImageButton({
       }
       if (!photoDrawn) {
         ctx.textAlign = "center";
-        ctx.font = `700 84px ${family}`;
+        ctx.font = `700 72px ${family}`;
         ctx.fillStyle = SEA_DARK;
-        ctx.fillText(data.name.trim().charAt(0), cx, cy + 30);
+        ctx.fillText(data.name.trim().charAt(0), cx, cy + 26);
       }
       ctx.strokeStyle = GOLD;
       ctx.lineWidth = 5;
@@ -187,12 +187,12 @@ export default function SaveImageButton({
       ctx.stroke();
 
       // نام + تفصیل — دائیں سے شروع، تصویر کے بائیں
-      const textRight = W - 262;
+      const textRight = W - 228;
       const textMax = textRight - 36;
       ctx.textAlign = "right";
-      fitFont(ctx, data.name, 42, textMax, family, 700);
+      fitFont(ctx, data.name, 36, textMax, family, 700);
       ctx.fillStyle = SEA_DARK;
-      ctx.fillText(data.name, textRight, 248);
+      ctx.fillText(data.name, textRight, 252);
 
       const rows: [string, string][] = [
         [t(lang, "col.father"), data.fatherName],
@@ -204,18 +204,27 @@ export default function SaveImageButton({
         [t(lang, "exam.result.dob"), data.dateOfBirth],
         [t(lang, "idcard.guardian_phone"), data.guardianPhone],
       ];
-      let y = 302;
+      let y = 306;
       for (const [label, value] of rows) {
         ctx.textAlign = "right";
-        ctx.font = `400 26px ${family}`;
+        ctx.font = `400 23px ${family}`;
         ctx.fillStyle = MUTED;
         const labelText = `${label}:`;
         ctx.fillText(labelText, textRight, y);
         const labelW = ctx.measureText(labelText).width;
-        fitFont(ctx, value, 27, textMax - labelW - 16, family, 700);
+        fitFont(ctx, value, 24, textMax - labelW - 24, family, 700);
+        ctx.textAlign = "left";
         ctx.fillStyle = TEXT;
-        ctx.fillText(value, textRight - labelW - 14, y);
-        y += 42;
+        ctx.fillText(value, 40, y);
+        ctx.strokeStyle = "#d5e0ea";
+        ctx.lineWidth = 1;
+        ctx.setLineDash([2, 3]);
+        ctx.beginPath();
+        ctx.moveTo(40, y + 13);
+        ctx.lineTo(textRight, y + 13);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        y += 40;
       }
 
       // نیچے والی پٹی — رجسٹریشن نمبر + جاری تاریخ
