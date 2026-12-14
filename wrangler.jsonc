@@ -1,0 +1,16 @@
+{
+  // Cloudflare Workers آزمائشی نقل (14-12-2026) — اصل نظام Vercel پر ہے۔
+  // نیچے والے دونوں عوامی ہیں (براؤزر میں بھی جاتے ہیں)؛ کوئی خفیہ قدر یہاں نہیں۔
+  "name": "madrasa-test",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "vars": {
+    "NEXT_PUBLIC_SUPABASE_URL": "https://yjkfschvmfyeeqwrkicj.supabase.co",
+    "NEXT_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_fj08niqBWiDwfLH8tCXKeg_UroO2gjj"
+  }
+}

@@ -25,3 +25,7 @@
 
 # مرحلہ 76 — آئیکن کی PNG فائلیں build کے وقت بنتی ہیں
 /public/icons/icon-*.png
+
+# cloudflare (آزمائشی نقل)
+/.open-next/
+/.wrangler/

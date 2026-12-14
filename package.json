@@ -9,10 +9,12 @@
   },
   "description": "جامع مدرسہ مینجمنٹ سسٹم — مین ڈیش بورڈ (Next.js + TypeScript)",
   "devDependencies": {
+    "@opennextjs/cloudflare": "^1.21.0",
     "@types/node": "^24.0.0",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
-    "typescript": "^5.9.0"
+    "typescript": "^5.9.0",
+    "wrangler": "^4.173.1"
   },
   "name": "madrasa-management-system",
   "private": true,
@@ -20,7 +22,10 @@
     "build": "next build",
     "dev": "next dev",
     "start": "next start",
-    "prebuild": "node scripts/generate-icons.mjs"
+    "prebuild": "node scripts/generate-icons.mjs",
+    "cf:build": "opennextjs-cloudflare build",
+    "cf:preview": "opennextjs-cloudflare preview",
+    "cf:deploy": "opennextjs-cloudflare deploy"
   },
   "version": "2.0.0"
 }
