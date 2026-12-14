@@ -57,6 +57,9 @@ export default async function PeopleIdCardsPage() {
   const teacherPhotos = await Promise.all(
     teachers.map((teacher) => getTeacherPhotoUrl(supabase, teacher.photo_path)),
   );
+  const staffPhotos = await Promise.all(
+    staff.map((member) => getTeacherPhotoUrl(supabase, member.photo_path)),
+  );
 
   const cards = [
     ...teachers.map((teacher, i) => ({
@@ -71,7 +74,7 @@ export default async function PeopleIdCardsPage() {
         issueDate,
       }),
     })),
-    ...staff.map((member) => ({
+    ...staff.map((member, i) => ({
       id: `staff-${member.id}`,
       card: buildPersonCard({
         lang,
@@ -79,7 +82,7 @@ export default async function PeopleIdCardsPage() {
         person: member,
         madrasaName,
         madrasaAddress,
-        photoUrl: null,
+        photoUrl: staffPhotos[i] ?? null,
         issueDate,
       }),
     })),

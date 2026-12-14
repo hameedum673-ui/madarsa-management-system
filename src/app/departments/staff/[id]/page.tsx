@@ -21,6 +21,7 @@ import { t } from "@/i18n/dictionary";
 import type { StaffMember } from "@/lib/staff";
 import StaffForm from "@/app/departments/staff/StaffForm";
 import { updateStaff } from "@/app/departments/staff/actions";
+import { getTeacherPhotoUrl } from "@/lib/photos";
 
 function formatDate(value: string | null): string {
   if (!value) return "—";
@@ -50,6 +51,7 @@ export default async function StaffDetailPage({
   const allowedSections = await getMyAllowedSections(supabase);
   if (!allowedSections.has(member.section)) notFound();
   const lang = await langP;
+  const memberPhotoUrl = await getTeacherPhotoUrl(supabase, member.photo_path);
 
   // عملے کی تاریخ — حاضری سب کو، تنخواہیں صرف مالک کے لیے
   // (تنخواہوں والا صفحہ بھی صرف مالک کا ہے)؛ نہ ملے تو خالی
@@ -118,6 +120,10 @@ export default async function StaffDetailPage({
           </Link>
         </div>
 
+        {memberPhotoUrl ? (
+          <img className="photo-preview" src={memberPhotoUrl} alt="" />
+        ) : null}
+
         <div className="detail-rows">
           <div className="row">
             <span>{t(lang, "col.father")}</span>
@@ -165,6 +171,7 @@ export default async function StaffDetailPage({
           cancelHref="/departments/staff"
           showStatus
           lang={lang}
+          existingPhotoUrl={memberPhotoUrl}
         />
 
         <StaffHistory

@@ -19,6 +19,7 @@ export interface StaffMember {
   position: string | null;
   joining_date: string;
   address: string | null;
+  photo_path: string | null;
   monthly_salary: number | null;
   status: StudentStatus;
   created_at: string;

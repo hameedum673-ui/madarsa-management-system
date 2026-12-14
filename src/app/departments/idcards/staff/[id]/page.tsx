@@ -1,6 +1,6 @@
 /**
  * عملے کے ایک فرد کا شناختی کارڈ (14-12-2026)
- * عملے کی تصویر نظام میں نہیں، اس لیے نام کا پہلا حرف آتا ہے۔
+ * تصویر ہو تو وہی، نہ ہو تو نام کا پہلا حرف۔
  */
 import BackButton from "@/components/BackButton";
 import { notFound } from "next/navigation";
@@ -9,6 +9,7 @@ import { getMyAllowedSections } from "@/lib/permissions";
 import { getMyMadrasa, getMyMadrasaAddress } from "@/lib/students";
 import { todayInKarachi } from "@/lib/attendance";
 import type { StaffMember } from "@/lib/staff";
+import { getTeacherPhotoUrl } from "@/lib/photos";
 import SaveImageButton from "@/app/departments/idcards/[id]/SaveImageButton";
 import PersonIdCard from "@/components/PersonIdCard";
 import { buildPersonCard, formatCardDate } from "@/lib/personCard";
@@ -46,13 +47,14 @@ export default async function StaffIdCardPage({
     if (madrasa?.name) madrasaName = madrasa.name as string;
   }
   const madrasaAddress = await getMyMadrasaAddress(supabase);
+  const photoUrl = await getTeacherPhotoUrl(supabase, member.photo_path);
   const card = buildPersonCard({
     lang,
     kind: "staff",
     person: member,
     madrasaName,
     madrasaAddress,
-    photoUrl: null,
+    photoUrl,
     issueDate: formatCardDate(todayInKarachi()),
   });
 

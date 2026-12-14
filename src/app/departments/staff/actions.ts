@@ -21,6 +21,7 @@ import {
   type StudentStatus,
 } from "@/lib/students";
 import { isLang, t, type Lang } from "@/i18n/dictionary";
+import { removeTeacherPhoto, uploadTeacherPhoto } from "@/lib/photos";
 
 /** مرحلہ 104 — فارم کے چھپے ہوئے خانے سے زبان (نہ ملی تو اردو) */
 function formLang(formData: FormData): Lang {
@@ -153,6 +154,17 @@ export async function addStaff(formData: FormData): Promise<ActionResult> {
   if (!allowedSections.has(f.section))
     return { error: t(lang, "student.err.section_denied") };
 
+  // تصویر: پہلے اپلوڈ کریں، پھر ریکارڈ بنائیں (اساتذہ والا طریقہ)
+  let photoPath: string | null = null;
+  const photo = formData.get("photo");
+  if (photo instanceof File && photo.size > 0) {
+    const uploaded = await uploadTeacherPhoto(supabase, mine.madrasaId, photo);
+    if ("error" in uploaded) {
+      return { error: t(lang, `teacher.photo.err_${uploaded.error}`) };
+    }
+    photoPath = uploaded.path;
+  }
+
   const { data, error } = await supabase
     .from("staff")
     .insert({
@@ -167,6 +179,7 @@ export async function addStaff(formData: FormData): Promise<ActionResult> {
       position: f.position || null,
       joining_date: f.joiningDate,
       address: f.address || null,
+      ...(photoPath ? { photo_path: photoPath } : {}),
       status: "active",
     })
     .select("id")
@@ -212,6 +225,30 @@ export async function updateStaff(
   if (!allowedSections.has(f.section))
     return { error: t(lang, "student.err.section_denied") };
 
+  // تصویر: ہٹانا ہو یا نئی لگانی ہو
+  const removePhoto = formData.get("remove_photo") === "1";
+  const newPhoto = formData.get("photo");
+  let oldPhotoPath: string | null = null;
+  let nextPhotoPath: string | null | undefined;
+  if (removePhoto || (newPhoto instanceof File && newPhoto.size > 0)) {
+    const { data: current } = await supabase
+      .from("staff")
+      .select("photo_path")
+      .eq("id", id)
+      .eq("madrasa_id", mine.madrasaId)
+      .single();
+    oldPhotoPath = (current?.photo_path as string | null) ?? null;
+  }
+  if (removePhoto) {
+    nextPhotoPath = null;
+  } else if (newPhoto instanceof File && newPhoto.size > 0) {
+    const uploaded = await uploadTeacherPhoto(supabase, mine.madrasaId, newPhoto);
+    if ("error" in uploaded) {
+      return { error: t(lang, `teacher.photo.err_${uploaded.error}`) };
+    }
+    nextPhotoPath = uploaded.path;
+  }
+
   // RLS خود یقین دلاتی ہے کہ یہ فرد اسی مدرسے کا ہے
   const { data, error } = await supabase
     .from("staff")
@@ -228,6 +265,7 @@ export async function updateStaff(
       address: f.address || null,
       status: status as StudentStatus,
       updated_at: new Date().toISOString(),
+      ...(nextPhotoPath !== undefined ? { photo_path: nextPhotoPath } : {}),
     })
     .eq("id", id)
     .eq("madrasa_id", mine.madrasaId)
@@ -236,6 +274,14 @@ export async function updateStaff(
 
   if (error || !data) {
     return { error: t(lang, "student.err.update_failed") };
+  }
+
+  if (
+    nextPhotoPath !== undefined &&
+    oldPhotoPath &&
+    oldPhotoPath !== nextPhotoPath
+  ) {
+    await removeTeacherPhoto(supabase, oldPhotoPath);
   }
 
   await writeAudit(supabase, mine.madrasaId, mine.userId, "staff_updated", {
