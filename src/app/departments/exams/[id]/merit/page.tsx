@@ -1,0 +1,194 @@
+/**
+ * امتحان کی پوزیشن فہرست (14-12-2026)
+ * اول، دوم، سوم نمایاں خانوں میں، باقی طلبہ ترتیب سے —
+ * پرنٹ اور WhatsApp کے ساتھ۔
+ */
+import BackButton from "@/components/BackButton";
+import PrintButton from "@/components/PrintButton";
+import { notFound } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { getMyAllowedSections } from "@/lib/permissions";
+import { getMyMadrasa, getMyMadrasaAddress, type Student } from "@/lib/students";
+import { summarizeExamResults, type Exam, type ExamResult } from "@/lib/exams";
+import { getMyLanguage } from "@/lib/language";
+import { whatsappShareLink } from "@/lib/whatsapp";
+import { t } from "@/i18n/dictionary";
+
+export default async function MeritPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+  const supabase = await createClient();
+  const lang = await getMyLanguage();
+
+  const { data, error } = await supabase
+    .from("exams")
+    .select("*")
+    .eq("id", id)
+    .single();
+  if (error || !data) notFound();
+  const exam = data as Exam;
+
+  const allowedSections = await getMyAllowedSections(supabase);
+  if (exam.section && !allowedSections.has(exam.section)) notFound();
+
+  let madrasaName = t(lang, "app.name");
+  const mine = await getMyMadrasa(supabase);
+  if (mine) {
+    const { data: madrasa } = await supabase
+      .from("madrasas")
+      .select("name")
+      .eq("id", mine.madrasaId)
+      .single();
+    if (madrasa?.name) madrasaName = madrasa.name as string;
+  }
+  const madrasaAddress = await getMyMadrasaAddress(supabase);
+
+  const totalPossible = (exam.subjects ?? []).length * 100;
+
+  let studentQuery = supabase
+    .from("students")
+    .select("id, name, father_name, registration_number, class_name")
+    .eq("madrasa_id", exam.madrasa_id)
+    .eq("department", exam.department)
+    .eq("status", "active");
+  if (exam.class_name) {
+    studentQuery = studentQuery.eq("class_name", exam.class_name);
+  }
+  const { data: studentData } = await studentQuery;
+  const students = (studentData ?? []) as Pick<
+    Student,
+    "id" | "name" | "father_name" | "registration_number" | "class_name"
+  >[];
+
+  const { data: resultData } = await supabase
+    .from("exam_results")
+    .select("*")
+    .eq("madrasa_id", exam.madrasa_id)
+    .eq("exam_id", exam.id);
+  const results = (resultData ?? []) as ExamResult[];
+
+  const summaries = summarizeExamResults(
+    students.map((s) => s.id),
+    results,
+    totalPossible,
+  );
+  const ranked = students
+    .filter((s) => summaries.has(s.id))
+    .sort(
+      (a, b) =>
+        (summaries.get(a.id)?.position ?? 999) -
+        (summaries.get(b.id)?.position ?? 999),
+    );
+
+  const topLabels = [
+    t(lang, "exam.merit.first"),
+    t(lang, "exam.merit.second"),
+    t(lang, "exam.merit.third"),
+  ];
+
+  const message = [
+    `السلام علیکم ورحمة الله وبركاته!`,
+    `${madrasaName} — ${exam.name} کی پوزیشن فہرست${exam.class_name ? ` (جماعت: ${exam.class_name})` : ""}:`,
+    ``,
+    ...ranked.map((s) => {
+      const sum = summaries.get(s.id)!;
+      return `${sum.position}۔ ${s.name} — ${sum.totalObtained}/${totalPossible} — ${sum.percentage.toFixed(1)}٪ — ${sum.grade}`;
+    }),
+  ].join("\n");
+
+  return (
+    <div className="module-view open">
+      <div className="page-card">
+        <div className="page-head no-print">
+          <BackButton href={`/departments/exams/${exam.id}`} />
+          <h2>
+            {t(lang, "exam.merit")} — {exam.name}
+          </h2>
+        </div>
+
+        <div className="receipt-head">
+          <strong>{madrasaName}</strong>
+          {madrasaAddress ? (
+            <div className="receipt-sub">{madrasaAddress}</div>
+          ) : null}
+          <div className="receipt-title">
+            {t(lang, "exam.merit")} — {exam.name}
+            {exam.class_name ? ` — ${exam.class_name}` : ""}
+          </div>
+          <div className="receipt-wave" />
+        </div>
+
+        {ranked.length === 0 ? (
+          <p className="empty-state">{t(lang, "exam.merit.empty")}</p>
+        ) : (
+          <>
+            <div className="stat-grid">
+              {ranked.slice(0, 3).map((s, i) => {
+                const sum = summaries.get(s.id)!;
+                return (
+                  <div className="stat-card" key={s.id}>
+                    <div className="stat-label">{topLabels[i]}</div>
+                    <div className="stat-value">{s.name}</div>
+                    <div className="stat-sub">
+                      {sum.totalObtained}/{totalPossible} —{" "}
+                      {sum.percentage.toFixed(1)}٪ — {sum.grade}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="tbl-wrap">
+              <table className="tbl">
+                <thead>
+                  <tr>
+                    <th>{t(lang, "exam.merit.position")}</th>
+                    <th>{t(lang, "col.name")}</th>
+                    <th>{t(lang, "exam.merit.father")}</th>
+                    <th>{t(lang, "exam.merit.total")}</th>
+                    <th>{t(lang, "exam.merit.percentage")}</th>
+                    <th>{t(lang, "exam.merit.grade")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {ranked.map((s) => {
+                    const sum = summaries.get(s.id)!;
+                    return (
+                      <tr key={s.id}>
+                        <td>
+                          <strong>{sum.position}</strong>
+                        </td>
+                        <td>{s.name}</td>
+                        <td>{s.father_name ?? "—"}</td>
+                        <td>
+                          {sum.totalObtained}/{totalPossible}
+                        </td>
+                        <td>{sum.percentage.toFixed(1)}٪</td>
+                        <td>{sum.grade}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="form-actions no-print">
+              <PrintButton lang={lang} />
+              <a
+                className="btn-whatsapp"
+                href={whatsappShareLink(message)}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {t(lang, "schedule.whatsapp_send")}
+              </a>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
