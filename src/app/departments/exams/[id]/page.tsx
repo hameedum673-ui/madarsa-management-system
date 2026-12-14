@@ -146,6 +146,14 @@ export default async function ExamDetailPage({
           <span className="spacer" />
           <span className="no-print">
             <Link
+              className="btn-ghost"
+              href={`/departments/exams/${exam.id}/datesheet`}
+            >
+              {t(lang, "exam.datesheet")}
+            </Link>
+          </span>
+          <span className="no-print">
+            <Link
               className="btn-primary"
               href={`/departments/exams/${exam.id}/edit`}
             >

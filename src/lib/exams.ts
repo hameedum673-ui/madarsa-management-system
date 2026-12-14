@@ -21,6 +21,8 @@ export interface Exam {
   subjects: string[];
   /** مرحلہ 57 — تعلیمی سال (migration 057؛ تاریخ سے نکلتا ہے، خالی ہو سکتا ہے) */
   academic_year_id?: string | null;
+  /** ڈیٹ شیٹ (migration 077) — ہر مضمون کی تاریخ و وقت */
+  date_sheet?: { subject: string; date: string; time: string }[] | null;
   created_by: string | null;
   created_at: string;
   updated_at: string;

@@ -382,3 +382,56 @@ export async function saveMarks(
   revalidatePath(`/departments/exams/${examId}`);
   return { ok: true };
 }
+
+/** ڈیٹ شیٹ محفوظ کریں (14-12-2026) — ہر مضمون کی تاریخ و وقت */
+export async function saveDateSheet(
+  examId: string,
+  formData: FormData,
+): Promise<ActionResult> {
+  const lang = formLang(formData);
+  const supabase = await createClient();
+  const mine = await getMyMadrasa(supabase);
+  if (!mine) return { error: t(lang, "common.not_logged_in") };
+  if (!(await isModuleAllowedForMe(supabase, "exams"))) {
+    return { error: t(lang, "common.not_allowed") };
+  }
+
+  const { data: exam } = await supabase
+    .from("exams")
+    .select("subjects, section")
+    .eq("id", examId)
+    .eq("madrasa_id", mine.madrasaId)
+    .maybeSingle();
+  if (!exam) return { error: t(lang, "common.not_allowed") };
+  const allowedSections = await getMyAllowedSections(supabase);
+  if (!allowedSections.has(exam.section as SectionId)) {
+    return { error: t(lang, "common.not_allowed") };
+  }
+
+  const subjects = (exam.subjects ?? []) as string[];
+  const sheet = subjects
+    .map((subject, i) => ({
+      subject,
+      date: clean(formData.get(`date_${i}`), 10),
+      time: clean(formData.get(`time_${i}`), 10),
+    }))
+    .filter((row) => /^\d{4}-\d{2}-\d{2}$/.test(row.date));
+
+  const { error } = await supabase
+    .from("exams")
+    .update({ date_sheet: sheet, updated_at: new Date().toISOString() })
+    .eq("id", examId)
+    .eq("madrasa_id", mine.madrasaId);
+  if (error) {
+    if (error.code === "PGRST204")
+      return { error: t(lang, "exam.datesheet.err_sql") };
+    return { error: t(lang, "student.err.update_failed") };
+  }
+
+  await writeAudit(supabase, mine.madrasaId, mine.userId, "exam_datesheet_saved", {
+    exam_id: examId,
+  });
+  revalidatePath(`/departments/exams/${examId}/datesheet`);
+  revalidatePath(`/departments/exams/${examId}`);
+  return { ok: true };
+}
