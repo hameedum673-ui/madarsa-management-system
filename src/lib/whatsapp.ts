@@ -138,3 +138,19 @@ export function feeReceiptMessage(args: {
     `جزاک الله خیرا!`
   );
 }
+
+/** زکوٰۃ/عشر/عطیہ وصولی پر شکریے کا پیغام (14-12-2026) */
+export function donorThanksMessage(args: {
+  madrasaName: string;
+  personName: string;
+  headLabel: string;
+  amount: number;
+  receiptNumber: string;
+}): string {
+  return (
+    `السلام علیکم ورحمة الله وبركاته! محترم ${args.personName} صاحب، ` +
+    `${args.madrasaName} کو آپ کی طرف سے بمد ${args.headLabel} ` +
+    `${money(args.amount)} وصول ہو گئے ہیں۔ رسید نمبر: ${args.receiptNumber}۔ ` +
+    `اللہ تعالیٰ آپ کے مال میں برکت عطا فرمائے اور اسے قبول فرمائے۔ جزاک الله خیرا!`
+  );
+}

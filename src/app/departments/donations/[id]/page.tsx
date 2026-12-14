@@ -17,6 +17,7 @@ import IncomeReceipt, {
 } from "@/components/IncomeReceipt";
 import SaveIncomeReceiptImageButton from "@/components/SaveIncomeReceiptImageButton";
 import { amountInUrduWords } from "@/lib/urduWords";
+import { donorThanksMessage, whatsappLink } from "@/lib/whatsapp";
 
 function formatDate(value: string | null): string {
   if (!value) return "—";
@@ -95,6 +96,21 @@ export default async function DonationDetailPage({
     voided: donation.status !== "active",
   };
 
+  // شکریے کا WhatsApp — نمبر ہو اور رسید منسوخ نہ ہو تو
+  const thanksLink =
+    donation.status === "active" && donation.donor_phone
+      ? whatsappLink(
+          donation.donor_phone,
+          donorThanksMessage({
+            madrasaName,
+            personName: donation.donor_name,
+            headLabel: receiptData.headLabel,
+            amount: donation.amount,
+            receiptNumber: donation.receipt_number,
+          }),
+        )
+      : null;
+
   return (
     <div className="module-view open">
       <div className="page-card">
@@ -108,6 +124,11 @@ export default async function DonationDetailPage({
 
         <div className="form-actions no-print">
           <SaveIncomeReceiptImageButton data={receiptData} filename={`receipt-${donation.receipt_number}.png`} lang={lang} />
+          {thanksLink ? (
+            <a className="btn-whatsapp" href={thanksLink} target="_blank" rel="noreferrer">
+              {t(lang, "schedule.whatsapp_send")}
+            </a>
+          ) : null}
           {donation.status === "active" ? <VoidButton id={donation.id} lang={lang} /> : null}
         </div>
       </div>

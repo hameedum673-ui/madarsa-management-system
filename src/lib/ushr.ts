@@ -31,6 +31,7 @@ export interface UshrRecord {
   receipt_number: string;
   kind: UshrKind;
   person_name: string;
+  donor_phone: string | null;
   amount: number;
   record_date: string;
   payment_method: PaymentMethod;

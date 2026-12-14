@@ -39,6 +39,7 @@ interface UshrFields {
   recordDate: string;
   paymentMethod: PaymentMethod;
   note: string;
+  donorPhone: string;
 }
 
 /** فارم کی جانچ — غلط ہو تو اردو غلطی، درست ہو تو صاف شدہ کھیت */
@@ -54,6 +55,7 @@ function validateFields(
   const recordDate = clean(formData.get("record_date"), 10);
   const paymentMethod = clean(formData.get("payment_method"), 20);
   const note = clean(formData.get("note"), 500);
+  const donorPhone = clean(formData.get("donor_phone"), 20);
   const section = clean(formData.get("section"), 20);
 
   if (!personName) return { error: t(lang, "funds.err.name_required") };
@@ -77,6 +79,7 @@ function validateFields(
       paymentMethod: paymentMethod as PaymentMethod,
       section: section as SectionId,
       note,
+      donorPhone,
     },
   };
 }
@@ -136,7 +139,7 @@ export async function addUshrRecord(
     .eq("madrasa_id", mine.madrasaId);
   const receiptNumber = `U-${String((count ?? 0) + 1).padStart(4, "0")}`;
 
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from("ushr_records")
     .insert({
       madrasa_id: mine.madrasaId,
@@ -147,12 +150,33 @@ export async function addUshrRecord(
       record_date: f.recordDate,
       payment_method: f.paymentMethod,
       note: f.note || null,
+      donor_phone: f.donorPhone || null,
       section: f.section,
       status: "active",
       created_by: mine.userId,
     })
     .select("id")
     .single();
+  // SQL 075 نہ چلی ہو تو نمبر کے بغیر محفوظ کریں، اندراج نہ رکے
+  if ((error as { code?: string } | null)?.code === "PGRST204") {
+    ({ data, error } = await supabase
+      .from("ushr_records")
+      .insert({
+        madrasa_id: mine.madrasaId,
+        receipt_number: receiptNumber,
+        kind: f.kind,
+        person_name: f.personName,
+        amount: f.amount,
+        record_date: f.recordDate,
+        payment_method: f.paymentMethod,
+        note: f.note || null,
+        section: f.section,
+        status: "active",
+        created_by: mine.userId,
+      })
+      .select("id")
+      .single());
+  }
 
   if (error || !data) {
     // رسید نمبر دو بار بن جائے تو صاف غلطی

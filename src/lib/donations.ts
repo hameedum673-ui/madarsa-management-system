@@ -36,6 +36,7 @@ export interface Donation {
   receipt_number: string;
   kind: DonationKind;
   donor_name: string;
+  donor_phone: string | null;
   amount: number;
   donation_date: string;
   payment_method: PaymentMethod;

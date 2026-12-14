@@ -63,6 +63,18 @@ export default function UshrForm({
             placeholder={t(lang, "funds.form.name_ph")}
           />
         </label>
+        <label className="field">
+          <span className="field-label">{t(lang, "funds.form.donor_phone")}</span>
+          <input
+            className="field-input"
+            name="donor_phone"
+            type="tel"
+            dir="ltr"
+            maxLength={20}
+            placeholder={t(lang, "funds.form.donor_phone_ph")}
+          />
+        </label>
+
 
         <label className="field">
           <span className="field-label">{t(lang, "fee.form.amount")}</span>

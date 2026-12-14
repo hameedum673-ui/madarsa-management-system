@@ -32,6 +32,7 @@ export interface ZakatRecord {
   receipt_number: string;
   kind: ZakatKind;
   person_name: string;
+  donor_phone: string | null;
   amount: number;
   record_date: string;
   payment_method: PaymentMethod;
