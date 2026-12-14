@@ -224,8 +224,8 @@ export default function SaveReceiptImageButton({
           /* تصویر نہ آئے تو بھی رسید بنے گی */
         }
       }
-      await drawMark(data.signatureUrl, (W * 3) / 4, 170, 72, H - 72);
-      await drawMark(data.stampUrl, W / 4, 120, 88, H - 72);
+      await drawMark(data.signatureUrl, (W * 3) / 4, 160, 56, H - 62);
+      await drawMark(data.stampUrl, W / 4, 110, 72, H - 62);
 
       // دستخط + جاری کردہ
       const footY = H - 58;

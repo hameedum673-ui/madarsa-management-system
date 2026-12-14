@@ -353,8 +353,8 @@ export default function ResultCardImageButton({
 
       // دستخط — دائیں: مہتمم، بائیں: جاری کردہ
       const signW = 230;
-      await drawMark(data.signatureUrl, rightEdge - signW / 2, 210, 84, y - 6);
-      await drawMark(data.stampUrl, 40 + signW / 2, 150, 100, y - 6);
+      await drawMark(data.signatureUrl, rightEdge - signW / 2, 190, 60, y - 4);
+      await drawMark(data.stampUrl, 40 + signW / 2, 130, 78, y - 4);
       ctx.strokeStyle = NAVY;
       ctx.lineWidth = 1;
       ctx.setLineDash([2, 4]);

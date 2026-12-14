@@ -76,7 +76,7 @@ export default function SaveIncomeReceiptImageButton({
       const family = fontFamily(lang);
       const scale = 2;
       const W = 1080;
-      const H = (data.phone ? 168 : data.madrasaAddress ? 132 : 100) + 640;
+      const H = (data.phone ? 168 : data.madrasaAddress ? 132 : 100) + 690;
       const canvas = document.createElement("canvas");
       canvas.width = W * scale;
       canvas.height = H * scale;
@@ -241,8 +241,8 @@ export default function SaveIncomeReceiptImageButton({
           /* تصویر نہ آئے تو بھی رسید بنے گی */
         }
       }
-      await drawMark(data.stampUrl, left + 130, 210, 120, H - 78);
-      await drawMark(data.signatureUrl, right - 160, 300, 100, H - 78);
+      await drawMark(data.stampUrl, left + 130, 170, 92, H - 70);
+      await drawMark(data.signatureUrl, right - 160, 260, 72, H - 70);
 
       // دستخط وصول کنندہ
       const signY = H - 66;

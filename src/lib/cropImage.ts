@@ -96,8 +96,8 @@ export function removePaperBackground(data: Uint8ClampedArray): void {
     const g = data[i + 1];
     const b = data[i + 2];
     const lightest = Math.min(r, g, b);
-    // 235 سے ہلکا = کاغذ، 120 سے گہرا = پکی سیاہی، بیچ میں نرم کنارہ
-    let alpha = (235 - lightest) / (235 - 120);
+    // 242 سے ہلکا = کاغذ، 130 سے گہرا = پکی سیاہی، بیچ میں نرم کنارہ
+    let alpha = (242 - lightest) / (242 - 130);
     alpha = Math.max(0, Math.min(1, alpha));
     alpha = Math.pow(alpha, 0.8);
     if (alpha <= 0) {
