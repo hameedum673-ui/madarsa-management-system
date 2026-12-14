@@ -18,6 +18,7 @@ import VoidButton from "@/app/departments/salaries/[id]/VoidButton";
 import SaveSlipImageButton, {
   type SlipImageData,
 } from "@/components/SaveSlipImageButton";
+import { salaryMessage, whatsappLink } from "@/lib/whatsapp";
 
 function formatDate(value: string | null): string {
   if (!value) return "—";
@@ -68,7 +69,7 @@ export default async function SalaryDetailPage({
   if (mine) {
     const { data: madrasa } = await supabase
       .from("madrasas")
-      .select("name")
+      .select("name, phone")
       .eq("id", mine.madrasaId)
       .single();
     if (madrasa?.name) madrasaName = madrasa.name as string;
@@ -79,6 +80,7 @@ export default async function SalaryDetailPage({
 
   // شخص کا نام ID سے دیکھیں
   let personName = "—";
+  let personPhone: string | null = null;
   if (mine) {
     const table = record.person_type === "teacher" ? "teachers" : "staff";
     const { data: person } = await supabase
@@ -88,6 +90,7 @@ export default async function SalaryDetailPage({
       .eq("madrasa_id", mine.madrasaId)
       .maybeSingle();
     if (person?.name) personName = person.name as string;
+    personPhone = ((person as { phone?: string | null } | null)?.phone) ?? null;
   }
 
   // جڑے ہوئے واؤچر کا نمبر
@@ -218,6 +221,26 @@ export default async function SalaryDetailPage({
 
         <div className="form-actions no-print">
           <SaveSlipImageButton data={imageData} lang={lang} />
+          {record.status === "active" && personPhone ? (
+            <a
+              className="btn-whatsapp"
+              href={
+                whatsappLink(
+                  personPhone,
+                  salaryMessage({
+                    madrasaName,
+                    personName,
+                    monthUrdu: formatMonthUrdu(record.salary_month),
+                    amount: record.amount,
+                  }),
+                ) ?? "#"
+              }
+              target="_blank"
+              rel="noreferrer"
+            >
+              {t(lang, "schedule.whatsapp_send")}
+            </a>
+          ) : null}
           {record.status === "active" ? (
             <VoidButton id={record.id} lang={lang} />
           ) : null}

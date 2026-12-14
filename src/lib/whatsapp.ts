@@ -192,3 +192,17 @@ export function absentMessage(args: {
     `${args.date} کو ${args.statusLabel} رہا۔ براہ کرم وجہ سے آگاہ فرمائیں۔ جزاک الله خیرا!`
   );
 }
+
+/** تنخواہ ادائیگی پر استاد/عملے کو پیغام (14-12-2026) */
+export function salaryMessage(args: {
+  madrasaName: string;
+  personName: string;
+  monthUrdu: string;
+  amount: number;
+}): string {
+  return (
+    `السلام علیکم ورحمة الله وبركاته! محترم ${args.personName} صاحب، ` +
+    `${args.madrasaName} کی طرف سے ${args.monthUrdu} کی تنخواہ ` +
+    `${money(args.amount)} ادا کر دی گئی ہے۔ جزاک الله خیرا!`
+  );
+}
