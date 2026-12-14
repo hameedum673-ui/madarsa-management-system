@@ -177,3 +177,18 @@ export function donorThanksMessage(args: {
     `اللہ تعالیٰ آپ کے مال میں برکت عطا فرمائے اور اسے قبول فرمائے۔ جزاک الله خیرا!`
   );
 }
+
+/** غیر حاضری پر سرپرست کو پیغام (14-12-2026) */
+export function absentMessage(args: {
+  madrasaName: string;
+  studentName: string;
+  className: string;
+  date: string;
+  statusLabel: string;
+}): string {
+  return (
+    `السلام علیکم ورحمة الله وبركاته! ${args.madrasaName} کی طرف سے اطلاع ہے ` +
+    `کہ طالب علم ${args.studentName} (جماعت: ${args.className}) ` +
+    `${args.date} کو ${args.statusLabel} رہا۔ براہ کرم وجہ سے آگاہ فرمائیں۔ جزاک الله خیرا!`
+  );
+}

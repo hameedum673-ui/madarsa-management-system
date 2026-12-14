@@ -556,6 +556,8 @@ const ur: Dict = {
   "class.err.status_invalid": "حالت درست منتخب کریں (فعال یا غیر فعال)۔",
   "class.err.subjects_max": "زیادہ سے زیادہ 10 مضامین ہو سکتے ہیں۔",
 
+  "att.absent_title": "غیر حاضر طلبہ",
+  "att.absent_empty": "اس دن کوئی طالب علم غیر حاضر، رخصت یا مریض نہیں ہے۔",
   "att.status.present": "حاضر",
   "att.status.absent": "غیر حاضر",
   "att.status.leave": "رخصت",
@@ -2497,6 +2499,8 @@ const ar: Dict = {
   "class.err.status_invalid": "اختر الحالة الصحيحة (نشط أو غير نشط).",
   "class.err.subjects_max": "الحد الأقصى 10 مواد.",
 
+  "att.absent_title": "الطلاب الغائبون",
+  "att.absent_empty": "لا يوجد طالب غائب أو في إجازة أو مريض في هذا اليوم.",
   "att.status.present": "حاضر",
   "att.status.absent": "غائب",
   "att.status.leave": "إجازة",

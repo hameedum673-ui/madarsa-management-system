@@ -1,0 +1,182 @@
+/**
+ * آج کے غیر حاضر طلبہ (14-12-2026)
+ * غیر حاضر، رخصت اور مریض — جماعت کے حساب سے گروپ، ہر طالب علم کے
+ * سامنے سرپرست کو WhatsApp کا بٹن۔ تاریخ بدل کر پرانا دن بھی دیکھ سکتے ہیں۔
+ */
+import BackButton from "@/components/BackButton";
+import AutoFilterForm from "@/components/AutoFilterForm";
+import { createClient } from "@/lib/supabase/server";
+import { getMyAllowedSections } from "@/lib/permissions";
+import {
+  isValidPastOrTodayDate,
+  todayInKarachi,
+  type AttendanceStatus,
+} from "@/lib/attendance";
+import { getMyLanguage } from "@/lib/language";
+import {
+  absentMessage,
+  getMadrasaNameForMessage,
+  messagePhone,
+  whatsappLink,
+} from "@/lib/whatsapp";
+import { t } from "@/i18n/dictionary";
+
+interface AbsentStudent {
+  id: string;
+  name: string;
+  father_name: string;
+  class_name: string | null;
+  guardian_phone: string | null;
+  whatsapp_number: string | null;
+  status: AttendanceStatus;
+}
+
+function formatDate(value: string): string {
+  return new Date(value + "T00:00:00").toLocaleDateString("ur-PK", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+}
+
+export default async function AbsentStudentsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ date?: string }>;
+}) {
+  const sp = await searchParams;
+  const date =
+    sp.date && isValidPastOrTodayDate(sp.date) ? sp.date : todayInKarachi();
+  const supabase = await createClient();
+  const [allowedSections, lang, madrasaName] = await Promise.all([
+    getMyAllowedSections(supabase),
+    getMyLanguage(),
+    getMadrasaNameForMessage(supabase),
+  ]);
+
+  const { data: attData, error: attError } = await supabase
+    .from("student_attendance")
+    .select("student_id, status")
+    .eq("date", date)
+    .in("status", ["absent", "leave", "sick"]);
+
+  const attRows = (attData ?? []) as {
+    student_id: string;
+    status: AttendanceStatus;
+  }[];
+  const statusById = new Map(attRows.map((r) => [r.student_id, r.status]));
+
+  let students: AbsentStudent[] = [];
+  if (attRows.length > 0) {
+    let query = supabase
+      .from("students")
+      .select(
+        "id, name, father_name, class_name, guardian_phone, whatsapp_number, section",
+      )
+      .in(
+        "id",
+        attRows.map((r) => r.student_id),
+      )
+      .order("class_name", { ascending: true })
+      .order("name", { ascending: true });
+    if (allowedSections.size < 2) {
+      query = query.eq("section", [...allowedSections][0] ?? "__none__");
+    }
+    const { data } = await query;
+    students = ((data ?? []) as Omit<AbsentStudent, "status">[]).map((s) => ({
+      ...s,
+      status: statusById.get(s.id) ?? "absent",
+    }));
+  }
+
+  // جماعت کے حساب سے گروپ
+  const groups = new Map<string, AbsentStudent[]>();
+  for (const s of students) {
+    const key = s.class_name ?? "—";
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key)!.push(s);
+  }
+
+  return (
+    <div className="module-view open">
+      <div className="page-card">
+        <div className="page-head">
+          <BackButton href="/departments/att-students" />
+          <h2>{t(lang, "att.absent_title")}</h2>
+          <span className="page-count">
+            {students.length.toLocaleString("ur-PK")}
+          </span>
+        </div>
+
+        <AutoFilterForm className="filter-bar">
+          <label className="field">
+            <span className="field-label">{t(lang, "att.form.date")}</span>
+            <input
+              className="field-input"
+              type="date"
+              name="date"
+              defaultValue={date}
+              max={todayInKarachi()}
+            />
+          </label>
+        </AutoFilterForm>
+
+        {attError ? (
+          <p className="empty-state">{t(lang, "att.load_error")}</p>
+        ) : students.length === 0 ? (
+          <p className="empty-state">{t(lang, "att.absent_empty")}</p>
+        ) : (
+          [...groups.entries()].map(([className, list]) => (
+            <div key={className}>
+              <h3 className="form-section-title">
+                {className} ({list.length.toLocaleString("ur-PK")})
+              </h3>
+              <div className="tbl-wrap">
+                <table className="tbl">
+                  <tbody>
+                    {list.map((s) => {
+                      const link = whatsappLink(
+                        messagePhone(s.guardian_phone, s.whatsapp_number),
+                        absentMessage({
+                          madrasaName,
+                          studentName: s.name,
+                          className,
+                          date: formatDate(date),
+                          statusLabel: t(lang, `att.status.${s.status}`),
+                        }),
+                      );
+                      return (
+                        <tr key={s.id}>
+                          <td>
+                            <strong>{s.name}</strong>
+                            <div className="muted">{s.father_name}</div>
+                          </td>
+                          <td>{t(lang, `att.status.${s.status}`)}</td>
+                          <td>
+                            {link ? (
+                              <a
+                                className="btn-whatsapp"
+                                href={link}
+                                target="_blank"
+                                rel="noreferrer"
+                              >
+                                WhatsApp
+                              </a>
+                            ) : (
+                              "—"
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+    </div>
+  );
+}
