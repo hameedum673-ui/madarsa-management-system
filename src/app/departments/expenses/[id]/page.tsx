@@ -16,6 +16,7 @@ import VoidButton from "@/app/departments/expenses/[id]/VoidButton";
 import SaveSlipImageButton, {
   type SlipImageData,
 } from "@/components/SaveSlipImageButton";
+import { expenseVoucherMessage, whatsappShareLink } from "@/lib/whatsapp";
 
 function formatDate(value: string | null): string {
   if (!value) return "—";
@@ -185,6 +186,25 @@ export default async function ExpenseDetailPage({
 
         <div className="form-actions no-print">
           <SaveSlipImageButton data={imageData} lang={lang} />
+          {expense.status === "active" ? (
+            <a
+              className="btn-whatsapp"
+              href={whatsappShareLink(
+                expenseVoucherMessage({
+                  madrasaName,
+                  title: expense.title,
+                  categoryLabel: t(lang, `exp.cat.${expense.category}`),
+                  amount: expense.amount,
+                  voucherNumber: expense.voucher_number,
+                  date: formatDate(expense.expense_date),
+                }),
+              )}
+              target="_blank"
+              rel="noreferrer"
+            >
+              {t(lang, "schedule.whatsapp_send")}
+            </a>
+          ) : null}
           {expense.status === "active" ? <VoidButton id={expense.id} lang={lang} /> : null}
         </div>
       </div>

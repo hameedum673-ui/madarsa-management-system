@@ -221,3 +221,19 @@ export function welcomeMessage(args: {
     `اللہ تعالیٰ اسے علم نافع عطا فرمائے۔ جزاک الله خیرا!`
   );
 }
+
+/** اخراجات واؤچر کا پیغام (14-12-2026) */
+export function expenseVoucherMessage(args: {
+  madrasaName: string;
+  title: string;
+  categoryLabel: string;
+  amount: number;
+  voucherNumber: string;
+  date: string;
+}): string {
+  return (
+    `السلام علیکم ورحمة الله وبركاته! ${args.madrasaName} کے اخراجات کا واؤچر: ` +
+    `${args.title}، مد: ${args.categoryLabel}، رقم: ${money(args.amount)}، ` +
+    `واؤچر نمبر: ${args.voucherNumber}، تاریخ: ${args.date}۔`
+  );
+}
