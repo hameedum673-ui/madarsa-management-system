@@ -11,6 +11,7 @@ import ReturnButton from "@/app/departments/library/ReturnButton";
 import { createClient } from "@/lib/supabase/server";
 import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
+import { todayInKarachi } from "@/lib/attendance";
 import { parsePage, pageRange, pageCount } from "@/lib/pagination";
 import Pagination from "@/components/Pagination";
 import {
@@ -32,7 +33,11 @@ export default async function LibraryIssuesPage({
   const params = await searchParams;
   const status = params.status ?? "issued";
   const statusValid =
-    status === "all" || status === "issued" || status === "returned";
+    status === "all" ||
+    status === "issued" ||
+    status === "returned" ||
+    status === "overdue";
+  const today = todayInKarachi();
 
   // مرحلہ 58 — صفحہ بندی (ہر صفحے پر 20 ریکارڈ)
   const page = parsePage(params.page);
@@ -43,7 +48,10 @@ export default async function LibraryIssuesPage({
     .select("*, library_books(title)", { count: "exact" })
     .order("issued_at", { ascending: false })
     .order("created_at", { ascending: false });
-  if (statusValid && status !== "all") {
+  if (status === "overdue") {
+    // مدت گزری ہوئی — دی ہوئی اور واپسی کی تاریخ آج سے پہلے
+    query = query.eq("status", "issued").lt("due_date", today);
+  } else if (statusValid && status !== "all") {
     query = query.eq("status", status);
   }
 
@@ -52,6 +60,14 @@ export default async function LibraryIssuesPage({
   const issues = (data ?? []) as IssueRow[];
   const pages = pageCount(count);
   const tableMissing = (error as { code?: string } | null)?.code === "42P01";
+
+  const { count: overdueCount } = tableMissing
+    ? { count: 0 }
+    : await supabase
+        .from("library_issues")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "issued")
+        .lt("due_date", today);
 
   const names = tableMissing
     ? new Map()
@@ -83,6 +99,9 @@ export default async function LibraryIssuesPage({
                   <option value="issued">
                     {t(lang, "library.issue_status.issued")}
                   </option>
+                  <option value="overdue">
+                    {t(lang, "library.overdue")}
+                  </option>
                   <option value="returned">
                     {t(lang, "library.issue_status.returned")}
                   </option>
@@ -92,10 +111,18 @@ export default async function LibraryIssuesPage({
             </AutoFilterForm>
 
             <p className="sub">{t(lang, "library.issues_hint")}</p>
+            {(overdueCount ?? 0) > 0 && status !== "overdue" ? (
+              <p className="form-error">
+                {t(lang, "library.overdue_count", {
+                  n: (overdueCount ?? 0).toLocaleString("ur-PK"),
+                })}
+              </p>
+            ) : null}
 
             {issues.length === 0 ? (
               <p className="empty-state">{t(lang, "library.issues_empty")}</p>
             ) : (
+              <div className="tbl-wrap">
               <table className="tbl">
                 <thead>
                   <tr>
@@ -136,6 +163,19 @@ export default async function LibraryIssuesPage({
                           <span className="badge">
                             {t(lang, `library.issue_status.${issue.status}`)}
                           </span>
+                          {issue.status === "issued" &&
+                          issue.due_date &&
+                          issue.due_date < today ? (
+                            <span className="badge badge-withdrawn">
+                              {t(lang, "library.overdue_days", {
+                                n: Math.round(
+                                  (new Date(today).getTime() -
+                                    new Date(issue.due_date).getTime()) /
+                                    86400000,
+                                ).toLocaleString("ur-PK"),
+                              })}
+                            </span>
+                          ) : null}
                         </td>
                         <td>
                           {issue.status === "issued" ? (
@@ -147,6 +187,7 @@ export default async function LibraryIssuesPage({
                   })}
                 </tbody>
               </table>
+              </div>
             )}
           </>
         )}

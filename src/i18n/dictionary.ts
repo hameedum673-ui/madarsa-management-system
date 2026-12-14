@@ -723,6 +723,9 @@ const ur: Dict = {
   "library.status.active": "فعال",
   "library.status.archived": "محفوظ شدہ",
   "library.issue_status.issued": "دی ہوئی",
+  "library.overdue": "مدت گزری ہوئی",
+  "library.overdue_days": "{n} دن اوپر",
+  "library.overdue_count": "مدت گزری ہوئی کتابیں: {n}",
   "library.issue_status.returned": "واپس آ گئی",
 
   "library.borrower.student": "طالب علم",
@@ -2666,6 +2669,9 @@ const ar: Dict = {
   "library.status.active": "نشط",
   "library.status.archived": "مؤرشف",
   "library.issue_status.issued": "مُعارة",
+  "library.overdue": "متأخرة",
+  "library.overdue_days": "تأخر {n} يوم",
+  "library.overdue_count": "الكتب المتأخرة: {n}",
   "library.issue_status.returned": "أُرجعت",
 
   "library.borrower.student": "الطالب",
