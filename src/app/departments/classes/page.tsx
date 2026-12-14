@@ -80,6 +80,9 @@ export default async function ClassesPage({
             })}
           </span>
           <span className="spacer" />
+          <Link className="btn-ghost" href="/departments/classes/timetable">
+            {t(lang, "timetable.title")}
+          </Link>
           <Link className="btn-primary" href="/departments/classes/new">
             {t(lang, "classes.add")}
           </Link>
