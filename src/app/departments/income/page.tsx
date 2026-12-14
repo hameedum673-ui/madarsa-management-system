@@ -220,6 +220,9 @@ export default async function IncomeHubPage() {
               <Link className="btn-primary" href="/departments/income/fees">
 {t(lang, "income.view_fees")}
               </Link>
+              <Link className="btn-ghost" href="/departments/income/challan">
+{t(lang, "fee.challan")}
+              </Link>
               <Link
                 className="btn-ghost"
                 href="/departments/income/schedule"

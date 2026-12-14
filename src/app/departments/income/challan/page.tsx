@@ -1,0 +1,207 @@
+/**
+ * فیس چالان (14-12-2026)
+ * مہینہ اور جماعت چنیں تو ہر طالب علم کا الگ چالان — پرنٹ،
+ * تصویر محفوظ اور سرپرست کو WhatsApp۔ ادا شدہ پر نشان آتا ہے۔
+ */
+import BackButton from "@/components/BackButton";
+import AutoFilterForm from "@/components/AutoFilterForm";
+import PrintButton from "@/components/PrintButton";
+import SaveSlipImageButton from "@/components/SaveSlipImageButton";
+import { createClient } from "@/lib/supabase/server";
+import { getMyAllowedSections } from "@/lib/permissions";
+import {
+  getMyMadrasa,
+  getMyMadrasaName,
+  getMyMadrasaAddress,
+} from "@/lib/students";
+import { currentMonthInKarachi, formatMonthUrdu } from "@/lib/fees";
+import { getMyLanguage } from "@/lib/language";
+import { messagePhone, whatsappLink } from "@/lib/whatsapp";
+import { t } from "@/i18n/dictionary";
+
+interface ChallanStudent {
+  id: string;
+  name: string;
+  father_name: string | null;
+  registration_number: string | null;
+  class_name: string | null;
+  section: string;
+  monthly_fee: number | null;
+  guardian_phone: string | null;
+  whatsapp_number: string | null;
+}
+
+export default async function FeeChallanPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ month?: string; class?: string }>;
+}) {
+  const supabase = await createClient();
+  const lang = await getMyLanguage();
+  const params = await searchParams;
+  const month = /^\d{4}-\d{2}$/.test(params.month ?? "")
+    ? params.month!
+    : currentMonthInKarachi();
+  const classFilter = params.class ?? "all";
+
+  const mine = await getMyMadrasa(supabase);
+  const allowedSections = await getMyAllowedSections(supabase);
+  const madrasaName = (await getMyMadrasaName(supabase)) ?? t(lang, "app.name");
+  const madrasaAddress = await getMyMadrasaAddress(supabase);
+
+  const { data: studentData } = mine
+    ? await supabase
+        .from("students")
+        .select(
+          "id, name, father_name, registration_number, class_name, section, monthly_fee, guardian_phone, whatsapp_number",
+        )
+        .eq("madrasa_id", mine.madrasaId)
+        .eq("status", "active")
+        .gt("monthly_fee", 0)
+        .order("class_name", { ascending: true })
+        .order("registration_number", { ascending: true })
+    : { data: [] };
+  const allStudents = ((studentData ?? []) as ChallanStudent[]).filter((s) =>
+    allowedSections.has((s.section ?? "banat") as never),
+  );
+  const classes = [...new Set(allStudents.map((s) => s.class_name).filter(Boolean))] as string[];
+  const students =
+    classFilter === "all"
+      ? allStudents
+      : allStudents.filter((s) => s.class_name === classFilter);
+
+  const { data: paidData } = mine
+    ? await supabase
+        .from("fee_payments")
+        .select("student_id")
+        .eq("madrasa_id", mine.madrasaId)
+        .eq("fee_month", month)
+        .eq("status", "active")
+    : { data: [] };
+  const paidIds = new Set(
+    ((paidData ?? []) as { student_id: string }[]).map((p) => p.student_id),
+  );
+
+  const money = (n: number) =>
+    t(lang, "common.money", { n: n.toLocaleString("ur-PK") });
+
+  return (
+    <div className="module-view open">
+      <div className="page-card">
+        <div className="page-head no-print">
+          <BackButton href="/departments/income" />
+          <h2>{t(lang, "fee.challan")}</h2>
+          <span className="spacer" />
+          <PrintButton lang={lang} />
+        </div>
+
+        <AutoFilterForm className="filter-row no-print">
+          <label className="field">
+            <span className="field-label">{t(lang, "fee.challan.month")}</span>
+            <input
+              className="field-input"
+              type="month"
+              name="month"
+              defaultValue={month}
+            />
+          </label>
+          <label className="field">
+            <span className="field-label">{t(lang, "col.class")}</span>
+            <select className="field-input" name="class" defaultValue={classFilter}>
+              <option value="all">{t(lang, "common.all")}</option>
+              {classes.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </label>
+        </AutoFilterForm>
+
+        {students.length === 0 ? (
+          <p className="empty-state">{t(lang, "fee.challan.empty")}</p>
+        ) : (
+          students.map((s) => {
+            const paid = paidIds.has(s.id);
+            const phone = messagePhone(s.guardian_phone, s.whatsapp_number);
+            const message = [
+              `السلام علیکم ورحمة الله وبركاته!`,
+              `${madrasaName} — فیس چالان`,
+              `طالب علم: ${s.name}${s.class_name ? ` — جماعت: ${s.class_name}` : ""}`,
+              `مہینہ: ${formatMonthUrdu(month)}`,
+              `فیس: ${money(Number(s.monthly_fee ?? 0))}${paid ? " — ادا شدہ" : ""}`,
+            ].join("\n");
+            const waLink = phone ? whatsappLink(phone, message) : null;
+            return (
+              <div className="page-card" key={s.id}>
+                <div className="receipt-head">
+                  <strong>{madrasaName}</strong>
+                  {madrasaAddress ? (
+                    <div className="receipt-sub">{madrasaAddress}</div>
+                  ) : null}
+                  <div className="receipt-title">
+                    {t(lang, "fee.challan")} — {formatMonthUrdu(month)}
+                  </div>
+                  <div className="receipt-wave" />
+                </div>
+                <div className="detail-rows">
+                  <div className="row">
+                    <span>{t(lang, "col.name")}</span>
+                    <strong>{s.name}</strong>
+                  </div>
+                  <div className="row">
+                    <span>{t(lang, "exam.merit.father")}</span>
+                    <strong>{s.father_name ?? "—"}</strong>
+                  </div>
+                  <div className="row">
+                    <span>{t(lang, "col.class")}</span>
+                    <strong>{s.class_name ?? "—"}</strong>
+                  </div>
+                  <div className="row">
+                    <span>{t(lang, "fee.challan")}</span>
+                    <strong>
+                      {money(Number(s.monthly_fee ?? 0))}
+                      {paid ? ` — ${t(lang, "fee.challan.paid")}` : ""}
+                    </strong>
+                  </div>
+                </div>
+                <div className="form-actions no-print">
+                  <SaveSlipImageButton
+                    lang={lang}
+                    data={{
+                      madrasaName,
+                      madrasaAddress,
+                      title: `${t(lang, "fee.challan")} — ${formatMonthUrdu(month)}`,
+                      numberLabel: t(lang, "fee.challan.reg"),
+                      numberValue: s.registration_number ?? "—",
+                      rows: [
+                        [t(lang, "col.name"), s.name],
+                        [t(lang, "exam.merit.father"), s.father_name ?? "—"],
+                        [t(lang, "col.class"), s.class_name ?? "—"],
+                        [
+                          t(lang, "fee.challan"),
+                          `${money(Number(s.monthly_fee ?? 0))}${paid ? ` — ${t(lang, "fee.challan.paid")}` : ""}`,
+                        ],
+                      ],
+                      filename: `challan-${s.registration_number ?? s.id}-${month}.png`,
+                    }}
+                  />
+                  {waLink ? (
+                    <a
+                      className="btn-whatsapp"
+                      href={waLink}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {t(lang, "schedule.whatsapp_send")}
+                    </a>
+                  ) : null}
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+    </div>
+  );
+}
