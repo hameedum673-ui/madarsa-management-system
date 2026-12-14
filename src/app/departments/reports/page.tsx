@@ -29,6 +29,7 @@ import {
 } from "@/lib/students";
 import { t } from "@/i18n/dictionary";
 import { getMyLanguage } from "@/lib/language";
+import { whatsappShareLink } from "@/lib/whatsapp";
 
 /** "2026-11" کا اگلا مہینہ — "2026-12-01" */
 function nextMonthStart(month: string): string {
@@ -83,7 +84,7 @@ export default async function ReportsPage({
     { data: noticesData, error: noticesError },
     { data: documentsData, error: documentsError },
   ] = await Promise.all([
-    supabase.from("students").select("department, status, section"),
+    supabase.from("students").select("id, department, status, section, monthly_fee"),
     supabase.from("teachers").select("status, section"),
     supabase.from("staff").select("status, section"),
     supabase
@@ -103,7 +104,7 @@ export default async function ReportsPage({
       .select("exam_id, student_id, students(section)"),
     supabase
       .from("fee_payments")
-      .select("amount, students(section)")
+      .select("amount, student_id, payment_date, students(section)")
       .eq("fee_month", month)
       .eq("status", "active"),
     supabase
@@ -136,9 +137,11 @@ export default async function ReportsPage({
 
   // طلبہ — شعبہ وار + حالت
   const students = ((studentsData ?? []) as {
+    id: string;
     department: DepartmentId;
     status: string;
     section: string;
+    monthly_fee: number | null;
   }[]).filter((s) =>
     effectiveSections.has((s.section ?? "banat") as SectionId),
   );
@@ -193,6 +196,8 @@ export default async function ReportsPage({
   // اس مہینے کا مالی خلاصہ
   const fees = ((feesData ?? []) as unknown as {
     amount: number;
+    student_id: string;
+    payment_date: string;
     students: { section: string } | null;
   }[]).filter((f) =>
     effectiveSections.has((f.students?.section ?? "banat") as SectionId),
@@ -254,6 +259,26 @@ export default async function ReportsPage({
 
   const countStatus = (rows: { status: string }[], status: string) =>
     rows.filter((r) => r.status === status).length;
+
+  // آج کا خلاصہ (14-12-2026)
+  const todayCollection = fees
+    .filter((f) => f.payment_date === today)
+    .reduce((sum, f) => sum + Number(f.amount), 0);
+  const monthFeesTotal = fees.reduce((sum, f) => sum + Number(f.amount), 0);
+  const paidStudentIds = new Set(fees.map((f) => f.student_id));
+  const arrearsCount = studentsActive.filter(
+    (s) => (s.monthly_fee ?? 0) > 0 && !paidStudentIds.has(s.id),
+  ).length;
+  const summaryMessage = [
+    `السلام علیکم ورحمة الله وبركاته!`,
+    `${madrasaName} — آج کا خلاصہ (${formatDate(today)}):`,
+    ``,
+    `طلبہ حاضر: ${countStatus(attStudents, "present")}، غائب: ${countStatus(attStudents, "absent")}، رخصت: ${countStatus(attStudents, "leave")}، مریض: ${countStatus(attStudents, "sick")}`,
+    `آج کی فیس وصولی: ${money(todayCollection)}`,
+    `اس مہینے کی فیس: ${money(monthFeesTotal)}`,
+    `بقایا والے طلبہ: ${arrearsCount}`,
+  ].join("\n");
+
 
   const feesTotal = fees.reduce((a, r) => a + r.amount, 0);
   const donationsTotal = donations.reduce((a, r) => a + r.amount, 0);
@@ -329,6 +354,49 @@ export default async function ReportsPage({
                 month: formatMonthUrdu(month),
               })}
             </p>
+
+            <h3 className="form-section-title">
+              {t(lang, "reports.today_summary")}
+            </h3>
+            <div className="detail-rows">
+              <div className="row">
+                <span>
+                  {t(lang, "reports.students")} —{" "}
+                  {t(lang, "att.status.present")} /{" "}
+                  {t(lang, "att.status.absent")} /{" "}
+                  {t(lang, "att.status.leave")} /{" "}
+                  {t(lang, "att.status.sick")}
+                </span>
+                <strong>
+                  {countStatus(attStudents, "present")} /{" "}
+                  {countStatus(attStudents, "absent")} /{" "}
+                  {countStatus(attStudents, "leave")} /{" "}
+                  {countStatus(attStudents, "sick")}
+                </strong>
+              </div>
+              <div className="row">
+                <span>{t(lang, "reports.today_collection")}</span>
+                <strong>{money(todayCollection)}</strong>
+              </div>
+              <div className="row">
+                <span>{t(lang, "reports.month_fees")}</span>
+                <strong>{money(monthFeesTotal)}</strong>
+              </div>
+              <div className="row">
+                <span>{t(lang, "reports.arrears_students")}</span>
+                <strong>{arrearsCount}</strong>
+              </div>
+            </div>
+            <div className="form-actions no-print">
+              <a
+                className="btn-whatsapp"
+                href={whatsappShareLink(summaryMessage)}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {t(lang, "schedule.whatsapp_send")}
+              </a>
+            </div>
 
             <h3 className="form-section-title">
               {t(lang, "reports.students")}
