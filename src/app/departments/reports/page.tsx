@@ -30,6 +30,7 @@ import {
 import { t } from "@/i18n/dictionary";
 import { getMyLanguage } from "@/lib/language";
 import { whatsappShareLink } from "@/lib/whatsapp";
+import { feeForStudent, type FeeScheduleEntry } from "@/lib/feeSchedule";
 
 /** "2026-11" کا اگلا مہینہ — "2026-12-01" */
 function nextMonthStart(month: string): string {
@@ -83,8 +84,9 @@ export default async function ReportsPage({
     { data: ushrData, error: ushrError },
     { data: noticesData, error: noticesError },
     { data: documentsData, error: documentsError },
+    { data: scheduleData },
   ] = await Promise.all([
-    supabase.from("students").select("id, department, status, section, monthly_fee"),
+    supabase.from("students").select("id, department, status, section, class_name"),
     supabase.from("teachers").select("status, section"),
     supabase.from("staff").select("status, section"),
     supabase
@@ -133,6 +135,10 @@ export default async function ReportsPage({
       .eq("status", "active"),
     supabase.from("notices").select("status"),
     supabase.from("documents").select("status, expiry_date"),
+    supabase
+      .from("fee_schedule")
+      .select("department, class_name, amount")
+      .eq("status", "active"),
   ]);
 
   // طلبہ — شعبہ وار + حالت
@@ -141,7 +147,7 @@ export default async function ReportsPage({
     department: DepartmentId;
     status: string;
     section: string;
-    monthly_fee: number | null;
+    class_name: string | null;
   }[]).filter((s) =>
     effectiveSections.has((s.section ?? "banat") as SectionId),
   );
@@ -266,8 +272,11 @@ export default async function ReportsPage({
     .reduce((sum, f) => sum + Number(f.amount), 0);
   const monthFeesTotal = fees.reduce((sum, f) => sum + Number(f.amount), 0);
   const paidStudentIds = new Set(fees.map((f) => f.student_id));
+  const scheduleEntries = (scheduleData ?? []) as FeeScheduleEntry[];
   const arrearsCount = studentsActive.filter(
-    (s) => (s.monthly_fee ?? 0) > 0 && !paidStudentIds.has(s.id),
+    (s) =>
+      (feeForStudent(scheduleEntries, s.department, s.class_name) ?? 0) > 0 &&
+      !paidStudentIds.has(s.id),
   ).length;
   const summaryMessage = [
     `السلام علیکم ورحمة الله وبركاته!`,

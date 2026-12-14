@@ -13,7 +13,9 @@ import {
   getMyMadrasa,
   getMyMadrasaName,
   getMyMadrasaAddress,
+  type DepartmentId,
 } from "@/lib/students";
+import { feeForStudent, type FeeScheduleEntry } from "@/lib/feeSchedule";
 import { currentMonthInKarachi, formatMonthUrdu } from "@/lib/fees";
 import { getMyLanguage } from "@/lib/language";
 import { messagePhone, whatsappLink } from "@/lib/whatsapp";
@@ -26,7 +28,7 @@ interface ChallanStudent {
   registration_number: string | null;
   class_name: string | null;
   section: string;
-  monthly_fee: number | null;
+  department: string;
   guardian_phone: string | null;
   whatsapp_number: string | null;
 }
@@ -53,22 +55,29 @@ export default async function FeeChallanPage({
     ? await supabase
         .from("students")
         .select(
-          "id, name, father_name, registration_number, class_name, section, monthly_fee, guardian_phone, whatsapp_number",
+          "id, name, father_name, registration_number, class_name, section, department, guardian_phone, whatsapp_number",
         )
         .eq("madrasa_id", mine.madrasaId)
         .eq("status", "active")
-        .gt("monthly_fee", 0)
         .order("class_name", { ascending: true })
         .order("registration_number", { ascending: true })
     : { data: [] };
   const allStudents = ((studentData ?? []) as ChallanStudent[]).filter((s) =>
     allowedSections.has((s.section ?? "banat") as never),
   );
-  const classes = [...new Set(allStudents.map((s) => s.class_name).filter(Boolean))] as string[];
+  const { data: scheduleData } = await supabase
+    .from("fee_schedule")
+    .select("department, class_name, amount")
+    .eq("status", "active");
+  const scheduleEntries = (scheduleData ?? []) as FeeScheduleEntry[];
+  const feeOf = (s: ChallanStudent) =>
+    feeForStudent(scheduleEntries, s.department as DepartmentId, s.class_name);
+  const withFee = allStudents.filter((s) => (feeOf(s) ?? 0) > 0);
+  const classes = [...new Set(withFee.map((s) => s.class_name).filter(Boolean))] as string[];
   const students =
     classFilter === "all"
-      ? allStudents
-      : allStudents.filter((s) => s.class_name === classFilter);
+      ? withFee
+      : withFee.filter((s) => s.class_name === classFilter);
 
   const { data: paidData } = mine
     ? await supabase
@@ -129,7 +138,7 @@ export default async function FeeChallanPage({
               `${madrasaName} — فیس چالان`,
               `طالب علم: ${s.name}${s.class_name ? ` — جماعت: ${s.class_name}` : ""}`,
               `مہینہ: ${formatMonthUrdu(month)}`,
-              `فیس: ${money(Number(s.monthly_fee ?? 0))}${paid ? " — ادا شدہ" : ""}`,
+              `فیس: ${money(Number(feeOf(s) ?? 0))}${paid ? " — ادا شدہ" : ""}`,
             ].join("\n");
             const waLink = phone ? whatsappLink(phone, message) : null;
             return (
@@ -160,7 +169,7 @@ export default async function FeeChallanPage({
                   <div className="row">
                     <span>{t(lang, "fee.challan")}</span>
                     <strong>
-                      {money(Number(s.monthly_fee ?? 0))}
+                      {money(Number(feeOf(s) ?? 0))}
                       {paid ? ` — ${t(lang, "fee.challan.paid")}` : ""}
                     </strong>
                   </div>
@@ -180,7 +189,7 @@ export default async function FeeChallanPage({
                         [t(lang, "col.class"), s.class_name ?? "—"],
                         [
                           t(lang, "fee.challan"),
-                          `${money(Number(s.monthly_fee ?? 0))}${paid ? ` — ${t(lang, "fee.challan.paid")}` : ""}`,
+                          `${money(Number(feeOf(s) ?? 0))}${paid ? ` — ${t(lang, "fee.challan.paid")}` : ""}`,
                         ],
                       ],
                       filename: `challan-${s.registration_number ?? s.id}-${month}.png`,
