@@ -26,6 +26,12 @@ import { studentStatusLabel, t } from "@/i18n/dictionary";
 import { getStudentExamHistory } from "@/lib/exams";
 import { getStudentPhotoUrl } from "@/lib/photos";
 import StudentHistory from "@/app/departments/students/[id]/StudentHistory";
+import {
+  getMadrasaNameForMessage,
+  messagePhone,
+  welcomeMessage,
+  whatsappLink,
+} from "@/lib/whatsapp";
 import StudentFeeHistory, {
   type FeeHistoryRow,
 } from "@/app/departments/students/[id]/StudentFeeHistory";
@@ -140,6 +146,30 @@ export default async function StudentDetailPage({
             {studentStatusLabel(lang, student.status, student.section)}
           </span>
         </div>
+
+        {student.status === "active" &&
+        messagePhone(student.guardian_phone, student.whatsapp_number) ? (
+          <div className="form-actions no-print">
+            <a
+              className="btn-whatsapp"
+              href={
+                whatsappLink(
+                  messagePhone(student.guardian_phone, student.whatsapp_number),
+                  welcomeMessage({
+                    madrasaName: await getMadrasaNameForMessage(supabase),
+                    studentName: student.name,
+                    className: student.class_name ?? "—",
+                    registrationNumber: student.registration_number,
+                  }),
+                ) ?? "#"
+              }
+              target="_blank"
+              rel="noreferrer"
+            >
+              {t(lang, "schedule.whatsapp_send")}
+            </a>
+          </div>
+        ) : null}
 
         <div className="detail-rows no-print">
           {photoUrl ? (

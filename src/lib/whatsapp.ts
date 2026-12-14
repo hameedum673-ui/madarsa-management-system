@@ -206,3 +206,18 @@ export function salaryMessage(args: {
     `${money(args.amount)} ادا کر دی گئی ہے۔ جزاک الله خیرا!`
   );
 }
+
+/** نئے طالب علم کے سرپرست کو خوش آمدید (14-12-2026) */
+export function welcomeMessage(args: {
+  madrasaName: string;
+  studentName: string;
+  className: string;
+  registrationNumber: string;
+}): string {
+  return (
+    `السلام علیکم ورحمة الله وبركاته! ${args.madrasaName} میں خوش آمدید۔ ` +
+    `طالب علم ${args.studentName} کا داخلہ جماعت ${args.className} میں ہو گیا ہے۔ ` +
+    `رجسٹریشن نمبر: ${args.registrationNumber}۔ ` +
+    `اللہ تعالیٰ اسے علم نافع عطا فرمائے۔ جزاک الله خیرا!`
+  );
+}
