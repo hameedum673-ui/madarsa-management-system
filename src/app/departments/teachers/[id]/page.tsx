@@ -77,17 +77,42 @@ export default async function TeacherDetailPage({
   let canAssign = false;
   try {
     const mine = await getMyMadrasa(supabase);
+    // ساری معلومات ایک ساتھ — صفحہ تیز کھلے (14-12-2026)
+    const [attRes, owner, tcRes, clsRes, admin] = await Promise.all([
+      mine
+        ? supabase
+            .from("teacher_attendance")
+            .select("date, status")
+            .eq("madrasa_id", mine.madrasaId)
+            .eq("teacher_id", teacher.id)
+        : Promise.resolve({ data: null }),
+      isMadrasaOwner(supabase),
+      mine
+        ? supabase
+            .from("teacher_classes")
+            .select("id, subject, classes(name)")
+            .eq("madrasa_id", mine.madrasaId)
+            .eq("teacher_id", teacher.id)
+            .order("created_at", { ascending: true })
+        : Promise.resolve({ data: null }),
+      mine
+        ? supabase
+            .from("classes")
+            .select("id, name")
+            .eq("madrasa_id", mine.madrasaId)
+            .eq("department", teacher.department)
+            .eq("section", teacher.section)
+            .eq("status", "active")
+            .order("sort_order", { ascending: true })
+        : Promise.resolve({ data: null }),
+      isAppAdmin(supabase),
+    ]);
     if (mine) {
-      const { data: attData } = await supabase
-        .from("teacher_attendance")
-        .select("date, status")
-        .eq("madrasa_id", mine.madrasaId)
-        .eq("teacher_id", teacher.id);
       att = buildTeacherAttendanceHistory(
-        (attData ?? []) as { date: string; status: AttendanceStatus }[],
+        (attRes.data ?? []) as { date: string; status: AttendanceStatus }[],
       );
     }
-    showSalaries = await isMadrasaOwner(supabase);
+    showSalaries = owner;
     if (showSalaries && mine) {
       const { data: salData } = await supabase
         .from("salary_payments")
@@ -99,14 +124,8 @@ export default async function TeacherDetailPage({
       salaries = (salData ?? []) as SalaryHistoryRow[];
     }
     if (mine) {
-      const { data: tcData } = await supabase
-        .from("teacher_classes")
-        .select("id, subject, classes(name)")
-        .eq("madrasa_id", mine.madrasaId)
-        .eq("teacher_id", teacher.id)
-        .order("created_at", { ascending: true });
       assignments = (
-        (tcData ?? []) as {
+        (tcRes.data ?? []) as {
           id: string;
           subject: string;
           classes: { name: string }[] | { name: string } | null;
@@ -118,17 +137,9 @@ export default async function TeacherDetailPage({
           : (r.classes?.name ?? "—"),
         subject: r.subject ?? "",
       }));
-      const { data: clsData } = await supabase
-        .from("classes")
-        .select("id, name")
-        .eq("madrasa_id", mine.madrasaId)
-        .eq("department", teacher.department)
-        .eq("section", teacher.section)
-        .eq("status", "active")
-        .order("sort_order", { ascending: true });
-      classOptions = (clsData ?? []) as TeacherClassOption[];
+      classOptions = (clsRes.data ?? []) as TeacherClassOption[];
     }
-    canAssign = (await isAppAdmin(supabase)) || showSalaries;
+    canAssign = admin || showSalaries;
   } catch {
     att = {
       months: [],

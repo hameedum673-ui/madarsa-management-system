@@ -29,8 +29,10 @@ export default async function SettingsPage({
 }) {
   const supabase = await createClient();
   const langP = getMyLanguage();
-  const admin = await isAppAdmin(supabase);
-  const params = (await searchParams) ?? {};
+  const [admin, params] = await Promise.all([
+    isAppAdmin(supabase),
+    searchParams ?? Promise.resolve({} as { edit?: string }),
+  ]);
   const editId = typeof params.edit === "string" ? params.edit : "";
 
   const {
@@ -45,18 +47,11 @@ export default async function SettingsPage({
   try {
     const mine = await getMyMadrasa(supabase);
     if (mine) {
-      const { data: madrasa } = await supabase
-        .from("madrasas")
-        .select("name")
-        .eq("id", mine.madrasaId)
-        .single();
+      const [{ data: madrasa }, { data: myProfile }] = await Promise.all([
+        supabase.from("madrasas").select("name").eq("id", mine.madrasaId).single(),
+        supabase.from("profiles").select("name, role").eq("id", mine.userId).single(),
+      ]);
       madrasaName = (madrasa as { name?: string } | null)?.name ?? null;
-
-      const { data: myProfile } = await supabase
-        .from("profiles")
-        .select("name, role")
-        .eq("id", mine.userId)
-        .single();
       userName = (myProfile as { name?: string } | null)?.name ?? null;
       const role = (myProfile as { role?: string } | null)?.role;
       userRole = role ? t(lang, `role.${role as MadrasaRole}`) : null;
@@ -77,18 +72,22 @@ export default async function SettingsPage({
     try {
       const mine = await getMyMadrasa(supabase);
       if (mine) {
-        allYears = await getAllAcademicYears(supabase, mine.madrasaId);
-        const { count: ac } = await supabase
-          .from("students")
-          .select("id", { count: "exact", head: true })
-          .eq("madrasa_id", mine.madrasaId)
-          .eq("status", "active");
-        activeCount = ac ?? 0;
-        if (allYears.length > 0) {
-          const { data: rows } = await supabase
+        const [years, countRes, enrollRes] = await Promise.all([
+          getAllAcademicYears(supabase, mine.madrasaId),
+          supabase
+            .from("students")
+            .select("id", { count: "exact", head: true })
+            .eq("madrasa_id", mine.madrasaId)
+            .eq("status", "active"),
+          supabase
             .from("enrollments")
             .select("academic_year_id")
-            .eq("madrasa_id", mine.madrasaId);
+            .eq("madrasa_id", mine.madrasaId),
+        ]);
+        allYears = years;
+        activeCount = countRes.count ?? 0;
+        if (allYears.length > 0) {
+          const rows = enrollRes.data;
           for (const row of rows ?? []) {
             const yid = row.academic_year_id as string;
             enrolledByYear.set(yid, (enrolledByYear.get(yid) ?? 0) + 1);

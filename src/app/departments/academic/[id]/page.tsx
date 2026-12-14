@@ -63,12 +63,52 @@ export default async function AcademicRecordPage({
   const allowedSections = await getMyAllowedSections(supabase);
   if (!allowedSections.has(student.section)) notFound();
 
-  // حاضری — اس طالبہ کے تمام دن
-  const { data: attData } = await supabase
-    .from("student_attendance")
-    .select("status")
-    .eq("student_id", id);
-  const attendance = (attData ?? []) as Pick<AttendanceRecord, "status">[];
+  // ساری معلومات ایک ساتھ — صفحہ تیز کھلے (14-12-2026)
+  const isHifz = student.department === "hifz";
+  const [
+    attRes,
+    examsRes,
+    allStudentsRes,
+    resultsRes,
+    madrasaName,
+    admissionRes,
+    hifzRes,
+    hifzTeachersRes,
+  ] = await Promise.all([
+    supabase.from("student_attendance").select("status").eq("student_id", id),
+    supabase
+      .from("exams")
+      .select("id, name, exam_date, department, class_name, subjects, exam_type")
+      .order("exam_date", { ascending: false }),
+    supabase.from("students").select("id"),
+    supabase.from("exam_results").select("exam_id, student_id, marks_obtained"),
+    getMadrasaNameForMessage(supabase),
+    supabase
+      .from("admissions")
+      .select("admission_date, previous_madrasa, status")
+      .eq("student_id", id)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    isHifz
+      ? supabase
+          .from("hifz_progress")
+          .select("*, teachers(name, father_name)")
+          .eq("student_id", id)
+          .order("progress_date", { ascending: false })
+          .order("created_at", { ascending: false })
+          .limit(20)
+      : Promise.resolve({ data: null, error: null }),
+    isHifz
+      ? supabase
+          .from("teachers")
+          .select("id, name, father_name, position")
+          .eq("status", "active")
+          .order("name", { ascending: true })
+      : Promise.resolve({ data: null, error: null }),
+  ]);
+
+  const attendance = (attRes.data ?? []) as Pick<AttendanceRecord, "status">[];
   const attCount: Record<AttendanceStatus, number> = {
     present: 0,
     absent: 0,
@@ -82,23 +122,11 @@ export default async function AcademicRecordPage({
   const attPercentage =
     attTotal > 0 ? (attCount.present / attTotal) * 100 : null;
 
-  // امتحانات — مدرسے کے تمام امتحان + اس طالبہ کے نمبر + پوزیشن کے لیے
-  // اس امتحان میں شریک تمام طلبہ کے نمبر
-  const { data: examsData } = await supabase
-    .from("exams")
-    .select("id, name, exam_date, department, class_name, subjects, exam_type")
-    .order("exam_date", { ascending: false });
-  const exams = (examsData ?? []) as Exam[];
-  const { data: allStudentsData } = await supabase
-    .from("students")
-    .select("id");
-  const allStudentIds = ((allStudentsData ?? []) as { id: string }[]).map(
+  const exams = (examsRes.data ?? []) as Exam[];
+  const allStudentIds = ((allStudentsRes.data ?? []) as { id: string }[]).map(
     (s) => s.id,
   );
-  const { data: resultsData } = await supabase
-    .from("exam_results")
-    .select("exam_id, student_id, marks_obtained");
-  const allResults = (resultsData ?? []) as ExamResult[];
+  const allResults = (resultsRes.data ?? []) as ExamResult[];
 
   const examRows = exams
     .map((exam) => {
@@ -113,44 +141,16 @@ export default async function AcademicRecordPage({
     })
     .filter((row) => row.mine);
 
-  const madrasaName = await getMadrasaNameForMessage(supabase);
-
-  // داخلہ — اگر یہ طالبہ داخلے سے آئی ہو
-  const { data: admissionData } = await supabase
-    .from("admissions")
-    .select("admission_date, previous_madrasa, status")
-    .eq("student_id", id)
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  const admission = admissionData as {
+  const admission = admissionRes.data as {
     admission_date: string;
     previous_madrasa: string | null;
     status: string;
   } | null;
 
-  // مرحلہ 38 — حفظ کی پیش رفت (صرف حفظ شعبے کی طالبات کے لیے)
-  let hifzRows: HifzProgress[] = [];
-  let hifzTableMissing = false;
-  let hifzTeachers: HifzTeacher[] = [];
-  if (student.department === "hifz") {
-    const { data: hifzData, error: hifzError } = await supabase
-      .from("hifz_progress")
-      .select("*, teachers(name, father_name)")
-      .eq("student_id", id)
-      .order("progress_date", { ascending: false })
-      .order("created_at", { ascending: false })
-      .limit(20);
-    hifzTableMissing =
-      (hifzError as { code?: string } | null)?.code === "42P01";
-    hifzRows = (hifzData ?? []) as HifzProgress[];
-    const { data: teachersData } = await supabase
-      .from("teachers")
-      .select("id, name, father_name, position")
-      .eq("status", "active")
-      .order("name", { ascending: true });
-    hifzTeachers = (teachersData ?? []) as HifzTeacher[];
-  }
+  const hifzRows = (hifzRes.data ?? []) as HifzProgress[];
+  const hifzTableMissing =
+    (hifzRes.error as { code?: string } | null)?.code === "42P01";
+  const hifzTeachers = (hifzTeachersRes.data ?? []) as HifzTeacher[];
 
   const lang = await langP;
 
