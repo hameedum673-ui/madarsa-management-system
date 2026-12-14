@@ -436,6 +436,11 @@ const ur: Dict = {
   "profile.mark_err_sql": "پہلے SQL 074 چلائیں، پھر تصویر لگے گی۔",
 
   "idcard.title": "طالب علم کا شناختی کارڈ",
+  "idcard.teacher_title": "استاد کا شناختی کارڈ",
+  "idcard.staff_title": "عملے کا شناختی کارڈ",
+  "idcard.people_title": "اساتذہ و عملے کے کارڈ",
+  "idcard.all_people": "سب کے کارڈ ایک ساتھ",
+  "idcard.make": "شناختی کارڈ",
   "idcard.withdrawn": "یہ طالب علم خارج ہے — اس کا شناختی کارڈ نہیں بنے گا۔",
   "idcard.save_image": "تصویر محفوظ کریں",
   "idcard.saved": "تصویر محفوظ ہو گئی ہے — فون کی گیلری میں Downloads میں دیکھیں۔",
@@ -2372,6 +2377,11 @@ const ar: Dict = {
   "profile.mark_err_sql": "شغّل SQL 074 أولاً ثم ستُحفظ الصورة.",
 
   "idcard.title": "بطاقة هوية الطالب",
+  "idcard.teacher_title": "بطاقة هوية المعلم",
+  "idcard.staff_title": "بطاقة هوية الموظف",
+  "idcard.people_title": "بطاقات المعلمين والموظفين",
+  "idcard.all_people": "كل البطاقات معاً",
+  "idcard.make": "بطاقة الهوية",
   "idcard.withdrawn": "هذا الطالب منسحب — لن تُصدر له بطاقة هوية.",
   "idcard.save_image": "حفظ الصورة",
   "idcard.saved": "تم حفظ الصورة — انظر إليها في التنزيلات في معرض الهاتف.",

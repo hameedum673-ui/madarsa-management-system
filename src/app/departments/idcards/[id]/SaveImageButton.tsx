@@ -22,6 +22,12 @@ export interface CardImageData {
   dateOfBirth: string;
   guardianPhone: string;
   issueDate: string;
+  // اساتذہ/عملہ کارڈ کے لیے — نہ ہوں تو طالب علم والا کارڈ بنتا ہے
+  title?: string;
+  rows?: [string, string][];
+  footLabel?: string;
+  footValue?: string;
+  fileName?: string;
 }
 
 const SEA = "#0e6b66";
@@ -121,7 +127,7 @@ export default function SaveImageButton({
         ctx.fillStyle = "rgba(255,255,255,0.85)";
         ctx.fillText(data.madrasaAddress, W - 40, 94);
       }
-      const title = t(lang, "idcard.title");
+      const title = data.title ?? t(lang, "idcard.title");
       ctx.font = `700 24px ${family}`;
       const titleW = ctx.measureText(title).width + 40;
       const pillY = headerH / 2 - 24;
@@ -188,7 +194,7 @@ export default function SaveImageButton({
       ctx.fillStyle = SEA_DARK;
       ctx.fillText(data.name, rowsRight, headerH + 72);
 
-      const rows: [string, string][] = [
+      const rows: [string, string][] = data.rows ?? [
         [t(lang, "col.father"), data.fatherName],
         [t(lang, "col.class"), data.className],
         [
@@ -226,12 +232,12 @@ export default function SaveImageButton({
       ctx.textAlign = "right";
       ctx.font = `400 22px ${family}`;
       ctx.fillStyle = MUTED;
-      const regLabel = `${t(lang, "col.reg")}:`;
+      const regLabel = `${data.footLabel ?? t(lang, "col.reg")}:`;
       ctx.fillText(regLabel, W - 40, H - 18);
       const regLabelW = ctx.measureText(regLabel).width;
       ctx.font = `700 28px ${family}`;
       ctx.fillStyle = SEA_DARK;
-      ctx.fillText(data.registrationNumber, W - 40 - regLabelW - 12, H - 17);
+      ctx.fillText(data.footValue ?? data.registrationNumber, W - 40 - regLabelW - 12, H - 17);
       ctx.textAlign = "left";
       ctx.font = `400 21px ${family}`;
       ctx.fillStyle = MUTED;
@@ -253,7 +259,7 @@ export default function SaveImageButton({
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `id-card-${data.registrationNumber}.png`;
+      a.download = data.fileName ?? `id-card-${data.registrationNumber}.png`;
       document.body.appendChild(a);
       a.click();
       a.remove();

@@ -2,6 +2,7 @@
  * مرحلہ 13 — عملے کی تفصیل اور تبدیلی کا صفحہ
  * RLS یقین دلاتی ہے کہ صرف اپنے مدرسے کا عملہ کھل سکتا ہے۔
  */
+import Link from "next/link";
 import BackButton from "@/components/BackButton";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -111,6 +112,10 @@ export default async function StaffDetailPage({
           >
             {t(lang, `person.status.${member.status}`)}
           </span>
+          <span className="spacer" />
+          <Link className="btn-ghost" href={`/departments/idcards/staff/${member.id}`}>
+            {t(lang, "idcard.make")}
+          </Link>
         </div>
 
         <div className="detail-rows">

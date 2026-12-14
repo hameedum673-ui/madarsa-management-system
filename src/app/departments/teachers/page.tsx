@@ -107,6 +107,9 @@ export default async function TeachersPage({
             {t(lang, "teachers.count_total", { n: count ?? 0 })}
           </span>
           <span className="spacer" />
+          <Link className="btn-ghost" href="/departments/idcards/people">
+            {t(lang, "idcard.all_people")}
+          </Link>
           <Link className="btn-primary" href="/departments/teachers/new">
             {t(lang, "teachers.add")}
           </Link>

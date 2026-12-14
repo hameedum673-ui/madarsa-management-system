@@ -2,6 +2,7 @@
  * مرحلہ 5 — استاد کی تفصیل اور تبدیلی کا صفحہ
  * RLS یقین دلاتی ہے کہ صرف اپنے مدرسے کا استاد کھل سکتا ہے۔
  */
+import Link from "next/link";
 import BackButton from "@/components/BackButton";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -156,6 +157,10 @@ export default async function TeacherDetailPage({
           >
             {t(lang, `person.status.${teacher.status}`)}
           </span>
+          <span className="spacer" />
+          <Link className="btn-ghost" href={`/departments/idcards/teacher/${teacher.id}`}>
+            {t(lang, "idcard.make")}
+          </Link>
         </div>
 
         {teacherPhotoUrl ? (

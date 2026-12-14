@@ -93,6 +93,9 @@ export default async function StaffPage({
             {t(lang, "staff.count_total", { n: count ?? 0 })}
           </span>
           <span className="spacer" />
+          <Link className="btn-ghost" href="/departments/idcards/people">
+            {t(lang, "idcard.all_people")}
+          </Link>
           <Link className="btn-primary" href="/departments/staff/new">
             {t(lang, "staff.add")}
           </Link>
