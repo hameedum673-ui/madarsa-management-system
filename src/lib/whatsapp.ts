@@ -237,3 +237,14 @@ export function expenseVoucherMessage(args: {
     `واؤچر نمبر: ${args.voucherNumber}، تاریخ: ${args.date}۔`
   );
 }
+
+/** استاد/عملے سے رابطے کا پیغام (14-12-2026) */
+export function personContactMessage(args: {
+  madrasaName: string;
+  personName: string;
+}): string {
+  return (
+    `السلام علیکم ورحمة الله وبركاته! محترم ${args.personName} صاحب، ` +
+    `${args.madrasaName} کی طرف سے رابطہ کیا جا رہا ہے۔`
+  );
+}

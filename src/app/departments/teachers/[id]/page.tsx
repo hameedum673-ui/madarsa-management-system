@@ -27,6 +27,11 @@ import type { Teacher } from "@/lib/teachers";
 import TeacherForm from "@/app/departments/teachers/TeacherForm";
 import { getTeacherPhotoUrl } from "@/lib/photos";
 import { updateTeacher } from "@/app/departments/teachers/actions";
+import {
+  getMadrasaNameForMessage,
+  personContactMessage,
+  whatsappLink,
+} from "@/lib/whatsapp";
 
 function formatDate(value: string | null): string {
   if (!value) return "—";
@@ -172,6 +177,24 @@ export default async function TeacherDetailPage({
           <Link className="btn-ghost" href={`/departments/idcards/teacher/${teacher.id}`}>
             {t(lang, "idcard.make")}
           </Link>
+          {teacher.phone ? (
+            <a
+              className="btn-whatsapp"
+              href={
+                whatsappLink(
+                  teacher.phone,
+                  personContactMessage({
+                    madrasaName: await getMadrasaNameForMessage(supabase),
+                    personName: teacher.name,
+                  }),
+                ) ?? "#"
+              }
+              target="_blank"
+              rel="noreferrer"
+            >
+              WhatsApp
+            </a>
+          ) : null}
         </div>
 
         {teacherPhotoUrl ? (

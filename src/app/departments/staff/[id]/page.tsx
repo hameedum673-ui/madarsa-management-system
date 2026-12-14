@@ -22,6 +22,11 @@ import type { StaffMember } from "@/lib/staff";
 import StaffForm from "@/app/departments/staff/StaffForm";
 import { updateStaff } from "@/app/departments/staff/actions";
 import { getTeacherPhotoUrl } from "@/lib/photos";
+import {
+  getMadrasaNameForMessage,
+  personContactMessage,
+  whatsappLink,
+} from "@/lib/whatsapp";
 
 function formatDate(value: string | null): string {
   if (!value) return "—";
@@ -118,6 +123,24 @@ export default async function StaffDetailPage({
           <Link className="btn-ghost" href={`/departments/idcards/staff/${member.id}`}>
             {t(lang, "idcard.make")}
           </Link>
+          {member.phone ? (
+            <a
+              className="btn-whatsapp"
+              href={
+                whatsappLink(
+                  member.phone,
+                  personContactMessage({
+                    madrasaName: await getMadrasaNameForMessage(supabase),
+                    personName: member.name,
+                  }),
+                ) ?? "#"
+              }
+              target="_blank"
+              rel="noreferrer"
+            >
+              WhatsApp
+            </a>
+          ) : null}
         </div>
 
         {memberPhotoUrl ? (
