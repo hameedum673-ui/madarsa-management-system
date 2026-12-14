@@ -11,6 +11,11 @@ import { createClient } from "@/lib/supabase/server";
 import { type Notice } from "@/lib/notices";
 import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
+import {
+  getMadrasaNameForMessage,
+  noticeMessage,
+  whatsappShareLink,
+} from "@/lib/whatsapp";
 
 function formatDate(value: string): string {
   return new Date(value).toLocaleDateString("ur-PK");
@@ -51,6 +56,16 @@ export default async function NoticeDetailPage({
     notFound();
   }
 
+  const madrasaName = await getMadrasaNameForMessage(supabase);
+  const shareLink = whatsappShareLink(
+    noticeMessage({
+      madrasaName,
+      title: notice.title,
+      body: notice.body,
+      date: formatDate(notice.notice_date),
+    }),
+  );
+
   return (
     <div className="module-view open">
       <div className="page-card">
@@ -84,11 +99,19 @@ export default async function NoticeDetailPage({
           ) : null}
         </div>
 
-        {notice.status === "active" ? (
-          <div className="form-actions">
+        <div className="form-actions">
+          <a
+            className="btn-whatsapp"
+            href={shareLink}
+            target="_blank"
+            rel="noreferrer"
+          >
+            {t(lang, "schedule.whatsapp_send")}
+          </a>
+          {notice.status === "active" ? (
             <ArchiveButton id={notice.id} lang={lang} />
-          </div>
-        ) : null}
+          ) : null}
+        </div>
 
         <NoticeForm
           notice={notice}

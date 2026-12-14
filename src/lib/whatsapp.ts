@@ -50,6 +50,29 @@ export function whatsappLink(
   return `https://wa.me/${normalized}?text=${encodeURIComponent(message)}`;
 }
 
+/** نمبر کے بغیر WhatsApp پر بھیجنا — گروپ/رابطہ خود چنا جاتا ہے */
+export function whatsappShareLink(message: string): string {
+  return `https://wa.me/?text=${encodeURIComponent(message)}`;
+}
+
+/** اطلاع کا تیار پیغام (14-12-2026) */
+export function noticeMessage(args: {
+  madrasaName: string;
+  title: string;
+  body: string | null;
+  date: string;
+}): string {
+  const lines = [
+    `السلام علیکم ورحمة الله وبركاته!`,
+    `${args.madrasaName} کی طرف سے اطلاع:`,
+    ``,
+    args.title,
+  ];
+  if (args.body) lines.push(args.body);
+  lines.push(``, `تاریخ: ${args.date}`);
+  return lines.join("\n");
+}
+
 /** مدرسے کا نام (ڈیٹا بیس سے؛ نہ ملے تو پرانا نام) */
 export async function getMadrasaNameForMessage(
   supabase: ServerClient,
