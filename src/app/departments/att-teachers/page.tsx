@@ -3,6 +3,7 @@
  * صرف اپنے مدرسے کے فعال اساتذہ نظر آتے ہیں — RLS پالیسی یہ یقین دلاتی ہے۔
  * میز ابھی نہ بنی ہو (migration 005 نہ چلی ہو) تو صاف پیغام دکھایا جاتا ہے۔
  */
+import Link from "next/link";
 import BackButton from "@/components/BackButton";
 import { createClient } from "@/lib/supabase/server";
 import { getMyAllowedSections } from "@/lib/permissions";
@@ -102,6 +103,10 @@ export default async function TeacherAttendancePage({
           <BackButton href="/departments/attendance" />
           <h2>{t(lang, "module.att-teachers")}</h2>
           <span className="page-count">{formatDate(date)}</span>
+          <span className="spacer" />
+          <Link className="btn-ghost" href="/departments/att-teachers/low">
+            {t(lang, "att.low_staff_title")}
+          </Link>
         </div>
 
         {tableMissing ? (
