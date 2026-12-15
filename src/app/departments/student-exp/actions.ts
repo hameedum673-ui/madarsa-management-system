@@ -258,7 +258,7 @@ export async function voidStudentExpense(
   // مرحلہ 39 — بند مہینے کا خرچ منسوخ نہیں ہو سکتا
   const { data: row } = await supabase
     .from("student_expenses")
-    .select("expense_date, expense_id")
+    .select("expense_date, expense_id, students(section)")
     .eq("id", id)
     .eq("madrasa_id", mine.madrasaId)
     .eq("status", "active")
@@ -273,6 +273,18 @@ export async function voidStudentExpense(
   ) {
     return { error: t(lang, "common.closed_month") };
   }
+  // بند شعبے کے طالب علم کا خرچ منسوخ نہیں ہو سکے گا
+  const voidStudent = (
+    row as unknown as {
+      students?: { section?: string | null } | { section?: string | null }[] | null;
+    } | null
+  )?.students;
+  const voidSection = Array.isArray(voidStudent)
+    ? voidStudent[0]?.section
+    : voidStudent?.section;
+  const allowedSections = await getMyAllowedSections(supabase);
+  if (!row || !allowedSections.has((voidSection ?? "banat") as SectionId))
+    return { error: t(lang, "studentexp.err.section_denied") };
 
   const { data, error } = await supabase
     .from("student_expenses")

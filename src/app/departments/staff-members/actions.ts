@@ -22,7 +22,10 @@ import {
 } from "@/lib/approval";
 import { getMyMadrasa } from "@/lib/students";
 import type { MadrasaRole } from "@/lib/tenancy";
-import { PERMISSION_MODULE_IDS } from "@/lib/permissions";
+import {
+  PERMISSION_MODULE_IDS,
+  upsertPermissionRows,
+} from "@/lib/permissions";
 import { SECTION_IDS } from "@/lib/students";
 import { isLang, t, type Lang } from "@/i18n/dictionary";
 import { normalizeDigits } from "@/lib/parseNumber";
@@ -141,11 +144,10 @@ async function saveStaffPermissionRows(
     updated_at: new Date().toISOString(),
   }));
 
-  const { error } = await supabase
-    .from("user_permissions")
-    .upsert(rows, { onConflict: "user_email,module" });
+  // SQL 081 نہ چلی ہو تو att-staff کے بغیر دوبارہ — باقی اجازتیں بچ جائیں
+  const error = await upsertPermissionRows(supabase, rows);
   if (error) {
-    if ((error as { code?: string } | null)?.code === "23514")
+    if (error.code === "23514")
       return t(lang, "staffm.err.perms_sql");
     return t(lang, "staffm.err.perms_failed");
   }

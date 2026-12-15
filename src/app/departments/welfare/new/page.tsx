@@ -10,6 +10,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
 import type { Student } from "@/lib/students";
+import { getMyAllowedSections } from "@/lib/permissions";
 
 export default async function NewWelfarePage() {
   const supabase = await createClient();
@@ -22,7 +23,11 @@ export default async function NewWelfarePage() {
 
   const tableMissing =
     (error as { code?: string } | null)?.code === "42P01";
-  const students = (data ?? []) as Student[];
+  // صرف اجازت والے شعبے (بنین/بنات) کے طلبہ فارم میں آئیں
+  const allowedSections = await getMyAllowedSections(supabase);
+  const students = ((data ?? []) as Student[]).filter((s) =>
+    allowedSections.has(s.section ?? "banat"),
+  );
 
   return (
     <div className="module-view open">

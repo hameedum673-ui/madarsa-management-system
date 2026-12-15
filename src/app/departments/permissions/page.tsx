@@ -12,7 +12,10 @@ import AutoFilterForm from "@/components/AutoFilterForm";
 import { createClient } from "@/lib/supabase/server";
 import { isSystemAdmin, type ApprovedUser } from "@/lib/approval";
 import { SECTION_IDS } from "@/lib/students";
-import { PERMISSION_MODULE_IDS } from "@/lib/permissions";
+import {
+  PERMISSION_MODULE_IDS,
+  attStaffAllowedFromRows,
+} from "@/lib/permissions";
 import PermissionsForm from "@/app/departments/permissions/PermissionsForm";
 import { savePermissions } from "@/app/departments/permissions/actions";
 import { getMyLanguage } from "@/lib/language";
@@ -65,6 +68,8 @@ export default async function PermissionsPage({
     for (const r of rows) {
       if (!r.allowed) allowedModules.delete(r.module);
     }
+    // att-staff کی اپنی قطار نہ ہو تو ٹک att-teachers کے مطابق دکھے
+    if (!attStaffAllowedFromRows(rows)) allowedModules.delete("att-staff");
   }
 
   // مرحلہ 53 — شعبے کی اجازت (بنین / بنات)؛ میز نہ بنی ہو تو دونوں

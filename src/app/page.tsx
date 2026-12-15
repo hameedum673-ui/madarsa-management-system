@@ -331,11 +331,21 @@ export default async function DashboardPage() {
   const deniedP = (async (): Promise<string[]> => {
     if (!mine) return [];
     try {
-      const { data: denied } = await supabase
+      const { data: permRows } = await supabase
         .from("user_permissions")
-        .select("module")
-        .eq("allowed", false);
-      return ((denied ?? []) as { module: string }[]).map((d) => d.module);
+        .select("module, allowed");
+      const rows = (permRows ?? []) as {
+        module: string;
+        allowed: boolean;
+      }[];
+      const denied = rows.filter((r) => !r.allowed).map((r) => r.module);
+      // att-staff کی اپنی قطار نہ ہو تو att-teachers بند ہونے پر یہ بھی بند
+      if (
+        !rows.some((r) => r.module === "att-staff") &&
+        denied.includes("att-teachers")
+      )
+        denied.push("att-staff");
+      return denied;
     } catch {
       return [];
     }

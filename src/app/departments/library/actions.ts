@@ -7,8 +7,11 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { isModuleAllowedForMe } from "@/lib/permissions";
-import { getMyMadrasa } from "@/lib/students";
+import {
+  getMyAllowedSections,
+  isModuleAllowedForMe,
+} from "@/lib/permissions";
+import { getMyMadrasa, type SectionId } from "@/lib/students";
 import { isLang, t, type Lang } from "@/i18n/dictionary";
 import {
   todayInKarachi,
@@ -285,12 +288,21 @@ export async function issueBook(
         : "staff";
   const { data: borrower } = await supabase
     .from(borrowerTable)
-    .select("id")
+    .select("id, section")
     .eq("id", borrowerId)
     .eq("madrasa_id", mine.madrasaId)
     .maybeSingle();
   if (!borrower)
     return { error: t(lang, "library.err.borrower_not_found") };
+  // بند شعبے (بنین/بنات) کے شخص کو کتاب نہیں دی جا سکے گی
+  const allowedSections = await getMyAllowedSections(supabase);
+  if (
+    !allowedSections.has(
+      ((borrower as { section?: string | null }).section ??
+        "banat") as SectionId,
+    )
+  )
+    return { error: t(lang, "common.not_allowed") };
 
   // دستیابی: دیے ہوئے نسخے کل تعداد سے کم ہوں
   const { count, error: countError } = await supabase
@@ -349,6 +361,38 @@ export async function returnBook(
   if (!mine) return { error: t(lang, "common.not_logged_in") };
   if (!(await isModuleAllowedForMe(supabase, "library"))) {
     return { error: t(lang, "common.not_allowed") };
+  }
+
+  // بند شعبے کے شخص کی کتاب واپسی بھی نہیں لکھی جا سکے گی
+  const { data: issueRow } = await supabase
+    .from("library_issues")
+    .select("borrower_type, borrower_id")
+    .eq("id", issueId)
+    .eq("madrasa_id", mine.madrasaId)
+    .eq("status", "issued")
+    .maybeSingle();
+  if (issueRow) {
+    const borrowerTable =
+      issueRow.borrower_type === "student"
+        ? "students"
+        : issueRow.borrower_type === "teacher"
+          ? "teachers"
+          : "staff";
+    const { data: borrower } = await supabase
+      .from(borrowerTable)
+      .select("section")
+      .eq("id", issueRow.borrower_id as string)
+      .eq("madrasa_id", mine.madrasaId)
+      .maybeSingle();
+    const allowedSections = await getMyAllowedSections(supabase);
+    if (
+      borrower &&
+      !allowedSections.has(
+        ((borrower as { section?: string | null }).section ??
+          "banat") as SectionId,
+      )
+    )
+      return { error: t(lang, "common.not_allowed") };
   }
 
   const { data, error } = await supabase

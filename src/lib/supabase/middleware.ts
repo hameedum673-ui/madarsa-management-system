@@ -273,17 +273,46 @@ export async function updateSession(request: NextRequest) {
         return NextResponse.redirect(url);
       }
     }
-    // مرحلہ 57 — حاضری کا حب: طلبہ یا اساتذہ کی حاضری میں سے ایک
-    // کی بھی اجازت ہو تو کھلتا ہے؛ دونوں بند ہوں تو ڈیش بورڈ پر
-    // واپس۔
-    if (slug === "attendance") {
-      // مرحلہ 93 — دونوں سوال ایک ساتھ
-      const [{ data: attStudentsAllowed }, { data: attTeachersAllowed }] =
-        await Promise.all([
-          supabase.rpc("my_module_allowed", { p_module: "att-students" }),
-          supabase.rpc("my_module_allowed", { p_module: "att-teachers" }),
-        ]);
-      if (attStudentsAllowed === false && attTeachersAllowed === false) {
+    // عملے کی حاضری: اپنی قطار نہ ہو (SQL 081 سے پہلے / پرانا عملہ)
+    // تو اساتذہ کی حاضری والی اجازت چلے گی — RPC اکیلا یہ نہیں بتا
+    // سکتا کہ قطار ہے ہی نہیں، اس لیے قطاریں خود پڑھتے ہیں۔
+    const attStaffAllowed = async (): Promise<boolean> => {
+      const { data, error } = await supabase
+        .from("user_permissions")
+        .select("module, allowed")
+        .eq("user_email", (user.email ?? "").toLowerCase())
+        .in("module", ["att-staff", "att-teachers"]);
+      if (error || !data) return true;
+      const rows = data as { module: string; allowed: boolean }[];
+      const own = rows.find((r) => r.module === "att-staff");
+      if (own) return own.allowed !== false;
+      const teachers = rows.find((r) => r.module === "att-teachers");
+      return teachers ? teachers.allowed !== false : true;
+    };
+    if (slug === "att-staff") {
+      if (!(await attStaffAllowed())) {
+        const url = request.nextUrl.clone();
+        url.pathname = "/";
+        return NextResponse.redirect(url);
+      }
+    }
+    // مرحلہ 57 — حاضری کا حب: طلبہ، اساتذہ یا عملے کی حاضری میں
+    // سے ایک کی بھی اجازت ہو تو کھلتا ہے؛ تینوں بند ہوں تو واپس۔
+    else if (slug === "attendance") {
+      const [
+        { data: attStudentsAllowed },
+        { data: attTeachersAllowed },
+        attStaffOk,
+      ] = await Promise.all([
+        supabase.rpc("my_module_allowed", { p_module: "att-students" }),
+        supabase.rpc("my_module_allowed", { p_module: "att-teachers" }),
+        attStaffAllowed(),
+      ]);
+      if (
+        attStudentsAllowed === false &&
+        attTeachersAllowed === false &&
+        !attStaffOk
+      ) {
         const url = request.nextUrl.clone();
         url.pathname = "/";
         return NextResponse.redirect(url);

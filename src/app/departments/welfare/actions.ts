@@ -7,9 +7,12 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { isModuleAllowedForMe } from "@/lib/permissions";
+import {
+  getMyAllowedSections,
+  isModuleAllowedForMe,
+} from "@/lib/permissions";
 import { t, isLang, type Lang } from "@/i18n/dictionary";
-import { getMyMadrasa } from "@/lib/students";
+import { getMyMadrasa, type SectionId } from "@/lib/students";
 import { isMonthClosed, monthOfDate } from "@/lib/monthClosing";
 import { todayInKarachi } from "@/lib/attendance";
 import { WELFARE_KINDS, type WelfareKind } from "@/lib/welfare";
@@ -131,6 +134,15 @@ export async function addWelfare(
     .single();
   if (!student)
     return { error: t(lang, "welfare.err.student_not_found") };
+  // بند شعبے کے طالب علم کا اندراج نہیں ہو سکے گا
+  const allowedSections = await getMyAllowedSections(supabase);
+  if (
+    !allowedSections.has(
+      ((student as { section?: string | null }).section ??
+        "banat") as SectionId,
+    )
+  )
+    return { error: t(lang, "common.not_allowed") };
 
   // ریکارڈ نمبر: اس مدرسے کے فلاحی اندراجات کی گنتی + 1
   const { count } = await supabase
@@ -232,7 +244,7 @@ export async function voidWelfare(
   // مرحلہ 39 — بند مہینے کی امداد منسوخ نہیں ہو سکتی
   const { data: row } = await supabase
     .from("welfare_records")
-    .select("record_date, expense_id")
+    .select("record_date, expense_id, students(section)")
     .eq("id", id)
     .eq("madrasa_id", mine.madrasaId)
     .eq("status", "active")
@@ -247,6 +259,18 @@ export async function voidWelfare(
   ) {
     return { error: t(lang, "common.closed_month") };
   }
+  // بند شعبے کے طالب علم کا اندراج منسوخ نہیں ہو سکے گا
+  const voidStudent = (
+    row as unknown as {
+      students?: { section?: string | null } | { section?: string | null }[] | null;
+    } | null
+  )?.students;
+  const voidSection = Array.isArray(voidStudent)
+    ? voidStudent[0]?.section
+    : voidStudent?.section;
+  const allowedSections = await getMyAllowedSections(supabase);
+  if (!row || !allowedSections.has((voidSection ?? "banat") as SectionId))
+    return { error: t(lang, "common.not_allowed") };
 
   const { data, error } = await supabase
     .from("welfare_records")

@@ -11,6 +11,8 @@ import { createClient } from "@/lib/supabase/server";
 import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
 import { todayInKarachi } from "@/lib/attendance";
+import { getMyAllowedSections } from "@/lib/permissions";
+import type { SectionId } from "@/lib/students";
 import {
   countActiveIssues,
   type BorrowerRef,
@@ -63,21 +65,22 @@ export default async function IssueBookPage({
   }
   const available = book.quantity - issuedCount;
 
-  // تینوں قسم کے فعال لوگ
+  // تینوں قسم کے فعال لوگ — صرف اجازت والے شعبے (بنین/بنات) کے
+  const allowedSections = await getMyAllowedSections(supabase);
   const [studentsRes, teachersRes, staffRes] = await Promise.all([
     supabase
       .from("students")
-      .select("id, name, registration_number")
+      .select("id, name, registration_number, section")
       .eq("status", "active")
       .order("name", { ascending: true }),
     supabase
       .from("teachers")
-      .select("id, name, position")
+      .select("id, name, position, section")
       .eq("status", "active")
       .order("name", { ascending: true }),
     supabase
       .from("staff")
-      .select("id, name, position")
+      .select("id, name, position, section")
       .eq("status", "active")
       .order("name", { ascending: true }),
   ]);
@@ -86,22 +89,37 @@ export default async function IssueBookPage({
       id: string;
       name: string;
       registration_number: string;
+      section?: string | null;
     }[]
-  ).map((r) => ({ id: r.id, name: r.name, detail: r.registration_number }));
+  )
+    .filter((r) =>
+      allowedSections.has((r.section ?? "banat") as SectionId),
+    )
+    .map((r) => ({ id: r.id, name: r.name, detail: r.registration_number }));
   const teachers: BorrowerRef[] = (
     (teachersRes.data ?? []) as {
       id: string;
       name: string;
       position: string | null;
+      section?: string | null;
     }[]
-  ).map((r) => ({ id: r.id, name: r.name, detail: r.position ?? "" }));
+  )
+    .filter((r) =>
+      allowedSections.has((r.section ?? "banat") as SectionId),
+    )
+    .map((r) => ({ id: r.id, name: r.name, detail: r.position ?? "" }));
   const staff: BorrowerRef[] = (
     (staffRes.data ?? []) as {
       id: string;
       name: string;
       position: string | null;
+      section?: string | null;
     }[]
-  ).map((r) => ({ id: r.id, name: r.name, detail: r.position ?? "" }));
+  )
+    .filter((r) =>
+      allowedSections.has((r.section ?? "banat") as SectionId),
+    )
+    .map((r) => ({ id: r.id, name: r.name, detail: r.position ?? "" }));
 
   return (
     <div className="module-view open">

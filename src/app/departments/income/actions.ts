@@ -186,7 +186,7 @@ export async function voidFeePayment(
   // مرحلہ 39 — بند مہینے کی رسید منسوخ نہیں ہو سکتی
   const { data: row } = await supabase
     .from("fee_payments")
-    .select("fee_month")
+    .select("fee_month, students(section)")
     .eq("id", id)
     .eq("madrasa_id", mine.madrasaId)
     .eq("status", "active")
@@ -197,6 +197,18 @@ export async function voidFeePayment(
   ) {
     return { error: t(lang, "common.closed_month") };
   }
+  // بند شعبے کے طالب علم کی رسید منسوخ نہیں ہو سکے گی
+  const voidStudent = (
+    row as unknown as {
+      students?: { section?: string | null } | { section?: string | null }[] | null;
+    } | null
+  )?.students;
+  const voidSection = Array.isArray(voidStudent)
+    ? voidStudent[0]?.section
+    : voidStudent?.section;
+  const allowedSections = await getMyAllowedSections(supabase);
+  if (!row || !allowedSections.has((voidSection ?? "banat") as SectionId))
+    return { error: t(lang, "fee.err.section_denied") };
 
   // RLS خود یقین دلاتی ہے کہ یہ رسید اسی مدرسے کی ہے؛
   // صرف فعال رسید منسوخ ہو سکتی ہے — منسوخ شدہ دوبارہ نہیں

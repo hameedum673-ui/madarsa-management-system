@@ -13,7 +13,7 @@ import type { createClient } from "@/lib/supabase/server";
 
 type ServerClient = Awaited<ReturnType<typeof createClient>>;
 
-/** وہ 27 شعبے جن کی اجازت ایڈمن مقرر کر سکتا ہے (مرحلہ 48 سے عشر بھی، مرحلہ 100/101 سے لائبریری بھی) */
+/** وہ شعبے جن کی اجازت ایڈمن مقرر کر سکتا ہے (عشر، لائبریری اور اب عملے کی حاضری بھی) */
 export const PERMISSION_MODULE_IDS: string[] = GROUPS.flatMap((g) =>
   g.modules
     .filter(
@@ -98,12 +98,76 @@ export function getMySectionFilter(
 export const MODULE_DENIED_ERROR =
   "اس شعبے میں کام کرنے کی اجازت نہیں ہے۔";
 
+/**
+ * عملے کی حاضری (att-staff) کی مؤثر اجازت قطاروں سے:
+ * اپنی قطار ہو تو وہی؛ نہ ہو (SQL 081 سے پہلے / پرانا عملہ) تو
+ * اساتذہ کی حاضری والی اجازت — تاکہ موجودہ عملے کی رسائی اچانک
+ * نہ بڑھے نہ گھٹے۔ کوئی قطار نہ ہو تو اجازت (پرانا اصول)۔
+ */
+export function attStaffAllowedFromRows(
+  rows: { module: string; allowed: boolean }[],
+): boolean {
+  const own = rows.find((r) => r.module === "att-staff");
+  if (own) return own.allowed !== false;
+  const teachers = rows.find((r) => r.module === "att-teachers");
+  if (teachers) return teachers.allowed !== false;
+  return true;
+}
+
+/**
+ * اجازتوں کی قطاریں محفوظ کریں۔ SQL 081 نہ چلی ہو تو DB کی جانچ
+ * att-staff کو رد کرتی ہے (23514) اور ساری اجازتیں رک جاتی تھیں —
+ * اس صورت میں att-staff کے بغیر دوبارہ محفوظ کریں؛ باقی سب بچ جائے،
+ * اور att-staff کی اجازت اس وقت تک att-teachers سے چلے گی۔
+ */
+export async function upsertPermissionRows(
+  supabase: ServerClient,
+  rows: {
+    user_email: string;
+    module: string;
+    allowed: boolean;
+    updated_by: string;
+    updated_at: string;
+  }[],
+): Promise<{ code?: string } | null> {
+  const { error } = await supabase
+    .from("user_permissions")
+    .upsert(rows, { onConflict: "user_email,module" });
+  if (!error) return null;
+  if ((error as { code?: string }).code === "23514") {
+    const retry = await supabase
+      .from("user_permissions")
+      .upsert(
+        rows.filter((r) => r.module !== "att-staff"),
+        { onConflict: "user_email,module" },
+      );
+    if (!retry.error) return null;
+    return retry.error as { code?: string };
+  }
+  return error as { code?: string };
+}
+
 export async function isModuleAllowedForMe(
   supabase: ServerClient,
   moduleId: string,
 ): Promise<boolean> {
   try {
     if (await isAppAdmin(supabase)) return true;
+    if (moduleId === "att-staff") {
+      // اپنی قطار نہ ہو تو att-teachers والی اجازت (SQL 081 سے پہلے بھی)
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      const { data, error } = await supabase
+        .from("user_permissions")
+        .select("module, allowed")
+        .eq("user_email", (user?.email ?? "").toLowerCase())
+        .in("module", ["att-staff", "att-teachers"]);
+      if (!error && data)
+        return attStaffAllowedFromRows(
+          data as { module: string; allowed: boolean }[],
+        );
+    }
     const { data, error } = await supabase.rpc("my_module_allowed", {
       p_module: moduleId,
     });

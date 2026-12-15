@@ -9,6 +9,8 @@ import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
 import FeeForm, { type FeeStudent } from "@/app/departments/income/FeeForm";
 import type { FeeScheduleEntry } from "@/lib/feeSchedule";
+import { getMyAllowedSections } from "@/lib/permissions";
+import type { SectionId } from "@/lib/students";
 
 export default async function NewFeePage() {
   const supabase = await createClient();
@@ -16,7 +18,7 @@ export default async function NewFeePage() {
   let { data, error } = await supabase
     .from("students")
     .select(
-      "id, name, father_name, registration_number, class_name, department, fee_discount",
+      "id, name, father_name, registration_number, class_name, department, fee_discount, section",
     )
     .eq("status", "active")
     .order("name", { ascending: true });
@@ -24,14 +26,20 @@ export default async function NewFeePage() {
     // SQL 079 نہ چلی ہو تو رعایت کے بغیر فہرست لے لیں
     ({ data, error } = await supabase
       .from("students")
-      .select("id, name, father_name, registration_number, class_name, department")
+      .select("id, name, father_name, registration_number, class_name, department, section")
       .eq("status", "active")
       .order("name", { ascending: true }) as unknown as { data: typeof data; error: typeof error });
   }
 
   const tableMissing =
     (error as { code?: string } | null)?.code === "42P01";
-  const students = (data ?? []) as FeeStudent[];
+  // صرف اجازت والے شعبے (بنین/بنات) کے طلبہ فارم میں آئیں
+  const allowedSections = await getMyAllowedSections(supabase);
+  const students = ((data ?? []) as (FeeStudent & {
+    section?: string | null;
+  })[]).filter((s) =>
+    allowedSections.has((s.section ?? "banat") as SectionId),
+  );
 
   // مرحلہ 37 — طے شدہ فیس (میز نہ بنی ہو تو خالی — رقم ہاتھ سے لکھی جائے گی)
   let schedule: FeeScheduleEntry[] = [];

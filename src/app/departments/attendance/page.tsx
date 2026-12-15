@@ -10,6 +10,7 @@ import { redirect } from "next/navigation";
 import BackButton from "@/components/BackButton";
 import { createClient } from "@/lib/supabase/server";
 import { isAppAdmin } from "@/lib/approval";
+import { attStaffAllowedFromRows } from "@/lib/permissions";
 import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
 
@@ -43,6 +44,22 @@ export default async function AttendanceHubPage() {
   for (const m of ATTENDANCE_MODULES) {
     if (admin) {
       allowed[m.id] = true;
+    } else if (m.id === "att-staff") {
+      // اپنی قطار نہ ہو تو اساتذہ کی حاضری والی اجازت (SQL 081 سے پہلے بھی)
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      const { data, error } = await supabase
+        .from("user_permissions")
+        .select("module, allowed")
+        .eq("user_email", (user?.email ?? "").toLowerCase())
+        .in("module", ["att-staff", "att-teachers"]);
+      allowed[m.id] =
+        error || !data
+          ? true
+          : attStaffAllowedFromRows(
+              data as { module: string; allowed: boolean }[],
+            );
     } else {
       const { data } = await supabase.rpc("my_module_allowed", {
         p_module: m.id,

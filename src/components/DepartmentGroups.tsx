@@ -57,10 +57,25 @@ function GroupSection({
   // مرحلہ 57 — "طلبہ کی حاضری" اور "اساتذہ کی حاضری" ایک بٹن میں:
   // دونوں نظر آئیں تو ایک بٹن "حاضری" دکھائیں؛ صرف ایک نظر آئے
   // تو وہی اکیلا بٹن دکھائیں۔
-  const showAttendanceHub =
-    group.id === "edu" &&
-    visibleIds.has("att-students") &&
-    visibleIds.has("att-teachers");
+  // حاضری کے تینوں میں سے کم از کم 2 کھلے ہوں تو ایک حب بٹن؛
+  // صرف ایک کھلا ہو تو وہی اکیلا بٹن (عملے کی حاضری سمیت)۔
+  const attVisible = ["att-students", "att-teachers", "att-staff"].filter(
+    (id) => visibleIds.has(id),
+  );
+  const showAttendanceHub = group.id === "edu" && attVisible.length >= 2;
+  const attendanceAnchor = attVisible[0];
+  // رپورٹس حب کا بٹن پہلے کھلے رپورٹ ماڈیول کی جگہ آئے — ماہانہ
+  // بند ہو مگر سالانہ/مالیاتی/رپورٹس کھلی ہوں تو بٹن غائب نہ ہو۔
+  const reportsVisible = ["monthly", "yearly", "fin-reports", "reports"].filter(
+    (id) => isAdmin || !deniedModules.includes(id),
+  );
+  const reportsAnchor = reportsVisible[0];
+  // آمدنی بند ہو مگر زکوٰۃ/عشر/عطیات میں سے کوئی کھلا ہو تو آمدنی
+  // حب کا بٹن پھر بھی دکھے (حب صفحہ ان میں سے ایک پر بھی کھلتا ہے)۔
+  const showIncomeHubTile =
+    group.id === "fin" &&
+    !visibleIds.has("income") &&
+    ["zakat", "ushr", "donations"].some((id) => visibleIds.has(id));
   // مرحلہ 72 — "وظائف" اور "طلبہ کے اخراجات" ایک بٹن میں:
   // دونوں نظر آئیں تو ایک بٹن "وظائف اور طلبہ کے اخراجات" دکھائیں؛
   // صرف ایک نظر آئے تو وہی اکیلا بٹن دکھائیں۔
@@ -93,9 +108,25 @@ function GroupSection({
         <h2>{group.title}</h2>
       </div>
       <div className={`tiles ${group.layout}`}>
+        {showIncomeHubTile ? (
+          <Link href="/departments/income" className="tile">
+            <span className="tic">
+              <Icon name="income" />
+            </span>
+            <span className="tlabel">{t(lang, "module.income")}</span>
+            <span className="chev">
+              <Icon name="chev" />
+            </span>
+          </Link>
+        ) : null}
         {modules.map((m) => {
           if (showCombined && m.id === "admissions") return null;
-          if (showAttendanceHub && m.id === "att-teachers") return null;
+          if (
+            showAttendanceHub &&
+            attVisible.includes(m.id) &&
+            m.id !== attendanceAnchor
+          )
+            return null;
           if (showWelfareHub && m.id === "student-exp") return null;
           if (showUsersHub && m.id === "permissions") return null;
           if (showStudentsIdcardsHub && m.id === "idcards") return null;
@@ -111,15 +142,13 @@ function GroupSection({
           // "رپورٹس" کا بٹن بھی چھپائیں۔
           if (
             showReportsHub &&
-            ((group.id === "fin" &&
-              (m.id === "yearly" || m.id === "fin-reports")) ||
-              (group.id === "admin" && m.id === "reports"))
+            reportsVisible.includes(m.id) &&
+            m.id !== reportsAnchor
           )
             return null;
-          const isReportsHubTile =
-            showReportsHub && group.id === "fin" && m.id === "monthly";
+          const isReportsHubTile = showReportsHub && m.id === reportsAnchor;
           const isAttendanceHubTile =
-            showAttendanceHub && group.id === "edu" && m.id === "att-students";
+            showAttendanceHub && group.id === "edu" && m.id === attendanceAnchor;
           const isWelfareHubTile =
             showWelfareHub && group.id === "fin" && m.id === "welfare";
           const isUsersHubTile =

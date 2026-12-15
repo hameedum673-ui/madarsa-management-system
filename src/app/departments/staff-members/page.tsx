@@ -9,7 +9,10 @@ import BackButton from "@/components/BackButton";
 import { createClient } from "@/lib/supabase/server";
 import { isMadrasaOwner, type ApprovedUser } from "@/lib/approval";
 import { getMyMadrasa } from "@/lib/students";
-import { PERMISSION_MODULE_IDS } from "@/lib/permissions";
+import {
+  PERMISSION_MODULE_IDS,
+  attStaffAllowedFromRows,
+} from "@/lib/permissions";
 import { SECTION_IDS } from "@/lib/students";
 import { AddStaffForm, StaffList } from "./StaffForms";
 import {
@@ -62,14 +65,27 @@ export default async function StaffMembersPage() {
       .from("user_permissions")
       .select("user_email, module, allowed")
       .in("user_email", emails);
-    for (const row of (permData ?? []) as {
+    const permRows = (permData ?? []) as {
       user_email: string;
       module: string;
       allowed: boolean;
-    }[]) {
+    }[];
+    for (const row of permRows) {
       const entry = permissionsByEmail[row.user_email.toLowerCase()];
       if (entry && row.allowed === false) {
         entry.modules = entry.modules.filter((m) => m !== row.module);
+      }
+    }
+    // att-staff کی اپنی قطار نہ ہو تو ٹک att-teachers کے مطابق دکھے
+    for (const email of emails) {
+      const entry = permissionsByEmail[email];
+      if (
+        entry &&
+        !attStaffAllowedFromRows(
+          permRows.filter((r) => r.user_email.toLowerCase() === email),
+        )
+      ) {
+        entry.modules = entry.modules.filter((m) => m !== "att-staff");
       }
     }
     const { data: secData } = await supabase

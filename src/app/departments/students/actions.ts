@@ -283,9 +283,25 @@ export async function updateStudent(
     return { error: t(lang, "common.not_allowed") };
   }
 
-  // مرحلہ 54 — بند شعبے میں ریکارڈ درج نہیں ہو سکے گا
+  // مرحلہ 54 — بند شعبے میں ریکارڈ درج نہیں ہو سکے گا؛ اور بند
+  // شعبے کے موجودہ طالب علم کا ریکارڈ بھی نہیں بدلا جا سکے گا
+  // (شعبہ بدل کر اپنے شعبے میں لانا بھی نہیں)۔
   const allowedSections = await getMyAllowedSections(supabase);
   if (!allowedSections.has(f.section))
+    return { error: t(lang, "student.err.section_denied") };
+  const { data: existingStudent } = await supabase
+    .from("students")
+    .select("section")
+    .eq("id", id)
+    .eq("madrasa_id", mine.madrasaId)
+    .maybeSingle();
+  if (
+    !existingStudent ||
+    !allowedSections.has(
+      ((existingStudent as { section?: string | null }).section ??
+        "banat") as SectionId,
+    )
+  )
     return { error: t(lang, "student.err.section_denied") };
 
   // تصویر: ہٹانا ہو یا نئی لگانی ہو — پہلے پرانی کا راستہ لیں،

@@ -209,7 +209,9 @@ export async function updateExam(
   }
   // مرحلہ 54 — بند شعبے کا امتحان نہیں بدلا جا سکتا
   const allowedSections = await getMyAllowedSections(supabase);
-  if (exam.section && !allowedSections.has(exam.section as SectionId))
+  if (
+    !allowedSections.has(((exam.section as string | null) ?? "banat") as SectionId)
+  )
     return { error: t(lang, "exam.err.section_denied_edit") };
 
   // ہٹائے جانے والے مضامین — جن کے نمبر درج ہوں، وہ نہیں ہٹ سکتے
@@ -309,7 +311,9 @@ export async function saveMarks(
   }
   // مرحلہ 54 — بند شعبے کے امتحان میں نمبر نہیں درج ہو سکتے
   const allowedSections = await getMyAllowedSections(supabase);
-  if (exam.section && !allowedSections.has(exam.section as SectionId))
+  if (
+    !allowedSections.has(((exam.section as string | null) ?? "banat") as SectionId)
+  )
     return { error: t(lang, "exam.err.section_denied_marks") };
 
   // اس امتحان کی طالبات — اسی شعبے کی فعال طالبات (جماعت لکھی ہو تو وہی جماعت)
@@ -323,6 +327,8 @@ export async function saveMarks(
   // ہو سکتا ہے — اس صورت میں یہ جانچ نہیں لگتی)
   if (exam.section) {
     studentQuery = studentQuery.eq("section", exam.section as string);
+  } else {
+    studentQuery = studentQuery.in("section", [...allowedSections]);
   }
   if (exam.class_name) {
     studentQuery = studentQuery.eq("class_name", exam.class_name as string);

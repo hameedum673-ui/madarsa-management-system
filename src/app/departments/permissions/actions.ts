@@ -13,7 +13,10 @@ import { createClient } from "@/lib/supabase/server";
 import { getMyMadrasa } from "@/lib/students";
 import { isSystemAdmin } from "@/lib/approval";
 import { SECTION_IDS } from "@/lib/students";
-import { PERMISSION_MODULE_IDS } from "@/lib/permissions";
+import {
+  PERMISSION_MODULE_IDS,
+  upsertPermissionRows,
+} from "@/lib/permissions";
 import { isLang, t, type Lang } from "@/i18n/dictionary";
 
 type ActionResult = { ok: true } | { error: string };
@@ -69,9 +72,8 @@ export async function savePermissions(
     updated_at: new Date().toISOString(),
   }));
 
-  const { error } = await supabase
-    .from("user_permissions")
-    .upsert(rows, { onConflict: "user_email,module" });
+  // SQL 081 نہ چلی ہو تو att-staff کے بغیر دوبارہ — باقی اجازتیں بچ جائیں
+  const error = await upsertPermissionRows(supabase, rows);
   if (error) {
     return { error: t(lang, "permissions.err.save_failed") };
   }
