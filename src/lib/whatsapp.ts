@@ -248,3 +248,21 @@ export function personContactMessage(args: {
     `${args.madrasaName} کی طرف سے رابطہ کیا جا رہا ہے۔`
   );
 }
+
+/** کم حاضری پر سرپرست کو پیغام (15-12-2026) */
+export function lowAttendanceMessage(args: {
+  madrasaName: string;
+  studentName: string;
+  className: string;
+  monthLabel: string;
+  percentage: number;
+  absentDays: number;
+}): string {
+  return (
+    `السلام علیکم ورحمة الله وبركاته! ${args.madrasaName} کی طرف سے اطلاع ہے ` +
+    `کہ طالب علم ${args.studentName} (جماعت: ${args.className}) کی ` +
+    `${args.monthLabel} میں حاضری ${args.percentage.toLocaleString("ur-PK")}٪ رہی ` +
+    `اور وہ ${args.absentDays.toLocaleString("ur-PK")} دن غیر حاضر رہا۔ ` +
+    `براہ کرم حاضری کی پابندی کا اہتمام فرمائیں۔ جزاک الله خیرا!`
+  );
+}

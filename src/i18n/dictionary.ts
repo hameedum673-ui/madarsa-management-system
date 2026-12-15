@@ -560,6 +560,10 @@ const ur: Dict = {
   "class.err.subjects_max": "زیادہ سے زیادہ 10 مضامین ہو سکتے ہیں۔",
 
   "att.absent_title": "غیر حاضر طلبہ",
+  "att.low_title": "کم حاضری فہرست",
+  "att.low_empty": "اس مہینے حاضری کا کوئی ریکارڈ نہیں ہے۔",
+  "att.low_student": "طالب علم",
+  "att.low_percentage": "حاضری",
   "att.absent_empty": "اس دن کوئی طالب علم غیر حاضر، رخصت یا مریض نہیں ہے۔",
   "att.status.present": "حاضر",
   "att.status.absent": "غیر حاضر",
@@ -2554,6 +2558,10 @@ const ar: Dict = {
   "class.err.subjects_max": "الحد الأقصى 10 مواد.",
 
   "att.absent_title": "الطلاب الغائبون",
+  "att.low_title": "قائمة الحضور المنخفض",
+  "att.low_empty": "لا يوجد سجل حضور في هذا الشهر.",
+  "att.low_student": "الطالب",
+  "att.low_percentage": "الحضور",
   "att.absent_empty": "لا يوجد طالب غائب أو في إجازة أو مريض في هذا اليوم.",
   "att.status.present": "حاضر",
   "att.status.absent": "غائب",

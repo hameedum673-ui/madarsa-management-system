@@ -121,6 +121,9 @@ export default async function AttendancePage({
           >
             {t(lang, "att.absent_title")}
           </Link>
+          <Link className="btn-ghost" href="/departments/att-students/low">
+            {t(lang, "att.low_title")}
+          </Link>
         </div>
 
         {tableMissing ? (
