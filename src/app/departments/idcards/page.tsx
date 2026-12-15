@@ -41,7 +41,10 @@ export default async function IdCardsPage({
   const supabase = await createClient();
   const langP = getMyLanguage();
   // شعبے کی اجازت — ویسے ہی جیسے طلبہ کی فہرست میں
-  const allowedSections = await getMyAllowedSections(supabase);
+  const [allowedSections, classes] = await Promise.all([
+    getMyAllowedSections(supabase),
+    getActiveClasses(supabase),
+  ]);
 
   const rawDepartment = params.department ?? "all";
   const department: DepartmentId | "all" = (
@@ -59,7 +62,6 @@ export default async function IdCardsPage({
       : "all";
 
   // جماعت — صرف فعال جماعتیں
-  const classes = await getActiveClasses(supabase);
   const rawClass = (params.class ?? "all").trim();
   const className: string | "all" =
     rawClass !== "all" && classes.some((c) => c.name === rawClass)

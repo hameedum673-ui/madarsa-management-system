@@ -32,17 +32,17 @@ export default async function SalaryDetailPage({
 }) {
   const { id } = await params;
   const supabase = await createClient();
-  const lang = await getMyLanguage();
+  // رفتار — زبان، مالک جانچ اور ریکارڈ اکٹھے؛ اجازت نہ ہو تو واپسی وہی
+  const [lang, owner, recordRes] = await Promise.all([
+    getMyLanguage(),
+    isMadrasaOwner(supabase),
+    supabase.from("salary_payments").select("*").eq("id", id).single(),
+  ]);
   // حصہ 4 کی درستگی — تنخواہیں مدرسے کے مالک کے لیے ہیں (سپر ایڈمن ہونا ضروری نہیں)
-  if (!(await isMadrasaOwner(supabase))) {
+  if (!owner) {
     redirect("/");
   }
-
-  const { data, error } = await supabase
-    .from("salary_payments")
-    .select("*")
-    .eq("id", id)
-    .single();
+  const { data, error } = recordRes;
 
   if ((error as { code?: string } | null)?.code === "42P01") {
     return (
@@ -64,46 +64,45 @@ export default async function SalaryDetailPage({
   }
 
   const record = data as SalaryPayment;
-  const mine = await getMyMadrasa(supabase);
+  // رفتار — شناخت، پتہ اور رسید معلومات اکٹھے
+  const [mine, madrasaAddress, receiptInfo] = await Promise.all([
+    getMyMadrasa(supabase),
+    getMyMadrasaAddress(supabase),
+    getMyMadrasaReceiptInfo(supabase),
+  ]);
+  // مدرسے کا نام، شخص اور جڑا واؤچر — تینوں آزاد، اکٹھے
+  const table = record.person_type === "teacher" ? "teachers" : "staff";
+  const [madrasaRes, personRes, expenseRes] = await Promise.all([
+    mine
+      ? supabase
+          .from("madrasas")
+          .select("name, phone")
+          .eq("id", mine.madrasaId)
+          .single()
+      : Promise.resolve({ data: null }),
+    mine
+      ? supabase
+          .from(table)
+          .select("name, phone")
+          .eq("id", record.person_id)
+          .eq("madrasa_id", mine.madrasaId)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+    record.expense_id
+      ? supabase
+          .from("expenses")
+          .select("voucher_number")
+          .eq("id", record.expense_id)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
   let madrasaName = t(lang, "app.name");
-  if (mine) {
-    const { data: madrasa } = await supabase
-      .from("madrasas")
-      .select("name, phone")
-      .eq("id", mine.madrasaId)
-      .single();
-    if (madrasa?.name) madrasaName = madrasa.name as string;
-  }
-  // مدرسے کا پتہ اپنے عمومی ریکارڈ سے — نہ ہو تو null
-  const madrasaAddress = await getMyMadrasaAddress(supabase);
-  const receiptInfo = await getMyMadrasaReceiptInfo(supabase);
-
-  // شخص کا نام ID سے دیکھیں
-  let personName = "—";
-  let personPhone: string | null = null;
-  if (mine) {
-    const table = record.person_type === "teacher" ? "teachers" : "staff";
-    const { data: person } = await supabase
-      .from(table)
-      .select("name")
-      .eq("id", record.person_id)
-      .eq("madrasa_id", mine.madrasaId)
-      .maybeSingle();
-    if (person?.name) personName = person.name as string;
-    personPhone = ((person as { phone?: string | null } | null)?.phone) ?? null;
-  }
-
-  // جڑے ہوئے واؤچر کا نمبر
-  let voucherNumber = "—";
-  if (record.expense_id) {
-    const { data: expense } = await supabase
-      .from("expenses")
-      .select("voucher_number")
-      .eq("id", record.expense_id)
-      .maybeSingle();
-    if (expense?.voucher_number)
-      voucherNumber = expense.voucher_number as string;
-  }
+  if (madrasaRes.data?.name) madrasaName = madrasaRes.data.name as string;
+  const personName = (personRes.data?.name as string | undefined) ?? "—";
+  const personPhone =
+    ((personRes.data as { phone?: string | null } | null)?.phone) ?? null;
+  const voucherNumber =
+    (expenseRes.data?.voucher_number as string | undefined) ?? "—";
 
   // مرحلہ 40 — تصویر کے لیے وہی قطاریں جو صفحے پر ہیں
   const imageRows: [string, string][] = [

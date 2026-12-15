@@ -28,13 +28,12 @@ export default async function WelfareDetailPage({
 }) {
   const { id } = await params;
   const supabase = await createClient();
-  const lang = await getMyLanguage();
-
-  const { data, error } = await supabase
-    .from("welfare_records")
-    .select("*, students(name, father_name, registration_number)")
-    .eq("id", id)
-    .single();
+  // رفتار — زبان اور ریکارڈ اکٹھے
+  const [lang, recordRes] = await Promise.all([
+    getMyLanguage(),
+    supabase.from("welfare_records").select("*, students(name, father_name, registration_number)").eq("id", id).single(),
+  ]);
+  const { data, error } = recordRes;
 
   if ((error as { code?: string } | null)?.code === "42P01") {
     return (
@@ -54,7 +53,21 @@ export default async function WelfareDetailPage({
   }
 
   const record = data as WelfareRecord;
-  const mine = await getMyMadrasa(supabase);
+  // رفتار — شناخت، پتہ، رسید معلومات اور جڑا واؤچر اکٹھے
+  const [mine, madrasaAddress, receiptInfo, expenseRes] = await Promise.all([
+    getMyMadrasa(supabase),
+    getMyMadrasaAddress(supabase),
+    getMyMadrasaReceiptInfo(supabase),
+    record.expense_id
+      ? supabase
+          .from("expenses")
+          .select("voucher_number")
+          .eq("id", record.expense_id)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
+  const voucherNumber =
+    (expenseRes.data?.voucher_number as string | undefined) ?? "—";
   let madrasaName = t(lang, "app.name");
   if (mine) {
     const { data: madrasa } = await supabase
@@ -63,21 +76,6 @@ export default async function WelfareDetailPage({
       .eq("id", mine.madrasaId)
       .single();
     if (madrasa?.name) madrasaName = madrasa.name as string;
-  }
-  // مدرسے کا پتہ اپنے عمومی ریکارڈ سے — نہ ہو تو null
-  const madrasaAddress = await getMyMadrasaAddress(supabase);
-  const receiptInfo = await getMyMadrasaReceiptInfo(supabase);
-
-  // جڑے ہوئے واؤچر کا نمبر (پرانے ریکارڈوں میں جڑا واؤچر نہیں ہوتا)
-  let voucherNumber = "—";
-  if (record.expense_id) {
-    const { data: expense } = await supabase
-      .from("expenses")
-      .select("voucher_number")
-      .eq("id", record.expense_id)
-      .maybeSingle();
-    if (expense?.voucher_number)
-      voucherNumber = expense.voucher_number as string;
   }
 
   // مرحلہ 40 — تصویر کے لیے وہی قطاریں جو صفحے پر ہیں

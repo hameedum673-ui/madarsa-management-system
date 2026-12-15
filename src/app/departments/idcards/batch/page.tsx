@@ -44,7 +44,10 @@ export default async function IdCardsBatchPage({
   const params = await searchParams;
   const supabase = await createClient();
   const langP = getMyLanguage();
-  const allowedSections = await getMyAllowedSections(supabase);
+  const [allowedSections, classes] = await Promise.all([
+    getMyAllowedSections(supabase),
+    getActiveClasses(supabase),
+  ]);
 
   const rawDepartment = params.department ?? "all";
   const department: DepartmentId | "all" = (
@@ -60,7 +63,6 @@ export default async function IdCardsBatchPage({
       ? (rawSection as SectionId)
       : "all";
 
-  const classes = await getActiveClasses(supabase);
   const rawClass = (params.class ?? "all").trim();
   const className: string | "all" =
     rawClass !== "all" && classes.some((c) => c.name === rawClass)

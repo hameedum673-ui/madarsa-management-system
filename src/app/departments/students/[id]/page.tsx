@@ -60,13 +60,14 @@ export default async function StudentDetailPage({
   }
 
   const student = data as Student;
-  // مرحلہ 54 — بند شعبے کا ریکارڈ نہیں کھلے گا
-  const allowedSections = await getMyAllowedSections(supabase);
+  // رفتار — آزاد سوالات اکٹھے؛ مرحلہ 54: بند شعبے کا ریکارڈ نہیں کھلے گا
+  const [allowedSections, classes, lang, photoUrl] = await Promise.all([
+    getMyAllowedSections(supabase),
+    getActiveClasses(supabase),
+    langP,
+    getStudentPhotoUrl(supabase, student.photo_path),
+  ]);
   if (!allowedSections.has(student.section)) notFound();
-  const classes = await getActiveClasses(supabase);
-  const lang = await langP;
-  // طالب علم کی تصویر — ہو تو دستخط شدہ لنک، نہ ہو تو null
-  const photoUrl = await getStudentPhotoUrl(supabase, student.photo_path);
 
   // پرانے سال — صرف اسی مدرسے کے؛ میز نہ ہو تو خالی (صفحہ نہیں ٹوٹے گا)
   let pastYears: Awaited<ReturnType<typeof getPastAcademicYears>> = [];
@@ -84,43 +85,49 @@ export default async function StudentDetailPage({
   let showFees = false;
   try {
     const mine = await getMyMadrasa(supabase);
-    if (mine) {
-      pastYears = await getPastAcademicYears(supabase, mine.madrasaId);
-      pastEnrollments = await getStudentPastEnrollments(
-        supabase,
-        mine.madrasaId,
-        student.id,
-      );
-      currentYear = await getCurrentAcademicYear(supabase, mine.madrasaId);
-      if (currentYear) {
-        const { data: curEnroll } = await supabase
-          .from("enrollments")
-          .select("id")
-          .eq("student_id", student.id)
-          .eq("academic_year_id", currentYear.id)
-          .limit(1);
-        hasCurrentEnrollment = (curEnroll ?? []).length > 0;
-      }
-      history = await getStudentExamHistory(
-        supabase,
-        mine.madrasaId,
-        student.id,
-      );
-    }
-    canEnrollPast = await isModuleAllowedForMe(supabase, "students");
-    showFees = await isModuleAllowedForMe(supabase, "income");
-    if (showFees && mine) {
-      const { data: feeData } = await supabase
-        .from("fee_payments")
-        .select(
-          "id, receipt_number, fee_month, amount, payment_date, payment_method, status",
-        )
-        .eq("madrasa_id", mine.madrasaId)
-        .eq("student_id", student.id)
-        .order("fee_month", { ascending: false })
-        .order("payment_date", { ascending: false });
-      fees = (feeData ?? []) as FeeHistoryRow[];
-    }
+    // رفتار — سال، اندراج، نتائج اور اجازتیں سب آزاد ہیں، اکٹھے لائیں
+    const [py, pe, cy, hist, canEnroll, feesAllowed] = await Promise.all([
+      mine ? getPastAcademicYears(supabase, mine.madrasaId) : Promise.resolve([]),
+      mine
+        ? getStudentPastEnrollments(supabase, mine.madrasaId, student.id)
+        : Promise.resolve([]),
+      mine ? getCurrentAcademicYear(supabase, mine.madrasaId) : Promise.resolve(null),
+      mine
+        ? getStudentExamHistory(supabase, mine.madrasaId, student.id)
+        : Promise.resolve([]),
+      isModuleAllowedForMe(supabase, "students"),
+      isModuleAllowedForMe(supabase, "income"),
+    ]);
+    pastYears = py;
+    pastEnrollments = pe;
+    currentYear = cy;
+    history = hist;
+    canEnrollPast = canEnroll;
+    showFees = feesAllowed;
+    // یہ دونوں اوپر کے جواب پر منحصر ہیں، مگر آپس میں آزاد ہیں
+    const [curEnrollRes, feeRes] = await Promise.all([
+      currentYear
+        ? supabase
+            .from("enrollments")
+            .select("id")
+            .eq("student_id", student.id)
+            .eq("academic_year_id", currentYear.id)
+            .limit(1)
+        : Promise.resolve({ data: null }),
+      showFees && mine
+        ? supabase
+            .from("fee_payments")
+            .select(
+              "id, receipt_number, fee_month, amount, payment_date, payment_method, status",
+            )
+            .eq("madrasa_id", mine.madrasaId)
+            .eq("student_id", student.id)
+            .order("fee_month", { ascending: false })
+            .order("payment_date", { ascending: false })
+        : Promise.resolve({ data: null }),
+    ]);
+    hasCurrentEnrollment = (curEnrollRes.data ?? []).length > 0;
+    fees = (feeRes.data ?? []) as FeeHistoryRow[];
   } catch {
     pastYears = [];
     pastEnrollments = [];

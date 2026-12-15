@@ -20,8 +20,10 @@ import { t } from "@/i18n/dictionary";
 
 export default async function PeopleIdCardsPage() {
   const supabase = await createClient();
-  const lang = await getMyLanguage();
-  const allowedSections = await getMyAllowedSections(supabase);
+  const [lang, allowedSections] = await Promise.all([
+    getMyLanguage(),
+    getMyAllowedSections(supabase),
+  ]);
   const sections = [...allowedSections];
 
   const [teachersRes, staffRes] = await Promise.all([
@@ -52,14 +54,16 @@ export default async function PeopleIdCardsPage() {
       .single();
     if (madrasa?.name) madrasaName = madrasa.name as string;
   }
-  const madrasaAddress = await getMyMadrasaAddress(supabase);
   const issueDate = formatCardDate(todayInKarachi());
-  const teacherPhotos = await Promise.all(
-    teachers.map((teacher) => getTeacherPhotoUrl(supabase, teacher.photo_path)),
-  );
-  const staffPhotos = await Promise.all(
-    staff.map((member) => getTeacherPhotoUrl(supabase, member.photo_path)),
-  );
+  const [madrasaAddress, teacherPhotos, staffPhotos] = await Promise.all([
+    getMyMadrasaAddress(supabase),
+    Promise.all(
+      teachers.map((teacher) => getTeacherPhotoUrl(supabase, teacher.photo_path)),
+    ),
+    Promise.all(
+      staff.map((member) => getTeacherPhotoUrl(supabase, member.photo_path)),
+    ),
+  ]);
 
   const cards = [
     ...teachers.map((teacher, i) => ({
