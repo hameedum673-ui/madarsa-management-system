@@ -266,3 +266,31 @@ export function lowAttendanceMessage(args: {
     `براہ کرم حاضری کی پابندی کا اہتمام فرمائیں۔ جزاک الله خیرا!`
   );
 }
+
+/** امتحان کے مضمون وار اوسط کا خلاصہ بھیجنے کا پیغام (15-12-2026) */
+export function examAverageMessage(args: {
+  madrasaName: string;
+  examName: string;
+  className: string | null;
+  overallPercentage: number;
+  passCount: number;
+  countedStudents: number;
+  passRate: number;
+  subjects: { subject: string; averagePercentage: number }[];
+}): string {
+  const pct = (n: number) => `${n.toFixed(1)}٪`;
+  const lines = [
+    `السلام علیکم ورحمة الله وبركاته!`,
+    `${args.madrasaName} — امتحان کا خلاصہ: ${args.examName}` +
+      (args.className ? ` (جماعت: ${args.className})` : ""),
+    ``,
+    `جماعت کی مجموعی اوسط: ${pct(args.overallPercentage)}`,
+    `کامیابی کی شرح: ${pct(args.passRate)} (${args.passCount.toLocaleString("ur-PK")} از ${args.countedStudents.toLocaleString("ur-PK")} طلبہ کامیاب)`,
+    ``,
+    `مضمون وار اوسط (کمزور سے مضبوط):`,
+    ...args.subjects.map(
+      (s) => `${s.subject}: ${pct(s.averagePercentage)}`,
+    ),
+  ];
+  return lines.join("\n");
+}

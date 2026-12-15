@@ -17,12 +17,17 @@ import {
   t,
 } from "@/i18n/dictionary";
 import {
+  examAverages,
   incompleteMarks,
   summarizeExamResults,
   type Exam,
   type ExamResult,
 } from "@/lib/exams";
 import MarksForm from "@/app/departments/exams/MarksForm";
+import {
+  examAverageMessage,
+  whatsappShareLink,
+} from "@/lib/whatsapp";
 import PrintButton from "@/components/PrintButton";
 import { saveMarks } from "@/app/departments/exams/actions";
 
@@ -115,6 +120,13 @@ export default async function ExamDetailPage({
     results,
     totalPossible,
   );
+  // مضمون وار اوسط (15-12-2026) — نمبر درج ہوں تبھی خانہ آئے گا
+  const averages = examAverages(
+    students.map((s) => s.id),
+    subjects,
+    results,
+  );
+
   const rankedStudents = students
     .filter((s) => summaries.has(s.id))
     .sort(
@@ -286,6 +298,90 @@ export default async function ExamDetailPage({
               </div>
             </div>
           )
+        ) : null}
+
+        {/* مضمون وار اوسط والا خانہ (15-12-2026) — پرنٹ میں نہیں */}
+        {averages ? (
+          <div className="attention-box no-print" style={{ marginInline: 0 }}>
+            <span className="attention-title">
+              {t(lang, "exam.average.title")}
+            </span>
+            <div className="detail-rows">
+              <div className="row">
+                <span>{t(lang, "exam.average.overall")}</span>
+                <span>{averages.overallPercentage.toFixed(1)}٪</span>
+              </div>
+              <div className="row">
+                <span>{t(lang, "exam.average.pass_rate")}</span>
+                <span>
+                  {averages.passRate.toFixed(1)}٪ —{" "}
+                  {t(lang, "exam.average.pass_detail", {
+                    pass: averages.passCount.toLocaleString("ur-PK"),
+                    total: averages.countedStudents.toLocaleString("ur-PK"),
+                  })}
+                </span>
+              </div>
+            </div>
+            <div className="tbl-wrap">
+              <table className="tbl">
+                <thead>
+                  <tr>
+                    <th>{t(lang, "exam.average.subject")}</th>
+                    <th>{t(lang, "exam.average.average")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {averages.subjects.map((s) => (
+                    <tr key={s.subject}>
+                      <td>
+                        {s.subject}
+                        {s.subject === averages.weakestSubject &&
+                        averages.subjects.length > 1 ? (
+                          <>
+                            {" "}
+                            <span className="badge badge-withdrawn">
+                              {t(lang, "exam.average.weakest")}
+                            </span>
+                          </>
+                        ) : null}
+                      </td>
+                      <td
+                        style={
+                          s.subject === averages.weakestSubject &&
+                          averages.subjects.length > 1
+                            ? { color: "#8a1f16", fontWeight: 700 }
+                            : undefined
+                        }
+                      >
+                        {s.averagePercentage.toFixed(1)}٪
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="form-actions">
+              <a
+                className="btn-whatsapp"
+                href={whatsappShareLink(
+                  examAverageMessage({
+                    madrasaName,
+                    examName: exam.name,
+                    className: exam.class_name,
+                    overallPercentage: averages.overallPercentage,
+                    passCount: averages.passCount,
+                    countedStudents: averages.countedStudents,
+                    passRate: averages.passRate,
+                    subjects: averages.subjects,
+                  }),
+                )}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {t(lang, "schedule.whatsapp_send")}
+              </a>
+            </div>
+          </div>
         ) : null}
 
         {/* مرحلہ 61 — نمبر درج کرنے والا فارم پرنٹ میں نہیں دکھتا */}
