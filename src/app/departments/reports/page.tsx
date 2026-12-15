@@ -32,6 +32,7 @@ import { t } from "@/i18n/dictionary";
 import { getMyLanguage } from "@/lib/language";
 import { whatsappShareLink } from "@/lib/whatsapp";
 import { feeForStudent, type FeeScheduleEntry } from "@/lib/feeSchedule";
+import { studentStrength } from "@/lib/studentStrength";
 
 /** "2026-11" کا اگلا مہینہ — "2026-12-01" */
 function nextMonthStart(month: string): string {
@@ -321,6 +322,22 @@ export default async function ReportsPage({
       (feeForStudent(scheduleEntries, s.department, s.class_name, s.fee_discount) ?? 0) > 0 &&
       !paidStudentIds.has(s.id),
   ).length;
+  // شعبہ وار طلبہ خلاصہ (15-12-2026) — طلبہ پہلے سے آئے ہوئے ہیں،
+  // شعبے (بنین/بنات) کا فلٹر اوپر ہی لگ چکا ہے۔
+  const strength = studentStrength(studentsActive, DEPARTMENT_IDS);
+  const strengthMessage = [
+    `السلام علیکم ورحمة الله وبركاته!`,
+    `${madrasaName} — شعبہ وار طلبہ کا خلاصہ (${formatDate(today)}):`,
+    ``,
+    ...strength.departments.flatMap((d) => [
+      `${t(lang, `dept.${d.department}`)}: ${d.total} (بنین ${d.banin}، بنات ${d.banat})`,
+      ...d.rows.map(
+        (r) => `  ${r.className}: ${r.total} (بنین ${r.banin}، بنات ${r.banat})`,
+      ),
+    ]),
+    ``,
+    `کل طلبہ: ${strength.total} (بنین ${strength.banin}، بنات ${strength.banat})`,
+  ].join("\n");
   const summaryMessage = [
     `السلام علیکم ورحمة الله وبركاته!`,
     `${madrasaName} — آج کا خلاصہ (${formatDate(today)}):`,
@@ -532,6 +549,86 @@ export default async function ReportsPage({
                 ),
               )}
             </div>
+            <h3 className="form-section-title">
+              {t(lang, "reports.strength_title")}
+            </h3>
+            {strength.total === 0 ? (
+              <p className="empty-state">
+                {t(lang, "reports.strength_empty")}
+              </p>
+            ) : (
+              <>
+                <div className="tbl-wrap">
+                  <table className="tbl">
+                    <thead>
+                      <tr>
+                        <th>{t(lang, "col.dept")}</th>
+                        <th>{t(lang, "col.class")}</th>
+                        <th>{t(lang, "section.banin")}</th>
+                        <th>{t(lang, "section.banat")}</th>
+                        <th>{t(lang, "reports.strength_count")}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {strength.departments.flatMap((d) => [
+                        ...d.rows.map((r) => (
+                          <tr key={`${d.department}-${r.className}`}>
+                            <td>{t(lang, `dept.${d.department}`)}</td>
+                            <td>{r.className}</td>
+                            <td>{r.banin}</td>
+                            <td>{r.banat}</td>
+                            <td>{r.total}</td>
+                          </tr>
+                        )),
+                        <tr key={`${d.department}-total`}>
+                          <td colSpan={2}>
+                            <strong>
+                              {t(lang, `dept.${d.department}`)} —{" "}
+                              {t(lang, "reports.strength_dept_total")}
+                            </strong>
+                          </td>
+                          <td>
+                            <strong>{d.banin}</strong>
+                          </td>
+                          <td>
+                            <strong>{d.banat}</strong>
+                          </td>
+                          <td>
+                            <strong>{d.total}</strong>
+                          </td>
+                        </tr>,
+                      ])}
+                      <tr>
+                        <td colSpan={2}>
+                          <strong>
+                            {t(lang, "reports.strength_grand_total")}
+                          </strong>
+                        </td>
+                        <td>
+                          <strong>{strength.banin}</strong>
+                        </td>
+                        <td>
+                          <strong>{strength.banat}</strong>
+                        </td>
+                        <td>
+                          <strong>{strength.total}</strong>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div className="form-actions no-print">
+                  <a
+                    className="btn-whatsapp"
+                    href={whatsappShareLink(strengthMessage)}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {t(lang, "schedule.whatsapp_send")}
+                  </a>
+                </div>
+              </>
+            )}
             <div className="form-actions no-print">
               <Link className="btn-ghost" href="/departments/reports/year">
                 {t(lang, "year_report.link")}
