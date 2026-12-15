@@ -1041,6 +1041,10 @@ const ur: Dict = {
   "exam.err.no_subjects": "اس امتحان میں کوئی مضمون نہیں ہے۔",
   "exam.err.marks_invalid": "نمبر 0 سے 100 تک پورا عدد ہونا چاہیے۔",
   "exam.err.marks_empty": "کوئی نمبر نہیں لکھا گیا۔",
+  "exam.err.marks_invalid_named":
+    "{student} کے مضمون \"{subject}\" کا نمبر 0 سے 100 تک پورا عدد ہونا چاہیے۔",
+  "exam.err.marks_wrong_section":
+    "لکھے گئے نمبر اس امتحان کے شعبے/جماعت کے طلبہ کے نہیں ہیں — صفحہ تازہ کر کے دوبارہ لکھیں۔",
   "exam.err.marks_save_failed":
     "نمبر محفوظ نہیں ہو سکے۔ دوبارہ کوشش کریں۔",
 
@@ -3112,6 +3116,10 @@ const ar: Dict = {
   "exam.err.no_subjects": "لا توجد مواد في هذا الامتحان.",
   "exam.err.marks_invalid": "يجب أن تكون الدرجة عددًا صحيحًا من 0 إلى 100.",
   "exam.err.marks_empty": "لم تُكتب أي درجة.",
+  "exam.err.marks_invalid_named":
+    "يجب أن تكون درجة {student} في مادة \"{subject}\" عددًا صحيحًا من 0 إلى 100.",
+  "exam.err.marks_wrong_section":
+    "الدرجات المكتوبة ليست لطلاب قسم/صف هذا الامتحان — حدّث الصفحة وأعد الكتابة.",
   "exam.err.marks_save_failed": "تعذّر حفظ الدرجات. حاول مرة أخرى.",
 
   // مرحلہ 112 — آمدنی (فیس، فنڈز، شیڈول)

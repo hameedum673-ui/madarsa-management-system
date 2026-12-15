@@ -77,7 +77,7 @@ export default async function SalaryDetailPage({
     mine
       ? supabase
           .from("madrasas")
-          .select("name, phone")
+          .select("name")
           .eq("id", mine.madrasaId)
           .single()
       : Promise.resolve({ data: null }),

@@ -85,7 +85,7 @@ export default function MarksForm({
                       className="field-input"
                       style={{ width: "72px", textAlign: "center" }}
                       name={`marks_${st.id}_${idx}`}
-                      type="number"
+                      type="text"
                       min={0}
                       max={100}
                       step={1}

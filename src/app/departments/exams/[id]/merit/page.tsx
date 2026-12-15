@@ -54,6 +54,9 @@ export default async function MeritPage({
     .eq("madrasa_id", exam.madrasa_id)
     .eq("department", exam.department)
     .eq("status", "active");
+  if (exam.section) {
+    studentQuery = studentQuery.eq("section", exam.section);
+  }
   if (exam.class_name) {
     studentQuery = studentQuery.eq("class_name", exam.class_name);
   }

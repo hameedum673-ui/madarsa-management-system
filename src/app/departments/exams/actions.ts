@@ -314,7 +314,7 @@ export async function saveMarks(
   // اس امتحان کی طالبات — اسی شعبے کی فعال طالبات (جماعت لکھی ہو تو وہی جماعت)
   let studentQuery = supabase
     .from("students")
-    .select("id")
+    .select("id, name")
     .eq("madrasa_id", mine.madrasaId)
     .eq("department", exam.department as string)
     .eq("status", "active");
@@ -328,6 +328,10 @@ export async function saveMarks(
   }
   const { data: students } = await studentQuery;
   const allowedIds = new Set((students ?? []).map((s) => s.id as string));
+  const studentNames = new Map(
+    (students ?? []).map((s) => [s.id as string, s.name as string]),
+  );
+  let filledSkipped = 0;
 
   const rows: {
     madrasa_id: string;
@@ -344,14 +348,29 @@ export async function saveMarks(
     if (sep <= 0) continue;
     const studentId = rest.slice(0, sep);
     const subjectIndex = Number(rest.slice(sep + 1));
-    if (!allowedIds.has(studentId)) continue;
+    if (!allowedIds.has(studentId)) {
+      if (typeof value === "string" && value.trim() !== "") filledSkipped++;
+      continue;
+    }
     if (!Number.isInteger(subjectIndex) || subjectIndex < 0 || subjectIndex >= subjects.length)
       continue;
-    const raw = typeof value === "string" ? value.trim() : "";
+    // اردو/عربی ہندسے بھی چلیں (۸۵ = 85) — اردو کی بورڈ سے لکھے نمبر ضائع نہ ہوں
+    const raw =
+      typeof value === "string"
+        ? value
+            .trim()
+            .replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
+            .replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
+        : "";
     if (raw === "") continue; // خالی خانہ = نمبر نہیں بدلنا
     const marks = Number(raw);
     if (!Number.isInteger(marks) || marks < 0 || marks > 100) {
-      return { error: t(lang, "exam.err.marks_invalid") };
+      return {
+        error: t(lang, "exam.err.marks_invalid_named", {
+          student: studentNames.get(studentId) ?? "",
+          subject: subjects[subjectIndex],
+        }),
+      };
     }
     rows.push({
       madrasa_id: mine.madrasaId,
@@ -363,7 +382,12 @@ export async function saveMarks(
   }
 
   if (rows.length === 0) {
-    return { error: t(lang, "exam.err.marks_empty") };
+    return {
+      error:
+        filledSkipped > 0
+          ? t(lang, "exam.err.marks_wrong_section")
+          : t(lang, "exam.err.marks_empty"),
+    };
   }
 
   const { error } = await supabase

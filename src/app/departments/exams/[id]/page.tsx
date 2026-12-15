@@ -82,6 +82,9 @@ export default async function ExamDetailPage({
     .eq("department", exam.department)
     .eq("status", "active")
     .order("registration_number", { ascending: true });
+  if (exam.section) {
+    studentQuery = studentQuery.eq("section", exam.section);
+  }
   if (exam.class_name) {
     studentQuery = studentQuery.eq("class_name", exam.class_name);
   }
