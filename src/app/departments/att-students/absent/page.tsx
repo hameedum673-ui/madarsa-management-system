@@ -20,6 +20,7 @@ import {
   whatsappLink,
 } from "@/lib/whatsapp";
 import { t } from "@/i18n/dictionary";
+import { urduDateLong, urduNumber } from "@/lib/urduFormat";
 
 interface AbsentStudent {
   id: string;
@@ -31,14 +32,6 @@ interface AbsentStudent {
   status: AttendanceStatus;
 }
 
-function formatDate(value: string): string {
-  return new Date(value + "T00:00:00").toLocaleDateString("ur-PK", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
-}
 
 export default async function AbsentStudentsPage({
   searchParams,
@@ -98,6 +91,14 @@ export default async function AbsentStudentsPage({
     groups.get(key)!.push(s);
   }
 
+  const dateLabel = urduDateLong(date);
+  const statusLabels: Record<string, string> = {
+    absent: t(lang, "att.status.absent"),
+    leave: t(lang, "att.status.leave"),
+    sick: t(lang, "att.status.sick"),
+    present: t(lang, "att.status.present"),
+  };
+
   return (
     <div className="module-view open">
       <div className="page-card">
@@ -105,7 +106,7 @@ export default async function AbsentStudentsPage({
           <BackButton href="/departments/att-students" />
           <h2>{t(lang, "att.absent_title")}</h2>
           <span className="page-count">
-            {students.length.toLocaleString("ur-PK")}
+            {urduNumber(students.length)}
           </span>
         </div>
 
@@ -130,7 +131,7 @@ export default async function AbsentStudentsPage({
           [...groups.entries()].map(([className, list]) => (
             <div key={className}>
               <h3 className="form-section-title">
-                {className} ({list.length.toLocaleString("ur-PK")})
+                {className} ({urduNumber(list.length)})
               </h3>
               <div className="tbl-wrap">
                 <table className="tbl">
@@ -142,8 +143,8 @@ export default async function AbsentStudentsPage({
                           madrasaName,
                           studentName: s.name,
                           className,
-                          date: formatDate(date),
-                          statusLabel: t(lang, `att.status.${s.status}`),
+                          date: dateLabel,
+                          statusLabel: statusLabels[s.status],
                         }),
                       );
                       return (
@@ -152,7 +153,7 @@ export default async function AbsentStudentsPage({
                             <strong>{s.name}</strong>
                             <div className="muted">{s.father_name}</div>
                           </td>
-                          <td>{t(lang, `att.status.${s.status}`)}</td>
+                          <td>{statusLabels[s.status]}</td>
                           <td>
                             {link ? (
                               <a

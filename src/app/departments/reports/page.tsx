@@ -33,6 +33,7 @@ import { getMyLanguage } from "@/lib/language";
 import { whatsappShareLink } from "@/lib/whatsapp";
 import { feeForStudent, type FeeScheduleEntry } from "@/lib/feeSchedule";
 import { studentStrength } from "@/lib/studentStrength";
+import { urduDateShort, urduNumber } from "@/lib/urduFormat";
 
 /** "2026-11" کا اگلا مہینہ — "2026-12-01" */
 function nextMonthStart(month: string): string {
@@ -42,7 +43,7 @@ function nextMonthStart(month: string): string {
 }
 
 function formatDate(value: string): string {
-  return new Date(value).toLocaleDateString("ur-PK");
+  return urduDateShort(value);
 }
 
 /** "2026-12-15" → "15-12-2026" (DD-MM-YYYY) */
@@ -59,7 +60,7 @@ export default async function ReportsPage({
   const supabase = await createClient();
   const lang = await getMyLanguage();
   const money = (value: number): string =>
-    t(lang, "common.money", { n: value.toLocaleString("ur-PK") });
+    t(lang, "common.money", { n: urduNumber(value) });
   // مرحلہ 55 — چنا ہوا شعبہ (بنین / بنات / سب)
   const [allowedSections, madrasaNameRaw, madrasaAddress] = await Promise.all([
     getMyAllowedSections(supabase),
