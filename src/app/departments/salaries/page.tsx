@@ -20,6 +20,7 @@ import {
 } from "@/lib/fees";
 import { type SalaryPayment } from "@/lib/salaries";
 import { getSalaryPersons } from "@/app/departments/salaries/people";
+import { unpaidSalaries } from "@/lib/unpaidSalary";
 
 function formatDate(value: string | null): string {
   if (!value) return "—";
@@ -96,13 +97,31 @@ export default async function SalariesPage({
   );
   const { data: advRows } = await supabase
     .from("salary_advances")
-    .select("amount, deducted_amount")
+    .select("person_type, person_id, amount, deducted_amount")
     .eq("madrasa_id", mine.madrasaId)
     .eq("status", "active");
-  const outstandingAdvance = ((advRows ?? []) as {
+  const advanceByPerson = new Map<string, number>();
+  for (const a of (advRows ?? []) as {
+    person_type: string;
+    person_id: string;
     amount: number;
     deducted_amount: number;
-  }[]).reduce((sum, a) => sum + Math.max(0, a.amount - a.deducted_amount), 0);
+  }[]) {
+    const k = `${a.person_type}:${a.person_id}`;
+    advanceByPerson.set(
+      k,
+      (advanceByPerson.get(k) ?? 0) + Math.max(0, a.amount - a.deducted_amount),
+    );
+  }
+  const outstandingAdvance = [...advanceByPerson.values()].reduce(
+    (s, n) => s + n,
+    0,
+  );
+  const unpaid = unpaidSalaries(
+    persons,
+    new Set(paidThisMonth.keys()),
+    advanceByPerson,
+  );
   const totalRemaining = totalFixed - totalPaid;
 
   return (
@@ -181,6 +200,72 @@ export default async function SalariesPage({
           </p>
         ) : (
           <>
+            {unpaid.withSalary > 0 ? (
+              unpaid.rows.length === 0 ? (
+                <p className="empty-state">
+                  <span className="badge">{t(lang, "salaries.all_paid")}</span>
+                </p>
+              ) : (
+                <div className="attention-box">
+                  <span className="attention-title">
+                    {t(lang, "salaries.unpaid_title", {
+                      month: formatMonthUrdu(month),
+                      n: unpaid.rows.length,
+                    })}
+                  </span>
+                  <div className="tbl-wrap">
+                    <table className="tbl">
+                      <thead>
+                        <tr>
+                          <th>{t(lang, "col.name")}</th>
+                          <th>{t(lang, "col.type")}</th>
+                          <th>{t(lang, "salaries.col_fixed")}</th>
+                          <th>{t(lang, "advance.col_remaining")}</th>
+                          <th>{t(lang, "salaries.col_net_payable")}</th>
+                          <th>{t(lang, "col.action")}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {unpaid.rows.map((r) => (
+                          <tr key={`u-${r.type}-${r.id}`}>
+                            <td>{r.name}</td>
+                            <td>{t(lang, `salary.person.${r.type}`)}</td>
+                            <td>{r.salary.toLocaleString("ur-PK")}</td>
+                            <td>
+                              {r.advance > 0
+                                ? r.advance.toLocaleString("ur-PK")
+                                : "—"}
+                            </td>
+                            <td>
+                              <strong>{r.net.toLocaleString("ur-PK")}</strong>
+                            </td>
+                            <td>
+                              <Link
+                                href={`/departments/salaries/new?person=${r.type}:${r.id}&month=${month}`}
+                              >
+                                {t(lang, "salaries.pay_link")}
+                              </Link>
+                            </td>
+                          </tr>
+                        ))}
+                        <tr>
+                          <td colSpan={4}>
+                            <strong>{t(lang, "salaries.unpaid_total")}</strong>
+                          </td>
+                          <td>
+                            <strong>
+                              {unpaid.totalNet.toLocaleString("ur-PK")}
+                            </strong>
+                          </td>
+                          <td />
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )
+            ) : null}
+
             <h3 className="form-section-title">
               {t(lang, "salaries.month_title", { month: formatMonthUrdu(month) })}
             </h3>
