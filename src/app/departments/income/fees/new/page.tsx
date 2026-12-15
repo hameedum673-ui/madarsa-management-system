@@ -13,11 +13,21 @@ import type { FeeScheduleEntry } from "@/lib/feeSchedule";
 export default async function NewFeePage() {
   const supabase = await createClient();
   const lang = await getMyLanguage();
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from("students")
-    .select("id, name, father_name, registration_number, class_name, department")
+    .select(
+      "id, name, father_name, registration_number, class_name, department, fee_discount",
+    )
     .eq("status", "active")
     .order("name", { ascending: true });
+  if (error && (error as { code?: string }).code !== "42P01") {
+    // SQL 079 نہ چلی ہو تو رعایت کے بغیر فہرست لے لیں
+    ({ data, error } = await supabase
+      .from("students")
+      .select("id, name, father_name, registration_number, class_name, department")
+      .eq("status", "active")
+      .order("name", { ascending: true }) as unknown as { data: typeof data; error: typeof error });
+  }
 
   const tableMissing =
     (error as { code?: string } | null)?.code === "42P01";

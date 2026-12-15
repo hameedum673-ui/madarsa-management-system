@@ -102,28 +102,31 @@ export default async function FeeSchedulePage({
 
   const classes = await getActiveClasses(supabase);
 
-  let scheduleStudentsQuery = supabase
-    .from("students")
-    .select(
+  const buildStudentsQuery = (columns: string) => {
+    let q = supabase
+      .from("students")
+      .select(columns)
+      .eq("status", "active")
+      .order("registration_number", { ascending: true });
+    if (allowedSections.size < 2) {
+      q = q.eq("section", [...allowedSections][0] ?? "__none__");
+    }
+    // مرحلہ 55 — چنا ہوا شعبہ ہو تو صرف وہی شعبہ
+    if (section !== "all") q = q.eq("section", section);
+    if (department !== "all") q = q.eq("department", department);
+    return q;
+  };
+  let studentsRes = await buildStudentsQuery(
+    "id, name, father_name, registration_number, department, class_name, guardian_phone, whatsapp_number, fee_discount",
+  );
+  if (studentsRes.error) {
+    // SQL 079 نہ چلی ہو تو رعایت کے بغیر فہرست لے لیں
+    studentsRes = await buildStudentsQuery(
       "id, name, father_name, registration_number, department, class_name, guardian_phone, whatsapp_number",
-    )
-    .eq("status", "active")
-    .order("registration_number", { ascending: true });
-  if (allowedSections.size < 2) {
-    scheduleStudentsQuery = scheduleStudentsQuery.eq(
-      "section",
-      [...allowedSections][0] ?? "__none__",
     );
   }
-  // مرحلہ 55 — چنا ہوا شعبہ ہو تو صرف وہی شعبہ
-  if (section !== "all") {
-    scheduleStudentsQuery = scheduleStudentsQuery.eq("section", section);
-  }
-  if (department !== "all") {
-    scheduleStudentsQuery = scheduleStudentsQuery.eq("department", department);
-  }
-  const { data: studentsData } = await scheduleStudentsQuery;
-  const students = (studentsData ?? []) as Pick<
+  const { data: studentsData } = studentsRes;
+  const students = (studentsData ?? []) as unknown as Pick<
     Student,
     | "id"
     | "name"
@@ -133,6 +136,7 @@ export default async function FeeSchedulePage({
     | "class_name"
     | "guardian_phone"
     | "whatsapp_number"
+    | "fee_discount"
   >[];
 
   const madrasaName = await getMadrasaNameForMessage(supabase);
@@ -158,6 +162,7 @@ export default async function FeeSchedulePage({
       scheduleEntries,
       s.department as DepartmentId,
       s.class_name,
+      s.fee_discount,
     );
     const paid = paidByStudent.get(s.id) ?? 0;
     return { student: s, expected, paid, status: dueStatus(expected, paid) };

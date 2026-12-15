@@ -60,6 +60,8 @@ export interface Student {
   address: string | null;
   district: string | null;
   photo_path: string | null;
+  // ماہانہ فیس رعایت روپوں میں (SQL 079) — پرانے ریکارڈ میں نہ ہو تو صفر
+  fee_discount?: number | null;
   status: StudentStatus;
   created_at: string;
   updated_at: string;

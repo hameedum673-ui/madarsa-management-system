@@ -23,6 +23,7 @@ export interface FeeStudent {
   registration_number: string;
   class_name: string | null;
   department: DepartmentId;
+  fee_discount?: number | null;
 }
 
 export default function FeeForm({
@@ -61,8 +62,9 @@ export default function FeeForm({
       schedule,
       student.department,
       student.class_name,
+      student.fee_discount,
     );
-    if (suggested !== null) {
+    if (suggested !== null && suggested > 0) {
       setAmount(String(suggested));
       setAmountFromSchedule(true);
     } else {

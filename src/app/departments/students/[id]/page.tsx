@@ -239,6 +239,16 @@ export default async function StudentDetailPage({
             <span>{t(lang, "student.form.district")}</span>
             <span>{student.district ?? "—"}</span>
           </div>
+          {Number(student.fee_discount ?? 0) > 0 ? (
+            <div className="row">
+              <span>{t(lang, "student.form.fee_discount")}</span>
+              <span>
+                {t(lang, "common.money", {
+                  n: Number(student.fee_discount).toLocaleString("ur-PK"),
+                })}
+              </span>
+            </div>
+          ) : null}
         </div>
 
         <div className="no-print">

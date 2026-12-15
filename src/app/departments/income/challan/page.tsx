@@ -31,6 +31,7 @@ interface ChallanStudent {
   department: string;
   guardian_phone: string | null;
   whatsapp_number: string | null;
+  fee_discount?: number | null;
 }
 
 export default async function FeeChallanPage({
@@ -51,18 +52,28 @@ export default async function FeeChallanPage({
   const madrasaName = (await getMyMadrasaName(supabase)) ?? t(lang, "app.name");
   const madrasaAddress = await getMyMadrasaAddress(supabase);
 
-  const { data: studentData } = mine
-    ? await supabase
-        .from("students")
-        .select(
-          "id, name, father_name, registration_number, class_name, section, department, guardian_phone, whatsapp_number",
-        )
-        .eq("madrasa_id", mine.madrasaId)
-        .eq("status", "active")
-        .order("class_name", { ascending: true })
-        .order("registration_number", { ascending: true })
-    : { data: [] };
-  const allStudents = ((studentData ?? []) as ChallanStudent[]).filter((s) =>
+  const buildStudentsQuery = (columns: string) =>
+    supabase
+      .from("students")
+      .select(columns)
+      .eq("madrasa_id", mine!.madrasaId)
+      .eq("status", "active")
+      .order("class_name", { ascending: true })
+      .order("registration_number", { ascending: true });
+  let studentData: unknown[] = [];
+  if (mine) {
+    let res = await buildStudentsQuery(
+      "id, name, father_name, registration_number, class_name, section, department, guardian_phone, whatsapp_number, fee_discount",
+    );
+    if (res.error) {
+      // SQL 079 نہ چلی ہو تو رعایت کے بغیر فہرست لے لیں
+      res = await buildStudentsQuery(
+        "id, name, father_name, registration_number, class_name, section, department, guardian_phone, whatsapp_number",
+      );
+    }
+    studentData = res.data ?? [];
+  }
+  const allStudents = ((studentData ?? []) as unknown as ChallanStudent[]).filter((s) =>
     allowedSections.has((s.section ?? "banat") as never),
   );
   const { data: scheduleData } = await supabase
@@ -71,6 +82,13 @@ export default async function FeeChallanPage({
     .eq("status", "active");
   const scheduleEntries = (scheduleData ?? []) as FeeScheduleEntry[];
   const feeOf = (s: ChallanStudent) =>
+    feeForStudent(
+      scheduleEntries,
+      s.department as DepartmentId,
+      s.class_name,
+      s.fee_discount,
+    );
+  const fullFeeOf = (s: ChallanStudent) =>
     feeForStudent(scheduleEntries, s.department as DepartmentId, s.class_name);
   const withFee = allStudents.filter((s) => (feeOf(s) ?? 0) > 0);
   const classes = [...new Set(withFee.map((s) => s.class_name).filter(Boolean))] as string[];
@@ -132,13 +150,17 @@ export default async function FeeChallanPage({
         ) : (
           students.map((s) => {
             const paid = paidIds.has(s.id);
+            const discount = Number(s.fee_discount ?? 0);
+            const payable = Number(feeOf(s) ?? 0);
             const phone = messagePhone(s.guardian_phone, s.whatsapp_number);
             const message = [
               `السلام علیکم ورحمة الله وبركاته!`,
               `${madrasaName} — فیس چالان`,
               `طالب علم: ${s.name}${s.class_name ? ` — جماعت: ${s.class_name}` : ""}`,
               `مہینہ: ${formatMonthUrdu(month)}`,
-              `فیس: ${money(Number(feeOf(s) ?? 0))}${paid ? " — ادا شدہ" : ""}`,
+              discount > 0
+                ? `فیس: ${money(Number(fullFeeOf(s) ?? 0))} — رعایت: ${money(discount)} — قابلِ ادا: ${money(payable)}${paid ? " — ادا شدہ" : ""}`
+                : `فیس: ${money(payable)}${paid ? " — ادا شدہ" : ""}`,
             ].join("\n");
             const waLink = phone ? whatsappLink(phone, message) : null;
             return (
@@ -166,13 +188,33 @@ export default async function FeeChallanPage({
                     <span>{t(lang, "col.class")}</span>
                     <strong>{s.class_name ?? "—"}</strong>
                   </div>
-                  <div className="row">
-                    <span>{t(lang, "fee.challan")}</span>
-                    <strong>
-                      {money(Number(feeOf(s) ?? 0))}
-                      {paid ? ` — ${t(lang, "fee.challan.paid")}` : ""}
-                    </strong>
-                  </div>
+                  {discount > 0 ? (
+                    <>
+                      <div className="row">
+                        <span>{t(lang, "fee.challan")}</span>
+                        <strong>{money(Number(fullFeeOf(s) ?? 0))}</strong>
+                      </div>
+                      <div className="row">
+                        <span>{t(lang, "fee.discount")}</span>
+                        <strong>{money(discount)}</strong>
+                      </div>
+                      <div className="row">
+                        <span>{t(lang, "fee.payable")}</span>
+                        <strong>
+                          {money(payable)}
+                          {paid ? ` — ${t(lang, "fee.challan.paid")}` : ""}
+                        </strong>
+                      </div>
+                    </>
+                  ) : (
+                    <div className="row">
+                      <span>{t(lang, "fee.challan")}</span>
+                      <strong>
+                        {money(payable)}
+                        {paid ? ` — ${t(lang, "fee.challan.paid")}` : ""}
+                      </strong>
+                    </div>
+                  )}
                 </div>
                 <div className="form-actions no-print">
                   <SaveSlipImageButton
@@ -187,10 +229,21 @@ export default async function FeeChallanPage({
                         [t(lang, "col.name"), s.name],
                         [t(lang, "exam.merit.father"), s.father_name ?? "—"],
                         [t(lang, "col.class"), s.class_name ?? "—"],
-                        [
-                          t(lang, "fee.challan"),
-                          `${money(Number(feeOf(s) ?? 0))}${paid ? ` — ${t(lang, "fee.challan.paid")}` : ""}`,
-                        ],
+                        ...(discount > 0
+                          ? [
+                              [t(lang, "fee.challan"), money(Number(fullFeeOf(s) ?? 0))],
+                              [t(lang, "fee.discount"), money(discount)],
+                              [
+                                t(lang, "fee.payable"),
+                                `${money(payable)}${paid ? ` — ${t(lang, "fee.challan.paid")}` : ""}`,
+                              ],
+                            ] as [string, string][]
+                          : [
+                              [
+                                t(lang, "fee.challan"),
+                                `${money(payable)}${paid ? ` — ${t(lang, "fee.challan.paid")}` : ""}`,
+                              ],
+                            ] as [string, string][]),
                       ],
                       filename: `challan-${s.registration_number ?? s.id}-${month}.png`,
                     }}

@@ -86,7 +86,16 @@ export default async function ReportsPage({
     { data: documentsData, error: documentsError },
     { data: scheduleData },
   ] = await Promise.all([
-    supabase.from("students").select("id, department, status, section, class_name"),
+    (async () => {
+      const withDiscount = await supabase
+        .from("students")
+        .select("id, department, status, section, class_name, fee_discount");
+      if (!withDiscount.error) return withDiscount;
+      // SQL 079 نہ چلی ہو تو رعایت کے بغیر لے لیں
+      return supabase
+        .from("students")
+        .select("id, department, status, section, class_name");
+    })(),
     supabase.from("teachers").select("status, section"),
     supabase.from("staff").select("status, section"),
     supabase
@@ -148,6 +157,7 @@ export default async function ReportsPage({
     status: string;
     section: string;
     class_name: string | null;
+    fee_discount?: number | null;
   }[]).filter((s) =>
     effectiveSections.has((s.section ?? "banat") as SectionId),
   );
@@ -275,7 +285,7 @@ export default async function ReportsPage({
   const scheduleEntries = (scheduleData ?? []) as FeeScheduleEntry[];
   const arrearsCount = studentsActive.filter(
     (s) =>
-      (feeForStudent(scheduleEntries, s.department, s.class_name) ?? 0) > 0 &&
+      (feeForStudent(scheduleEntries, s.department, s.class_name, s.fee_discount) ?? 0) > 0 &&
       !paidStudentIds.has(s.id),
   ).length;
   const summaryMessage = [

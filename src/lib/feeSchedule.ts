@@ -33,18 +33,26 @@ export function feeForStudent(
   schedule: FeeScheduleEntry[],
   department: DepartmentId,
   className: string | null,
+  discount: number | null = 0,
 ): number | null {
   const name = className ?? "";
+  let amount: number | null = null;
   if (name !== "") {
     const classRow = schedule.find(
       (s) => s.department === department && s.class_name === name,
     );
-    if (classRow) return classRow.amount;
+    if (classRow) amount = classRow.amount;
   }
-  const deptRow = schedule.find(
-    (s) => s.department === department && s.class_name === "",
-  );
-  return deptRow ? deptRow.amount : null;
+  if (amount === null) {
+    const deptRow = schedule.find(
+      (s) => s.department === department && s.class_name === "",
+    );
+    amount = deptRow ? deptRow.amount : null;
+  }
+  if (amount === null) return null;
+  // فیس رعایت (15-12-2026) — رعایت کے بعد قابلِ ادا رقم؛
+  // پوری فیس کی رعایت ہو تو صفر (مکمل معافی)، منفی کبھی نہیں۔
+  return Math.max(0, amount - Math.max(0, discount ?? 0));
 }
 
 export type FeeDueStatus = "paid" | "partial" | "unpaid" | "unset";

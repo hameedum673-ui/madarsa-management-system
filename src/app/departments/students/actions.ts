@@ -73,6 +73,7 @@ interface StudentFields {
   admissionDate: string;
   address: string;
   district: string;
+  feeDiscount: number;
 }
 
 /** فارم کی جانچ — غلط ہو تو غلطی، درست ہو تو صاف شدہ کھیت (زبان کے مطابق) */
@@ -92,6 +93,8 @@ function validateFields(
   const admissionDate = clean(formData.get("admission_date"), 10);
   const address = clean(formData.get("address"), 500);
   const district = clean(formData.get("district"), 100);
+  const feeDiscountRaw = clean(formData.get("fee_discount"), 20);
+  const feeDiscount = feeDiscountRaw === "" ? 0 : Number(feeDiscountRaw);
 
   if (!name) return { error: t(lang, "student.err.name_required") };
   if (!fatherName) return { error: t(lang, "student.err.father_required") };
@@ -111,6 +114,8 @@ function validateFields(
     return { error: t(lang, "student.err.phone_invalid") };
   if (!validPhone(whatsappNumber))
     return { error: t(lang, "student.err.whatsapp_invalid") };
+  if (!Number.isFinite(feeDiscount) || feeDiscount < 0 || feeDiscount > 10000000)
+    return { error: t(lang, "student.err.fee_discount_invalid") };
 
   return {
     fields: {
@@ -126,6 +131,7 @@ function validateFields(
       admissionDate,
       address,
       district,
+      feeDiscount,
     },
   };
 }
@@ -188,9 +194,7 @@ export async function addStudent(formData: FormData): Promise<ActionResult> {
     .eq("madrasa_id", mine.madrasaId);
   const registrationNumber = String((count ?? 0) + 1).padStart(4, "0");
 
-  const { data, error } = await supabase
-    .from("students")
-    .insert({
+  const insertRow = {
       madrasa_id: mine.madrasaId,
       registration_number: registrationNumber,
       name: f.name,
@@ -207,9 +211,20 @@ export async function addStudent(formData: FormData): Promise<ActionResult> {
       district: f.district || null,
       photo_path: photoPath,
       status: "active",
-    })
+  };
+  let { data, error } = await supabase
+    .from("students")
+    .insert({ ...insertRow, fee_discount: f.feeDiscount })
     .select("id")
     .single();
+  if ((error as { code?: string } | null)?.code === "PGRST204") {
+    // SQL 079 نہ چلی ہو تو رعایت کے بغیر محفوظ کریں — اندراج نہ رکے
+    ({ data, error } = await supabase
+      .from("students")
+      .insert(insertRow)
+      .select("id")
+      .single());
+  }
 
   if (error || !data) {
     // نمبر ٹکرا جائے (دو لوگ ایک ساتھ لکھیں) تو دوبارہ کوشش کا کہیں
@@ -298,9 +313,7 @@ export async function updateStudent(
   }
 
   // RLS خود یقین دلاتی ہے کہ یہ طالبہ اسی مدرسے کی ہے
-  const { data, error } = await supabase
-    .from("students")
-    .update({
+  const updateRow = {
       name: f.name,
       father_name: f.fatherName,
       guardian_name: f.guardianName || null,
@@ -316,11 +329,24 @@ export async function updateStudent(
       status: status as StudentStatus,
       updated_at: new Date().toISOString(),
       ...(nextPhotoPath !== undefined ? { photo_path: nextPhotoPath } : {}),
-    })
+  };
+  let { data, error } = await supabase
+    .from("students")
+    .update({ ...updateRow, fee_discount: f.feeDiscount })
     .eq("id", id)
     .eq("madrasa_id", mine.madrasaId)
     .select("id, registration_number")
     .single();
+  if ((error as { code?: string } | null)?.code === "PGRST204") {
+    // SQL 079 نہ چلی ہو تو رعایت کے بغیر محفوظ کریں — اندراج نہ رکے
+    ({ data, error } = await supabase
+      .from("students")
+      .update(updateRow)
+      .eq("id", id)
+      .eq("madrasa_id", mine.madrasaId)
+      .select("id, registration_number")
+      .single());
+  }
 
   if (error || !data) {
     return { error: t(lang, "student.err.update_failed") };

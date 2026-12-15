@@ -208,6 +208,22 @@ export default function StudentForm({
             placeholder="03xx-xxxxxxx"
           />
         </label>
+
+        <label className="field">
+          <span className="field-label">{t(lang, "student.form.fee_discount")}</span>
+          <input
+            className="field-input"
+            name="fee_discount"
+            type="number"
+            min={0}
+            max={10000000}
+            step={1}
+            inputMode="numeric"
+            defaultValue={initial?.fee_discount ? initial.fee_discount : ""}
+            placeholder="0"
+          />
+          <span className="sub">{t(lang, "student.form.fee_discount_hint")}</span>
+        </label>
       </div>
 
       <label className="field field-full">
