@@ -312,3 +312,18 @@ export function classAttendanceMessage(args: {
   ];
   return lines.join("\n");
 }
+
+/** عطیہ دہندہ کو مجموعی شکریے کا پیغام (15-12-2026) */
+export function donorSummaryThanksMessage(args: {
+  madrasaName: string;
+  personName: string;
+  total: number;
+  count: number;
+}): string {
+  return (
+    `السلام علیکم ورحمة الله وبركاته! محترم ${args.personName} صاحب، ` +
+    `${args.madrasaName} آپ کے تعاون کا تہہ دل سے شکر گزار ہے۔ ` +
+    `آپ کی طرف سے اب تک ${args.count} بار کل ${money(args.total)} وصول ہوئے ہیں۔ ` +
+    `اللہ تعالیٰ آپ کے مال میں برکت عطا فرمائے اور اسے قبول فرمائے۔ جزاک الله خیرا!`
+  );
+}

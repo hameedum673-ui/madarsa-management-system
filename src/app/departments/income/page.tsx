@@ -287,6 +287,9 @@ export default async function IncomeHubPage() {
               <Link className="btn-primary" href="/departments/income/funds">
 {t(lang, "income.view_funds")}
               </Link>
+              <Link className="btn-ghost" href="/departments/income/donors">
+{t(lang, "donors.title")}
+              </Link>
             </div>
           </>
         ) : null}
