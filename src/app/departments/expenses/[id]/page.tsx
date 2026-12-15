@@ -171,17 +171,21 @@ export default async function ExpenseDetailPage({
         </div>
 
         <div className="receipt-foot">
-          <span>
+          <span className="receipt-sign-box">
             {receiptInfo.signatureUrl ? (
               <img className="sign-img" src={receiptInfo.signatureUrl} alt="" />
             ) : null}
-            {t(lang, "exam.result.sign_mohtamim")}
+            <span className="receipt-sign-label">
+              {t(lang, "exam.result.sign_mohtamim")}
+            </span>
           </span>
-          <span>
+          <span className="receipt-sign-box">
             {receiptInfo.stampUrl ? (
               <img className="stamp-img" src={receiptInfo.stampUrl} alt="" />
             ) : null}
-            {t(lang, "exam.result.sign_issued")}
+            <span className="receipt-sign-label">
+              {t(lang, "exam.result.sign_issued")}
+            </span>
           </span>
         </div>
 

@@ -14,6 +14,7 @@ import {
   getMyMadrasa,
   getMyMadrasaName,
   getMyMadrasaAddress,
+  getMyMadrasaReceiptInfo,
   type DepartmentId,
 } from "@/lib/students";
 import { feeForStudent, type FeeScheduleEntry } from "@/lib/feeSchedule";
@@ -53,6 +54,7 @@ export default async function FeeChallanPage({
   const allowedSections = await getMyAllowedSections(supabase);
   const madrasaName = (await getMyMadrasaName(supabase)) ?? t(lang, "app.name");
   const madrasaAddress = await getMyMadrasaAddress(supabase);
+  const receiptInfo = await getMyMadrasaReceiptInfo(supabase);
 
   const buildStudentsQuery = (columns: string) =>
     supabase
@@ -226,6 +228,32 @@ export default async function FeeChallanPage({
                     </div>
                   )}
                 </div>
+                <div className="receipt-foot">
+                  <span className="receipt-sign-box">
+                    {receiptInfo.signatureUrl ? (
+                      <img
+                        className="sign-img"
+                        src={receiptInfo.signatureUrl}
+                        alt=""
+                      />
+                    ) : null}
+                    <span className="receipt-sign-label">
+                      {t(lang, "exam.result.sign_mohtamim")}
+                    </span>
+                  </span>
+                  <span className="receipt-sign-box">
+                    {receiptInfo.stampUrl ? (
+                      <img
+                        className="stamp-img"
+                        src={receiptInfo.stampUrl}
+                        alt=""
+                      />
+                    ) : null}
+                    <span className="receipt-sign-label">
+                      {t(lang, "exam.result.sign_issued")}
+                    </span>
+                  </span>
+                </div>
                 <div className="form-actions no-print">
                   <SaveSlipImageButton
                     lang={lang}
@@ -255,6 +283,8 @@ export default async function FeeChallanPage({
                               ],
                             ] as [string, string][]),
                       ],
+                      signatureUrl: receiptInfo.signatureUrl,
+                      stampUrl: receiptInfo.stampUrl,
                       filename: `challan-${s.registration_number ?? s.id}-${month}.png`,
                     }}
                   />

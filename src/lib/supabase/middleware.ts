@@ -234,6 +234,8 @@ export async function updateSession(request: NextRequest) {
       url.pathname = "/";
       return NextResponse.redirect(url);
     }
+    // مالک کو ہر شعبے کی اجازت ہے — آگے کی جانچ عملے کے لیے ہے
+    if (isOwner) return supabaseResponse;
     // مرحلہ 47 — ملا ہوا بٹن: طلبہ یا داخلے میں سے ایک کی بھی اجازت
     // ہو تو کھلتا ہے؛ دونوں بند ہوں تو ڈیش بورڈ پر واپس۔
     if (slug === "admissions-students") {
@@ -243,7 +245,7 @@ export async function updateSession(request: NextRequest) {
           supabase.rpc("my_module_allowed", { p_module: "students" }),
           supabase.rpc("my_module_allowed", { p_module: "admissions" }),
         ]);
-      if (studentsAllowed === false && admissionsAllowed === false) {
+      if (studentsAllowed !== true && admissionsAllowed !== true) {
         const url = request.nextUrl.clone();
         url.pathname = "/";
         return NextResponse.redirect(url);
@@ -264,9 +266,9 @@ export async function updateSession(request: NextRequest) {
         supabase.rpc("my_module_allowed", { p_module: "idcards" }),
       ]);
       if (
-        studentsAllowed === false &&
-        admissionsAllowed === false &&
-        idcardsAllowed === false
+        studentsAllowed !== true &&
+        admissionsAllowed !== true &&
+        idcardsAllowed !== true
       ) {
         const url = request.nextUrl.clone();
         url.pathname = "/";
@@ -282,7 +284,8 @@ export async function updateSession(request: NextRequest) {
         .select("module, allowed")
         .eq("user_email", (user.email ?? "").toLowerCase())
         .in("module", ["att-staff", "att-teachers"]);
-      if (error || !data) return true;
+      // جانچ ناکام ہو تو اجازت نہیں (fail-closed)
+      if (error || !data) return false;
       const rows = data as { module: string; allowed: boolean }[];
       const own = rows.find((r) => r.module === "att-staff");
       if (own) return own.allowed !== false;
@@ -309,8 +312,8 @@ export async function updateSession(request: NextRequest) {
         attStaffAllowed(),
       ]);
       if (
-        attStudentsAllowed === false &&
-        attTeachersAllowed === false &&
+        attStudentsAllowed !== true &&
+        attTeachersAllowed !== true &&
         !attStaffOk
       ) {
         const url = request.nextUrl.clone();
@@ -328,7 +331,7 @@ export async function updateSession(request: NextRequest) {
           supabase.rpc("my_module_allowed", { p_module: "welfare" }),
           supabase.rpc("my_module_allowed", { p_module: "student-exp" }),
         ]);
-      if (welfareAllowed === false && studentExpAllowed === false) {
+      if (welfareAllowed !== true && studentExpAllowed !== true) {
         const url = request.nextUrl.clone();
         url.pathname = "/";
         return NextResponse.redirect(url);
@@ -351,10 +354,10 @@ export async function updateSession(request: NextRequest) {
         supabase.rpc("my_module_allowed", { p_module: "reports" }),
       ]);
       if (
-        monthlyAllowed === false &&
-        yearlyAllowed === false &&
-        finReportsAllowed === false &&
-        reportsAllowed === false
+        monthlyAllowed !== true &&
+        yearlyAllowed !== true &&
+        finReportsAllowed !== true &&
+        reportsAllowed !== true
       ) {
         const url = request.nextUrl.clone();
         url.pathname = "/";
@@ -379,10 +382,10 @@ export async function updateSession(request: NextRequest) {
         supabase.rpc("my_module_allowed", { p_module: "donations" }),
       ]);
       if (
-        incomeAllowed === false &&
-        zakatAllowed === false &&
-        ushrAllowed === false &&
-        donationsAllowed === false
+        incomeAllowed !== true &&
+        zakatAllowed !== true &&
+        ushrAllowed !== true &&
+        donationsAllowed !== true
       ) {
         const url = request.nextUrl.clone();
         url.pathname = "/";
@@ -406,9 +409,9 @@ export async function updateSession(request: NextRequest) {
         supabase.rpc("my_module_allowed", { p_module: "donations" }),
       ]);
       if (
-        zakatAllowed === false &&
-        ushrAllowed === false &&
-        donationsAllowed === false
+        zakatAllowed !== true &&
+        ushrAllowed !== true &&
+        donationsAllowed !== true
       ) {
         const url = request.nextUrl.clone();
         url.pathname = "/";
@@ -419,8 +422,9 @@ export async function updateSession(request: NextRequest) {
         "my_module_allowed",
         { p_module: slug },
       );
-      // فنکشن نہ چلا (migration ابھی نہیں چلی) تو اجازت ہے — پرانا کام نہیں رکتا
-      if (allowed === false) {
+      // جانچ ناکام ہو تو بھی اجازت نہیں (fail-closed) — مالک/ایڈمن
+      // اوپر سے ہی گزر چکے ہیں، اس لیے وہ تالے میں نہیں پھنستے
+      if (allowed !== true) {
         const url = request.nextUrl.clone();
         url.pathname = "/";
         return NextResponse.redirect(url);

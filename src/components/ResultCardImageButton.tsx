@@ -110,7 +110,7 @@ export default function ResultCardImageButton({
         54 + // کل/فیصد/مجموعہ کی پٹی
         14 +
         30 + // تقدیر
-        46 +
+        92 +
         28 + // دستخط
         34; // نیچے کی جگہ
 
@@ -330,7 +330,7 @@ export default function ResultCardImageButton({
         rightEdge,
         y + 22,
       );
-      y += 30 + 46;
+      y += 30 + 92;
 
       // مہر + دستخط — سفید پس منظر غائب (multiply)
       async function drawMark(

@@ -424,7 +424,7 @@ export async function voidSalaryPayment(
   let { data: row } = await supabase
     .from("salary_payments")
     .select(
-      "salary_month, expense_id, person_type, person_id, amount, advance_allocations",
+      "salary_month, payment_date, expense_id, person_type, person_id, amount, advance_allocations",
     )
     .eq("id", id)
     .eq("madrasa_id", mine.madrasaId)
@@ -434,7 +434,9 @@ export async function voidSalaryPayment(
     // SQL 080 سے پہلے کی ادائیگی — کٹوتی والا کھیت نہیں ہے
     ({ data: row } = await supabase
       .from("salary_payments")
-      .select("salary_month, expense_id, person_type, person_id, amount")
+      .select(
+        "salary_month, payment_date, expense_id, person_type, person_id, amount",
+      )
       .eq("id", id)
       .eq("madrasa_id", mine.madrasaId)
       .eq("status", "active")
@@ -444,13 +446,20 @@ export async function voidSalaryPayment(
     return { error: t(lang, "sal.err.void_not_found") };
   }
 
-  // مرحلہ 39 — بند مہینے کی ادائیگی منسوخ نہیں ہو سکتی
+  // مرحلہ 39 — بند مہینے کی ادائیگی منسوخ نہیں ہو سکتی: تنخواہ والا
+  // مہینہ بھی اور ادائیگی والا مہینہ بھی (جڑا واؤچر ادائیگی کی تاریخ
+  // کا ہے، اس لیے اس مہینے کا حساب بھی بدلتا ہے)
   if (
-    await isMonthClosed(
+    (await isMonthClosed(
       supabase,
       mine.madrasaId,
       row.salary_month as string,
-    )
+    )) ||
+    (await isMonthClosed(
+      supabase,
+      mine.madrasaId,
+      monthOfDate(row.payment_date as string),
+    ))
   ) {
     return { error: t(lang, "common.closed_month") };
   }

@@ -16,7 +16,7 @@ import { t, isLang, type Lang } from "@/i18n/dictionary";
 import { getMyMadrasa,
   type SectionId,
 } from "@/lib/students";
-import { isMonthClosed } from "@/lib/monthClosing";
+import { isMonthClosed, monthOfDate } from "@/lib/monthClosing";
 import {
   PAYMENT_METHODS,
   isValidMonth,
@@ -183,17 +183,23 @@ export async function voidFeePayment(
     return { error: t(lang, "common.not_allowed") };
   }
 
-  // مرحلہ 39 — بند مہینے کی رسید منسوخ نہیں ہو سکتی
+  // مرحلہ 39 — بند مہینے کی رسید منسوخ نہیں ہو سکتی: فیس والا
+  // مہینہ بھی اور ادائیگی والا مہینہ بھی (دونوں کے حساب بدلتے ہیں)
   const { data: row } = await supabase
     .from("fee_payments")
-    .select("fee_month, students(section)")
+    .select("fee_month, payment_date, students(section)")
     .eq("id", id)
     .eq("madrasa_id", mine.madrasaId)
     .eq("status", "active")
     .maybeSingle();
   if (
     row &&
-    (await isMonthClosed(supabase, mine.madrasaId, row.fee_month as string))
+    ((await isMonthClosed(supabase, mine.madrasaId, row.fee_month as string)) ||
+      (await isMonthClosed(
+        supabase,
+        mine.madrasaId,
+        monthOfDate(row.payment_date as string),
+      )))
   ) {
     return { error: t(lang, "common.closed_month") };
   }

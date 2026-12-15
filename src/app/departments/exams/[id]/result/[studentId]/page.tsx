@@ -18,7 +18,7 @@ import {
   t,
 } from "@/i18n/dictionary";
 import {
-  getMyMadrasaReceiptInfo,
+  getMadrasaReceiptInfo,
   type SectionId,
   type Student,
 } from "@/lib/students";
@@ -211,7 +211,9 @@ export default async function ExamResultPage({
         : urduNumber(marksBySubject[idx]),
   }));
 
-  const receiptInfo = await getMyMadrasaReceiptInfo(supabase);
+  // نام کی طرح پتہ/دستخط/مہر بھی امتحان والے مدرسے کے ہی ہوں —
+  // لاگ اِن صارف کسی اور مدرسے کا ہو تو اس کا پتہ/دستخط نہ آئے
+  const receiptInfo = await getMadrasaReceiptInfo(supabase, exam.madrasa_id);
   const imageData: ResultCardImageData = {
     madrasaName,
     madrasaAddress: receiptInfo.address,

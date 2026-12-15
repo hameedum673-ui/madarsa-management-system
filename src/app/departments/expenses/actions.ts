@@ -16,7 +16,10 @@ import { SECTION_IDS, getMyMadrasa, type SectionId } from "@/lib/students";
 import { isMonthClosed, monthOfDate } from "@/lib/monthClosing";
 import { todayInKarachi } from "@/lib/attendance";
 import { PAYMENT_METHODS, type PaymentMethod } from "@/lib/fees";
-import { EXPENSE_CATEGORIES, type ExpenseCategory } from "@/lib/expenses";
+import {
+  MANUAL_EXPENSE_CATEGORIES,
+  type ExpenseCategory,
+} from "@/lib/expenses";
 import { parseNumber } from "@/lib/parseNumber";
 
 type ActionResult = { ok: true; id?: string } | { error: string };
@@ -57,7 +60,7 @@ function validateFields(
   const section = clean(formData.get("section"), 20);
 
   if (!title) return { error: t(lang, "exp.err.title_required") };
-  if (!EXPENSE_CATEGORIES.includes(category as ExpenseCategory))
+  if (!MANUAL_EXPENSE_CATEGORIES.includes(category as ExpenseCategory))
     return { error: t(lang, "exp.err.category_invalid") };
   if (!Number.isInteger(amount) || amount < 1 || amount > 10000000)
     return { error: t(lang, "exp.err.amount_invalid") };

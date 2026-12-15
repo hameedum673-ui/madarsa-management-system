@@ -146,17 +146,25 @@ export const getMyMadrasaName = cache(
  * مدرسے کی معلومات رسید کے لیے — پتہ، لوگو، واٹس ایپ نمبر
  * جو نہ ہو وہ null، کسی اور مدرسے کی معلومات کبھی نہیں آتی۔
  */
-export const getMyMadrasaReceiptInfo = cache(
+export interface MadrasaReceiptInfo {
+  address: string | null;
+  logoUrl: string | null;
+  phone: string | null;
+  signatureUrl: string | null;
+  stampUrl: string | null;
+}
+
+/**
+ * کسی خاص مدرسے کی رسید معلومات (مثلاً امتحان والے مدرسے کی،
+ * لاگ اِن صارف کے مدرسے کی نہیں) — نہ ملے تو سب خالی، کسی اور
+ * مدرسے کا پتہ/دستخط کبھی نہیں آئے گا۔
+ */
+export const getMadrasaReceiptInfo = cache(
   async (
     supabase: ServerClient,
-  ): Promise<{
-    address: string | null;
-    logoUrl: string | null;
-    phone: string | null;
-    signatureUrl: string | null;
-    stampUrl: string | null;
-  }> => {
-    const empty = {
+    madrasaId: string,
+  ): Promise<MadrasaReceiptInfo> => {
+    const empty: MadrasaReceiptInfo = {
       address: null,
       logoUrl: null,
       phone: null,
@@ -164,19 +172,17 @@ export const getMyMadrasaReceiptInfo = cache(
       stampUrl: null,
     };
     try {
-      const mine = await getMyMadrasa(supabase);
-      if (!mine) return empty;
       let { data, error } = await supabase
         .from("madrasa_profile")
         .select("address, logo_url, whatsapp, signature_url, stamp_url")
-        .eq("madrasa_id", mine.madrasaId)
+        .eq("madrasa_id", madrasaId)
         .maybeSingle();
       if (error) {
         // SQL 074 نہ چلی ہو تو پرانے خانے ہی لے لیں
         const retry = await supabase
           .from("madrasa_profile")
           .select("address, logo_url, whatsapp")
-          .eq("madrasa_id", mine.madrasaId)
+          .eq("madrasa_id", madrasaId)
           .maybeSingle();
         data = retry.data as typeof data;
         error = retry.error;
@@ -191,6 +197,26 @@ export const getMyMadrasaReceiptInfo = cache(
         signatureUrl: clean(data.signature_url),
         stampUrl: clean(data.stamp_url),
       };
+    } catch {
+      return empty;
+    }
+  },
+);
+
+/** لاگ اِن صارف کے اپنے مدرسے کی رسید معلومات */
+export const getMyMadrasaReceiptInfo = cache(
+  async (supabase: ServerClient): Promise<MadrasaReceiptInfo> => {
+    const empty: MadrasaReceiptInfo = {
+      address: null,
+      logoUrl: null,
+      phone: null,
+      signatureUrl: null,
+      stampUrl: null,
+    };
+    try {
+      const mine = await getMyMadrasa(supabase);
+      if (!mine) return empty;
+      return await getMadrasaReceiptInfo(supabase, mine.madrasaId);
     } catch {
       return empty;
     }

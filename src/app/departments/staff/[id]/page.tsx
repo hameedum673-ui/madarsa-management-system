@@ -24,6 +24,7 @@ import { updateStaff } from "@/app/departments/staff/actions";
 import { getTeacherPhotoUrl } from "@/lib/photos";
 import {
   getMadrasaNameForMessage,
+  messagePhone,
   personContactMessage,
   whatsappLink,
 } from "@/lib/whatsapp";
@@ -120,6 +121,18 @@ export default async function StaffDetailPage({
     showSalaries = false;
   }
 
+  // WhatsApp رابطہ — نمبر درست نہ ہو تو بٹن ہی نہیں آئے گا
+  const contactPhone = messagePhone(null, member.phone);
+  const contactLink = contactPhone
+    ? whatsappLink(
+        contactPhone,
+        personContactMessage({
+          madrasaName: await getMadrasaNameForMessage(supabase),
+          personName: member.name,
+        }),
+      )
+    : null;
+
   return (
     <div className="module-view open">
       <div className="page-card">
@@ -135,18 +148,10 @@ export default async function StaffDetailPage({
           <Link className="btn-ghost" href={`/departments/idcards/staff/${member.id}`}>
             {t(lang, "idcard.make")}
           </Link>
-          {member.phone ? (
+          {contactLink ? (
             <a
               className="btn-whatsapp"
-              href={
-                whatsappLink(
-                  member.phone,
-                  personContactMessage({
-                    madrasaName: await getMadrasaNameForMessage(supabase),
-                    personName: member.name,
-                  }),
-                ) ?? "#"
-              }
+              href={contactLink}
               target="_blank"
               rel="noreferrer"
             >

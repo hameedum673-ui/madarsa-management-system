@@ -8,7 +8,7 @@
 import { cache } from "react";
 import { GROUPS } from "@/data/departments";
 import { SECTION_IDS, type SectionId } from "@/lib/students";
-import { isAppAdmin } from "@/lib/approval";
+import { isAppAdmin, isMadrasaOwner } from "@/lib/approval";
 import type { createClient } from "@/lib/supabase/server";
 
 type ServerClient = Awaited<ReturnType<typeof createClient>>;
@@ -39,7 +39,8 @@ export interface UserSectionRow {
 /**
  * مرحلہ 54 — موجودہ صارف کو کون سے شعبے (بنین / بنات) دیکھنے کی اجازت ہے۔
  * ایڈمن → دونوں؛ ورنہ user_sections کی بند والی قطاریں ہٹا دی جاتی ہیں۔
- * کسی غلطی پر پہلے سے دونوں (کبھی غلطی سے تالا نہیں لگے گا)۔
+ * جانچ ناکام ہو تو کوئی شعبہ نہیں (fail-closed) — البتہ مالک/ایڈمن
+ * کو دونوں ملتے ہیں تاکہ وہ خود تالے میں نہ پھنسے۔
  */
 const getMyAllowedSectionsCached = cache(
   async (supabase: ServerClient): Promise<Set<SectionId>> => {
@@ -50,17 +51,29 @@ const getMyAllowedSectionsCached = cache(
         data: { user },
       } = await supabase.auth.getUser();
       if (!user?.email) return all;
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("user_sections")
         .select("section, allowed")
         .eq("user_email", user.email.toLowerCase());
+      if (error) {
+        // جانچ ناکام — مالک کو دونوں، باقی کو کوئی شعبہ نہیں
+        return (await isMadrasaOwner(supabase))
+          ? all
+          : new Set<SectionId>();
+      }
       const rows = (data ?? []) as { section: string; allowed: boolean }[];
       for (const r of rows) {
         if (!r.allowed) all.delete(r.section as SectionId);
       }
       return all;
     } catch {
-      return all;
+      try {
+        if ((await isAppAdmin(supabase)) || (await isMadrasaOwner(supabase)))
+          return all;
+      } catch {
+        /* نیچے بند ہی رہے گا */
+      }
+      return new Set<SectionId>();
     }
   },
 );
@@ -93,7 +106,8 @@ export function getMySectionFilter(
 /**
  * مرحلہ 60 — سرور ایکشن کے شروع میں شعبے کی اجازت کی جانچ۔
  * ایڈمن → ہمیشہ اجازت؛ ورنہ my_module_allowed() کی RPC — بند شعبہ
- * ہو تو false۔ غلطی پر کھلا (middleware والا ہی اصول)۔
+ * ہو تو false۔ جانچ ناکام ہو تو اجازت نہیں (fail-closed) — البتہ
+ * مالک/ایڈمن کو اجازت رہتی ہے۔ عام حالت میں کوئی فرق نہیں۔
  */
 export const MODULE_DENIED_ERROR =
   "اس شعبے میں کام کرنے کی اجازت نہیں ہے۔";
@@ -171,9 +185,15 @@ export async function isModuleAllowedForMe(
     const { data, error } = await supabase.rpc("my_module_allowed", {
       p_module: moduleId,
     });
-    if (error) return true;
+    if (error) return await isMadrasaOwner(supabase);
     return data !== false;
   } catch {
-    return true;
+    try {
+      return (
+        (await isAppAdmin(supabase)) || (await isMadrasaOwner(supabase))
+      );
+    } catch {
+      return false;
+    }
   }
 }

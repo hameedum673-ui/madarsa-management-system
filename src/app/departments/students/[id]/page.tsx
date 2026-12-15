@@ -142,6 +142,23 @@ export default async function StudentDetailPage({
     showFees = false;
   }
 
+  // خوش آمدید کا WhatsApp — نمبر درست نہ ہو تو بٹن ہی نہیں آئے گا
+  const welcomePhone =
+    student.status === "active"
+      ? messagePhone(student.guardian_phone, student.whatsapp_number)
+      : null;
+  const welcomeLink = welcomePhone
+    ? whatsappLink(
+        welcomePhone,
+        welcomeMessage({
+          madrasaName: await getMadrasaNameForMessage(supabase),
+          studentName: student.name,
+          className: student.class_name ?? "—",
+          registrationNumber: student.registration_number,
+        }),
+      )
+    : null;
+
   return (
     <div className="module-view open">
       <div className="page-card">
@@ -157,22 +174,11 @@ export default async function StudentDetailPage({
           </span>
         </div>
 
-        {student.status === "active" &&
-        messagePhone(student.guardian_phone, student.whatsapp_number) ? (
+        {welcomeLink ? (
           <div className="form-actions no-print">
             <a
               className="btn-whatsapp"
-              href={
-                whatsappLink(
-                  messagePhone(student.guardian_phone, student.whatsapp_number),
-                  welcomeMessage({
-                    madrasaName: await getMadrasaNameForMessage(supabase),
-                    studentName: student.name,
-                    className: student.class_name ?? "—",
-                    registrationNumber: student.registration_number,
-                  }),
-                ) ?? "#"
-              }
+              href={welcomeLink}
               target="_blank"
               rel="noreferrer"
             >

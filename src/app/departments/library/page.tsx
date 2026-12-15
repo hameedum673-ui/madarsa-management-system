@@ -106,38 +106,40 @@ export default async function LibraryPage({
             {books.length === 0 ? (
               <p className="empty-state">{t(lang, "library.empty")}</p>
             ) : (
-              <table className="tbl">
-                <thead>
-                  <tr>
-                    <th>{t(lang, "library.col.title")}</th>
-                    <th>{t(lang, "library.col.author")}</th>
-                    <th>{t(lang, "col.type")}</th>
-                    <th>{t(lang, "library.col.quantity")}</th>
-                    <th>{t(lang, "library.col.shelf")}</th>
-                    <th>{t(lang, "col.status")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {books.map((b) => (
-                    <tr key={b.id}>
-                      <td>
-                        <Link href={`/departments/library/${b.id}`}>
-                          {b.title}
-                        </Link>
-                      </td>
-                      <td>{b.author ?? "—"}</td>
-                      <td>{t(lang, `library.cat.${b.category}`)}</td>
-                      <td>{b.quantity}</td>
-                      <td>{b.shelf ?? "—"}</td>
-                      <td>
-                        <span className="badge">
-                          {t(lang, `library.status.${b.status}`)}
-                        </span>
-                      </td>
+              <div className="tbl-wrap">
+                <table className="tbl">
+                  <thead>
+                    <tr>
+                      <th>{t(lang, "library.col.title")}</th>
+                      <th>{t(lang, "library.col.author")}</th>
+                      <th>{t(lang, "col.type")}</th>
+                      <th>{t(lang, "library.col.quantity")}</th>
+                      <th>{t(lang, "library.col.shelf")}</th>
+                      <th>{t(lang, "col.status")}</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {books.map((b) => (
+                      <tr key={b.id}>
+                        <td>
+                          <Link href={`/departments/library/${b.id}`}>
+                            {b.title}
+                          </Link>
+                        </td>
+                        <td>{b.author ?? "—"}</td>
+                        <td>{t(lang, `library.cat.${b.category}`)}</td>
+                        <td>{b.quantity}</td>
+                        <td>{b.shelf ?? "—"}</td>
+                        <td>
+                          <span className="badge">
+                            {t(lang, `library.status.${b.status}`)}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </>
         )}

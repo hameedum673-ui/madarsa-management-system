@@ -135,31 +135,33 @@ export default async function BookDetailPage({
             <h3 className="form-section-title">
               {t(lang, "library.borrowers_now")}
             </h3>
-            <table className="tbl">
-              <thead>
-                <tr>
-                  <th>{t(lang, "col.name")}</th>
-                  <th>{t(lang, "library.col.issued_at")}</th>
-                  <th>{t(lang, "library.col.due_date")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {activeIssues.map((issue) => {
-                  const person = borrowerNames.get(issue.borrower_id);
-                  return (
-                    <tr key={issue.id}>
-                      <td>
-                        {person
-                          ? `${person.name} (${t(lang, `library.borrower.${issue.borrower_type}`)}${person.detail ? ` — ${person.detail}` : ""})`
-                          : t(lang, `library.borrower.${issue.borrower_type}`)}
-                      </td>
-                      <td>{issue.issued_at}</td>
-                      <td>{issue.due_date ?? "—"}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+            <div className="tbl-wrap">
+              <table className="tbl">
+                <thead>
+                  <tr>
+                    <th>{t(lang, "col.name")}</th>
+                    <th>{t(lang, "library.col.issued_at")}</th>
+                    <th>{t(lang, "library.col.due_date")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {activeIssues.map((issue) => {
+                    const person = borrowerNames.get(issue.borrower_id);
+                    return (
+                      <tr key={issue.id}>
+                        <td>
+                          {person
+                            ? `${person.name} (${t(lang, `library.borrower.${issue.borrower_type}`)}${person.detail ? ` — ${person.detail}` : ""})`
+                            : t(lang, `library.borrower.${issue.borrower_type}`)}
+                        </td>
+                        <td>{issue.issued_at}</td>
+                        <td>{issue.due_date ?? "—"}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </>
         ) : null}
 

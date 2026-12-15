@@ -91,34 +91,36 @@ export default async function NoticesPage({
             {notices.length === 0 ? (
               <p className="empty-state">{t(lang, "notices.empty")}</p>
             ) : (
-              <table className="tbl">
-                <thead>
-                  <tr>
-                    <th>{t(lang, "notices.col_title")}</th>
-                    <th>{t(lang, "col.type")}</th>
-                    <th>{t(lang, "col.date")}</th>
-                    <th>{t(lang, "col.status")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {notices.map((n) => (
-                    <tr key={n.id}>
-                      <td>
-                        <Link href={`/departments/notices/${n.id}`}>
-                          {n.title}
-                        </Link>
-                      </td>
-                      <td>{t(lang, `notice.kind.${n.kind}`)}</td>
-                      <td>{formatDate(n.notice_date)}</td>
-                      <td>
-                        <span className="badge">
-                          {t(lang, `library.status.${n.status}`)}
-                        </span>
-                      </td>
+              <div className="tbl-wrap">
+                <table className="tbl">
+                  <thead>
+                    <tr>
+                      <th>{t(lang, "notices.col_title")}</th>
+                      <th>{t(lang, "col.type")}</th>
+                      <th>{t(lang, "col.date")}</th>
+                      <th>{t(lang, "col.status")}</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {notices.map((n) => (
+                      <tr key={n.id}>
+                        <td>
+                          <Link href={`/departments/notices/${n.id}`}>
+                            {n.title}
+                          </Link>
+                        </td>
+                        <td>{t(lang, `notice.kind.${n.kind}`)}</td>
+                        <td>{formatDate(n.notice_date)}</td>
+                        <td>
+                          <span className="badge">
+                            {t(lang, `library.status.${n.status}`)}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </>
         )}

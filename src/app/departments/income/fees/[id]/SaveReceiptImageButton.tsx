@@ -110,7 +110,8 @@ export default function SaveReceiptImageButton({
       const scale = 2;
       const W = 430;
       const headerH = data.madrasaAddress ? 158 : 128;
-      const H = headerH + 64 + rows.length * 38 + 96;
+      // آخری 156 میں دستخط/مہر کی جگہ (لائن سے اوپر) بھی شامل ہے
+      const H = headerH + 64 + rows.length * 38 + 156;
       const canvas = document.createElement("canvas");
       canvas.width = W * scale;
       canvas.height = H * scale;

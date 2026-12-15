@@ -18,7 +18,7 @@ import VoidButton from "@/app/departments/salaries/[id]/VoidButton";
 import SaveSlipImageButton, {
   type SlipImageData,
 } from "@/components/SaveSlipImageButton";
-import { salaryMessage, whatsappLink } from "@/lib/whatsapp";
+import { messagePhone, salaryMessage, whatsappLink } from "@/lib/whatsapp";
 import { urduDateFromDate, urduNumber } from "@/lib/urduFormat";
 
 function formatDate(value: string | null): string {
@@ -157,6 +157,21 @@ export default async function SalaryDetailPage({
     filename: `salary-${record.salary_month}.png`,
   };
 
+  // تنخواہ کا WhatsApp — نمبر درست نہ ہو تو بٹن ہی نہیں آئے گا
+  const salaryPhone =
+    record.status === "active" ? messagePhone(null, personPhone) : null;
+  const salaryLink = salaryPhone
+    ? whatsappLink(
+        salaryPhone,
+        salaryMessage({
+          madrasaName,
+          personName,
+          monthUrdu: formatMonthUrdu(record.salary_month),
+          amount: netAmount,
+        }),
+      )
+    : null;
+
   return (
     <div className="module-view open">
       <div className="page-card receipt receipt-slip">
@@ -256,36 +271,30 @@ export default async function SalaryDetailPage({
         </div>
 
         <div className="receipt-foot">
-          <span>
+          <span className="receipt-sign-box">
             {receiptInfo.signatureUrl ? (
               <img className="sign-img" src={receiptInfo.signatureUrl} alt="" />
             ) : null}
-            {t(lang, "exam.result.sign_mohtamim")}
+            <span className="receipt-sign-label">
+              {t(lang, "exam.result.sign_mohtamim")}
+            </span>
           </span>
-          <span>
+          <span className="receipt-sign-box">
             {receiptInfo.stampUrl ? (
               <img className="stamp-img" src={receiptInfo.stampUrl} alt="" />
             ) : null}
-            {t(lang, "exam.result.sign_issued")}
+            <span className="receipt-sign-label">
+              {t(lang, "exam.result.sign_issued")}
+            </span>
           </span>
         </div>
 
         <div className="form-actions no-print">
           <SaveSlipImageButton data={imageData} lang={lang} />
-          {record.status === "active" && personPhone ? (
+          {salaryLink ? (
             <a
               className="btn-whatsapp"
-              href={
-                whatsappLink(
-                  personPhone,
-                  salaryMessage({
-                    madrasaName,
-                    personName,
-                    monthUrdu: formatMonthUrdu(record.salary_month),
-                    amount: netAmount,
-                  }),
-                ) ?? "#"
-              }
+              href={salaryLink}
               target="_blank"
               rel="noreferrer"
             >

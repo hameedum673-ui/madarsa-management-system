@@ -29,6 +29,12 @@ export const EXPENSE_CATEGORIES: ExpenseCategory[] = [
   "other",
 ];
 
+/** دستی خرچ کی مدیں — "تنخواہ" نہیں: تنخواہ کا واؤچر تنخواہ دیتے
+ * وقت خود بنتا ہے، دستی اندراج سے دوہرا حساب ہو جاتا تھا۔
+ * پرانے تنخواہ واؤچر ویسے ہی دکھتے رہیں گے (مد اور نام موجود ہیں)۔ */
+export const MANUAL_EXPENSE_CATEGORIES: ExpenseCategory[] =
+  EXPENSE_CATEGORIES.filter((c) => c !== "salary");
+
 export const EXPENSE_CATEGORY_LABELS: Record<ExpenseCategory, string> = {
   salary: "تنخواہ",
   electricity: "بجلی",

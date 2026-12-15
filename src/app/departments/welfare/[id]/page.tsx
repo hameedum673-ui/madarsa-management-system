@@ -81,6 +81,7 @@ export default async function WelfareDetailPage({
 
   // مرحلہ 40 — تصویر کے لیے وہی قطاریں جو صفحے پر ہیں
   const imageRows: [string, string][] = [
+    [t(lang, "exp.col_voucher"), voucherNumber],
     [t(lang, "col.student"), record.students?.name ?? "—"],
     [t(lang, "col.father"), record.students?.father_name ?? "—"],
     [t(lang, "col.reg"), record.students?.registration_number ?? "—"],
@@ -182,17 +183,21 @@ export default async function WelfareDetailPage({
         </div>
 
         <div className="receipt-foot">
-          <span>
+          <span className="receipt-sign-box">
             {receiptInfo.signatureUrl ? (
               <img className="sign-img" src={receiptInfo.signatureUrl} alt="" />
             ) : null}
-            {t(lang, "exam.result.sign_mohtamim")}
+            <span className="receipt-sign-label">
+              {t(lang, "exam.result.sign_mohtamim")}
+            </span>
           </span>
-          <span>
+          <span className="receipt-sign-box">
             {receiptInfo.stampUrl ? (
               <img className="stamp-img" src={receiptInfo.stampUrl} alt="" />
             ) : null}
-            {t(lang, "exam.result.sign_issued")}
+            <span className="receipt-sign-label">
+              {t(lang, "exam.result.sign_issued")}
+            </span>
           </span>
         </div>
 

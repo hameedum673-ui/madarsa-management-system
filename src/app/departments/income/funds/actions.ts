@@ -10,8 +10,10 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { SECTION_IDS, getMyMadrasa, type SectionId } from "@/lib/students";
-import { getMyAllowedSections } from "@/lib/permissions";
-import { isAppAdmin } from "@/lib/approval";
+import {
+  getMyAllowedSections,
+  isModuleAllowedForMe,
+} from "@/lib/permissions";
 import { isMonthClosed, monthOfDate } from "@/lib/monthClosing";
 import { todayInKarachi } from "@/lib/attendance";
 import { PAYMENT_METHODS, type PaymentMethod } from "@/lib/fees";
@@ -122,15 +124,10 @@ export async function addFundRecord(
   const mine = await getMyMadrasa(supabase);
   if (!mine) return { error: t(lang, "common.not_logged_in") };
 
-  // اس مد کی اجازت ہے؟ (ایڈمن کو سب کی اجازت ہے)
-  const admin = await isAppAdmin(supabase);
-  if (!admin) {
-    const { data: allowed } = await supabase.rpc("my_module_allowed", {
-      p_module: FUND_MODULE[f.fund],
-    });
-    if (allowed === false) {
-      return { error: t(lang, "funds.err.fund_denied") };
-    }
+  // اس مد کی اجازت ہے؟ (ایڈمن/مالک کو سب کی اجازت؛ جانچ ناکام
+  // ہو تو اجازت نہیں — fail-closed والا مشترکہ مددگار)
+  if (!(await isModuleAllowedForMe(supabase, FUND_MODULE[f.fund]))) {
+    return { error: t(lang, "funds.err.fund_denied") };
   }
   // مرحلہ 62 — شعبہ بند ہو تو اس شعبے میں اندراج نہیں ہو سکتا
   const allowedSections = await getMyAllowedSections(supabase);

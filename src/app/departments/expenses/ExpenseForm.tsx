@@ -11,7 +11,7 @@ import { todayInKarachi } from "@/lib/attendance";
 import { t, type Lang } from "@/i18n/dictionary";
 import { PAYMENT_METHODS } from "@/lib/fees";
 import { SECTION_IDS } from "@/lib/students";
-import { EXPENSE_CATEGORIES } from "@/lib/expenses";
+import { MANUAL_EXPENSE_CATEGORIES } from "@/lib/expenses";
 
 type FormAction = (
   formData: FormData,
@@ -66,7 +66,7 @@ export default function ExpenseForm({
         <label className="field">
           <span className="field-label">{t(lang, "expense.form.category")}</span>
           <select className="field-input" name="category" required>
-            {EXPENSE_CATEGORIES.map((c) => (
+            {MANUAL_EXPENSE_CATEGORIES.map((c) => (
               <option key={c} value={c}>
                 {t(lang, `exp.cat.${c}`)}
               </option>

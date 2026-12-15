@@ -114,45 +114,47 @@ export default async function DocumentsPage({
             {documents.length === 0 ? (
               <p className="empty-state">{t(lang, "docs.empty")}</p>
             ) : (
-              <table className="tbl">
-                <thead>
-                  <tr>
-                    <th>{t(lang, "notices.col_title")}</th>
-                    <th>{t(lang, "col.type")}</th>
-                    <th>{t(lang, "docs.col_expiry")}</th>
-                    <th>{t(lang, "col.status")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {documents.map((d) => (
-                    <tr key={d.id}>
-                      <td>
-                        <Link href={`/departments/documents/${d.id}`}>
-                          {d.title}
-                        </Link>
-                        {docsWithFiles.has(d.id) ? (
-                          <>
-                            {" "}
-                            <span className="badge">{t(lang, "docs.file_badge")}</span>
-                          </>
-                        ) : null}
-                      </td>
-                      <td>{t(lang, `doc.type.${d.doc_type}`)}</td>
-                      <td>
-                        {formatDate(d.expiry_date)}
-                        {isExpired(d, today)
-                          ? ` — ${t(lang, "doc.status.expired")}`
-                          : ""}
-                      </td>
-                      <td>
-                        <span className="badge">
-                          {t(lang, `doc.status.${d.status}`)}
-                        </span>
-                      </td>
+              <div className="tbl-wrap">
+                <table className="tbl">
+                  <thead>
+                    <tr>
+                      <th>{t(lang, "notices.col_title")}</th>
+                      <th>{t(lang, "col.type")}</th>
+                      <th>{t(lang, "docs.col_expiry")}</th>
+                      <th>{t(lang, "col.status")}</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {documents.map((d) => (
+                      <tr key={d.id}>
+                        <td>
+                          <Link href={`/departments/documents/${d.id}`}>
+                            {d.title}
+                          </Link>
+                          {docsWithFiles.has(d.id) ? (
+                            <>
+                              {" "}
+                              <span className="badge">{t(lang, "docs.file_badge")}</span>
+                            </>
+                          ) : null}
+                        </td>
+                        <td>{t(lang, `doc.type.${d.doc_type}`)}</td>
+                        <td>
+                          {formatDate(d.expiry_date)}
+                          {isExpired(d, today)
+                            ? ` — ${t(lang, "doc.status.expired")}`
+                            : ""}
+                        </td>
+                        <td>
+                          <span className="badge">
+                            {t(lang, `doc.status.${d.status}`)}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
           </>
         )}

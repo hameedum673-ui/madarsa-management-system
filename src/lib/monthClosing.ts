@@ -1,8 +1,9 @@
 /**
  * مرحلہ 39 — مہینے کی بندش کے مشترکہ مددگار
  * بند مہینے میں مالیاتی اندراج (نیا یا منسوخ) نہیں ہو سکتا۔
- * ناکامی پر بندش "کھلا" مانتی ہے تاکہ پرانی میز (migration سے پہلے)
- * کی وجہ سے کوئی کام نہ رکے۔
+ * جانچ ناکام ہو تو بند مانا جاتا ہے (fail-closed) — غلطی کی حالت
+ * میں بند مہینے کا حساب بدلنے سے بہتر ہے کام رک جائے اور دوبارہ
+ * کوشش ہو۔ عام حالت میں کوئی فرق نہیں۔
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { SectionId } from "@/lib/students";
@@ -19,22 +20,23 @@ export function monthOfDate(date: string): string {
 
 type Client = SupabaseClient;
 
-/** کیا یہ مہینہ بند ہے؟ (میز نہ ہو یا غلطی ہو تو کھلا مانا جاتا ہے) */
+/** کیا یہ مہینہ بند ہے؟ (جانچ میں غلطی ہو تو بند مانا جاتا ہے) */
 export async function isMonthClosed(
   supabase: Client,
   madrasaId: string,
   month: string,
 ): Promise<boolean> {
   try {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("month_closings")
       .select("is_closed")
       .eq("madrasa_id", madrasaId)
       .eq("month", month)
       .maybeSingle();
+    if (error) return true;
     return (data as { is_closed: boolean } | null)?.is_closed === true;
   } catch {
-    return false;
+    return true;
   }
 }
 

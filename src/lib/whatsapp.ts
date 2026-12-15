@@ -23,6 +23,8 @@ export function normalizePhoneForWhatsApp(
 ): string | null {
   if (!phone) return null;
   const digits = normalizeDigits(phone).replace(/\D/g, "");
+  // 0092 والا بین الاقوامی انداز بھی چلے (0092 + 10 ہندسے)
+  if (/^0092\d{10}$/.test(digits)) return digits.slice(2);
   if (/^92\d{10}$/.test(digits)) return digits;
   if (/^0\d{10}$/.test(digits)) return `92${digits.slice(1)}`;
   if (/^3\d{9}$/.test(digits)) return `92${digits}`;
@@ -37,9 +39,14 @@ export function messagePhone(
   guardianPhone: string | null | undefined,
   whatsappNumber: string | null | undefined,
 ): string | null {
-  const preferred =
-    (whatsappNumber ?? "").trim() || (guardianPhone ?? "").trim();
-  return preferred || null;
+  // واٹس ایپ نمبر درست ہو تو وہی؛ غلط لکھا ہو تو رابطہ نمبر آزمائیں —
+  // غلط واٹس ایپ نمبر درست رابطہ نمبر کو روکے نہیں۔ دونوں غلط ہوں
+  // تو null، تاکہ مردہ (خالی صفحہ کھولنے والا) بٹن ہی نہ بنے۔
+  if (normalizePhoneForWhatsApp(whatsappNumber))
+    return (whatsappNumber ?? "").trim();
+  if (normalizePhoneForWhatsApp(guardianPhone))
+    return (guardianPhone ?? "").trim();
+  return null;
 }
 
 /** WhatsApp کھولنے والا لنک — نمبر درست نہ ہو تو null */
