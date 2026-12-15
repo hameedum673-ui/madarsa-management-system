@@ -19,6 +19,8 @@ import {
   type ReportStudent,
 } from "@/lib/attendance";
 import {
+  getMyMadrasaName,
+  getMyMadrasaAddress,
   DEPARTMENT_IDS,
   SECTION_IDS,
   type SectionId,
@@ -54,11 +56,15 @@ export default async function ClassAttendanceReportPage({
       ? sp.department
       : "all";
   const supabase = await createClient();
-  const [allowedSections, lang, classes] = await Promise.all([
-    getMyAllowedSections(supabase),
-    getMyLanguage(),
-    getActiveClasses(supabase),
-  ]);
+  const [allowedSections, lang, classes, madrasaNameRaw, madrasaAddress] =
+    await Promise.all([
+      getMyAllowedSections(supabase),
+      getMyLanguage(),
+      getActiveClasses(supabase),
+      getMyMadrasaName(supabase),
+      getMyMadrasaAddress(supabase),
+    ]);
+  const madrasaName = madrasaNameRaw ?? t(lang, "app.name");
   const rawSection = sp.section ?? "all";
   const section: SectionId | "all" =
     (SECTION_IDS as string[]).includes(rawSection) &&
@@ -126,8 +132,11 @@ export default async function ClassAttendanceReportPage({
         </div>
 
         <div className="print-only print-sheet-head">
-          <h2>{t(lang, "att.report.title")}</h2>
-          <p>{formatDate(date)}</p>
+          <h2>{madrasaName}</h2>
+          {madrasaAddress ? <p>{madrasaAddress}</p> : null}
+          <p>
+            {t(lang, "att.report.title")} — {formatDate(date)}
+          </p>
         </div>
 
         {tableMissing ? (

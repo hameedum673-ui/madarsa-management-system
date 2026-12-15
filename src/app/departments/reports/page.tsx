@@ -24,6 +24,7 @@ import {
   DEPARTMENT_IDS,
   SECTION_IDS,
   getMyMadrasaName,
+  getMyMadrasaAddress,
   type DepartmentId,
   type SectionId,
 } from "@/lib/students";
@@ -53,9 +54,10 @@ export default async function ReportsPage({
   const money = (value: number): string =>
     t(lang, "common.money", { n: value.toLocaleString("ur-PK") });
   // مرحلہ 55 — چنا ہوا شعبہ (بنین / بنات / سب)
-  const [allowedSections, madrasaNameRaw] = await Promise.all([
+  const [allowedSections, madrasaNameRaw, madrasaAddress] = await Promise.all([
     getMyAllowedSections(supabase),
     getMyMadrasaName(supabase),
+    getMyMadrasaAddress(supabase),
   ]);
   const madrasaName = madrasaNameRaw ?? t(lang, "app.name");
   const sp = await searchParams;
@@ -335,6 +337,7 @@ export default async function ReportsPage({
         </div>
         <div className="print-only print-box">
           <h2>{madrasaName}</h2>
+          {madrasaAddress ? <p>{madrasaAddress}</p> : null}
           <p>
             {t(lang, "hub.reports")} — {formatMonthUrdu(month)}
             {section !== "all"

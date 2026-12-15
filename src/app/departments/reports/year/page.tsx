@@ -10,7 +10,7 @@ import BackButton from "@/components/BackButton";
 import PrintButton from "@/components/PrintButton";
 import { createClient } from "@/lib/supabase/server";
 import { getMyAllowedSections, getMySectionFilter } from "@/lib/permissions";
-import { getMyMadrasa } from "@/lib/students";
+import { getMyMadrasa, getMyMadrasaName, getMyMadrasaAddress } from "@/lib/students";
 import { buildYearSummary, getAllAcademicYears } from "@/lib/academicYears";
 import { SECTION_IDS, type SectionId } from "@/lib/students";
 import YearReportFilters from "./YearReportFilters";
@@ -23,10 +23,13 @@ export default async function YearReportPage({
   searchParams: Promise<{ year?: string; section?: string }>;
 }) {
   const supabase = await createClient();
-  const [allowedSections, lang] = await Promise.all([
+  const [allowedSections, lang, madrasaNameRaw, madrasaAddress] = await Promise.all([
     getMyAllowedSections(supabase),
     getMyLanguage(),
+    getMyMadrasaName(supabase),
+    getMyMadrasaAddress(supabase),
   ]);
+  const madrasaName = madrasaNameRaw ?? t(lang, "app.name");
   const mine = await getMyMadrasa(supabase);
   const years = mine
     ? await getAllAcademicYears(supabase, mine.madrasaId)
@@ -94,8 +97,11 @@ export default async function YearReportPage({
         </div>
 
         <div className="print-only print-sheet-head">
-          <h2>{t(lang, "year_report.title")}</h2>
-          <p>{year.label}</p>
+          <h2>{madrasaName}</h2>
+          {madrasaAddress ? <p>{madrasaAddress}</p> : null}
+          <p>
+            {t(lang, "year_report.title")} — {year.label}
+          </p>
         </div>
 
         <YearReportFilters

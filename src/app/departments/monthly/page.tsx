@@ -35,6 +35,7 @@ import { getBalanceBefore, isMonthClosed } from "@/lib/monthClosing";
 import {
   getMyMadrasa,
   getMyMadrasaName,
+  getMyMadrasaAddress,
   SECTION_IDS,
   SECTION_LABELS,
   type SectionId,
@@ -60,9 +61,10 @@ export default async function MonthlyPage({
   const supabase = await createClient();
   const lang = await getMyLanguage();
   // پرنٹ والے سرنامے کے لیے مدرسے کا نام + اجازت والے شعبے — ایک ساتھ
-  const [madrasaNameRaw, allowedSections] = await Promise.all([
+  const [madrasaNameRaw, allowedSections, madrasaAddress] = await Promise.all([
     getMyMadrasaName(supabase),
     getMyAllowedSections(supabase),
+    getMyMadrasaAddress(supabase),
   ]);
   const madrasaName = madrasaNameRaw ?? t(lang, "app.name");
   // مرحلہ 55 — چنا ہوا شعبہ (بنین / بنات / سب)
@@ -271,6 +273,7 @@ export default async function MonthlyPage({
         {/* پرنٹ والا سرنامہ — مدرسے کا نام، مہینہ، شعبہ */}
         <div className="print-only print-box">
           <h2>{madrasaName}</h2>
+          {madrasaAddress ? <p>{madrasaAddress}</p> : null}
           <p>
             {t(lang, "monthly.title")} — {formatMonthUrdu(month)}
             {section !== "all"

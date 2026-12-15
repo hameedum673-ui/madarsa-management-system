@@ -14,6 +14,7 @@ import { createClient } from "@/lib/supabase/server";
 import {
   SECTION_IDS,
   getMyMadrasaName,
+  getMyMadrasaAddress,
   type SectionId,
 } from "@/lib/students";
 import {
@@ -64,9 +65,10 @@ export default async function FinReportsPage({
 
   const supabase = await createClient();
   // پرنٹ والے سرنامے کے لیے مدرسے کا نام + اجازت والے شعبے — ایک ساتھ
-  const [madrasaNameRaw, allowedSections] = await Promise.all([
+  const [madrasaNameRaw, allowedSections, madrasaAddress] = await Promise.all([
     getMyMadrasaName(supabase),
     getMyAllowedSections(supabase),
+    getMyMadrasaAddress(supabase),
   ]);
   const madrasaName = madrasaNameRaw ?? t(lang, "app.name");
   // مرحلہ 55 — چنا ہوا شعبہ (بنین / بنات / سب)
@@ -200,6 +202,7 @@ export default async function FinReportsPage({
         {/* پرنٹ والا سرنامہ — مدرسے کا نام، تاریخ کی حد، شعبہ */}
         <div className="print-only print-box">
           <h2>{madrasaName}</h2>
+          {madrasaAddress ? <p>{madrasaAddress}</p> : null}
           <p>
             {t(lang, "finreports.title")} —{" "}
             {t(lang, "finreports.range", {

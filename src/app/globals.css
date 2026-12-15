@@ -553,6 +553,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:.92rem}
 .result-emblem{text-align:center;color:var(--navy);margin-bottom:8px}
 .result-emblem svg{width:44px;height:44px;stroke:var(--navy)}
 .result-head-box{display:block;width:fit-content;margin:0 auto;border:2px solid var(--navy);box-shadow:3px 3px 0 var(--gold-soft);padding:8px 22px;font-size:1.35rem;font-weight:700;color:var(--navy);text-align:center}
+.result-address{text-align:center;color:var(--muted,#5d6f86);margin:8px 0 0;font-size:.95rem}
 .result-exam{text-align:center;font-size:1.15rem;font-weight:700;color:var(--navy);margin:14px 0 2px}
 .result-year{text-align:center;color:var(--muted);margin:0 0 14px}
 .result-fields{display:grid;grid-template-columns:1fr 1fr;gap:6px 28px;margin:0 0 16px}

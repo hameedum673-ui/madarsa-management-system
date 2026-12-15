@@ -14,6 +14,7 @@ import {
   DEPARTMENT_IDS,
   SECTION_IDS,
   getMyMadrasa,
+  getMyMadrasaAddress,
   type DepartmentId,
   type SectionId,
   type Student,
@@ -173,6 +174,7 @@ export default async function StudentsPrintPage({
 
   // مدرسے کا نام سرنامے کے لیے (تفصیلی صفحوں والا طریقہ)
   let madrasaName = t(lang, "app.name");
+  const madrasaAddress = await getMyMadrasaAddress(supabase);
   const mine = await getMyMadrasa(supabase);
   if (mine) {
     const { data: madrasa } = await supabase
@@ -281,6 +283,7 @@ export default async function StudentsPrintPage({
         {/* پرنٹ والی شیٹ کا سرنامہ (صرف پرنٹ میں دکھتا ہے) */}
         <div className="print-only print-sheet-head">
           <h2>{madrasaName}</h2>
+          {madrasaAddress ? <p>{madrasaAddress}</p> : null}
           <p>
             {t(lang, "students.roster_title")} — {metaLine}
           </p>

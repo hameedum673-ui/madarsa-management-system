@@ -13,6 +13,7 @@ import { t, type Lang } from "@/i18n/dictionary";
 
 export interface ResultCardImageData {
   madrasaName: string;
+  madrasaAddress?: string | null;
   examName: string;
   /** بنین / بنات */
   sectionLabel: string;
@@ -94,6 +95,7 @@ export default function ResultCardImageButton({
       const H =
         34 + // اوپر کی جگہ
         58 + // سرنامے کا ڈبہ
+        (data.madrasaAddress ? 28 : 0) + // پتہ
         18 +
         30 + // امتحان کی سطر
         28 + // شعبہ + سال کی سطر
@@ -146,7 +148,14 @@ export default function ResultCardImageButton({
       ctx.fillStyle = NAVY;
       ctx.textAlign = "center";
       ctx.fillText(data.madrasaName, W / 2, y + 38);
-      y += headH + 18;
+      y += headH;
+      if (data.madrasaAddress) {
+        fitFont(ctx, data.madrasaAddress, 19, W - 140, 400);
+        ctx.fillStyle = MUTED;
+        ctx.fillText(data.madrasaAddress, W / 2, y + 24);
+        y += 28;
+      }
+      y += 18;
 
       // امتحان کی سطر
       const examLine = t(lang, "result.png.exam_line", {

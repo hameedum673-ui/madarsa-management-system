@@ -9,7 +9,7 @@ import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getMyAllowedSections } from "@/lib/permissions";
 import { getMyLanguage } from "@/lib/language";
-import type { Student } from "@/lib/students";
+import { getMyMadrasaAddress, type Student } from "@/lib/students";
 import {
   examTypeLabelLang,
   examTypeSectionLabelLang,
@@ -59,6 +59,7 @@ export default async function ExamDetailPage({
   const madrasaName =
     (madrasaData as { name: string } | null)?.name ??
     t(lang, "app.name");
+  const madrasaAddress = await getMyMadrasaAddress(supabase);
   // مرحلہ 54 — بند شعبے کا امتحان نہیں کھلے گا (پرانا امتحان ہو تو
   // شعبہ خالی ہو سکتا ہے — اس صورت میں یہ جانچ نہیں لگتی)
   const allowedSections = await getMyAllowedSections(supabase);
@@ -176,6 +177,7 @@ export default async function ExamDetailPage({
         {/* پرنٹ والا ڈبہ — صرف ضروری معلومات (مدرسے کا نام، قسم، جماعت، تاریخ) */}
         <div className="print-only print-box">
           <h2>{madrasaName}</h2>
+          {madrasaAddress ? <p>{madrasaAddress}</p> : null}
           <p>
             {[
               exam.exam_type

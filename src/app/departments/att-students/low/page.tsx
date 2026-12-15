@@ -22,6 +22,7 @@ import {
   whatsappLink,
 } from "@/lib/whatsapp";
 import { t } from "@/i18n/dictionary";
+import { getMyMadrasaAddress } from "@/lib/students";
 
 interface LowStudent {
   id: string;
@@ -57,11 +58,13 @@ export default async function LowAttendancePage({
   const to = new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10);
 
   const supabase = await createClient();
-  const [allowedSections, lang, madrasaName] = await Promise.all([
-    getMyAllowedSections(supabase),
-    getMyLanguage(),
-    getMadrasaNameForMessage(supabase),
-  ]);
+  const [allowedSections, lang, madrasaName, madrasaAddress] =
+    await Promise.all([
+      getMyAllowedSections(supabase),
+      getMyLanguage(),
+      getMadrasaNameForMessage(supabase),
+      getMyMadrasaAddress(supabase),
+    ]);
 
   const { data: attData, error: attError } = await supabase
     .from("student_attendance")
@@ -108,6 +111,14 @@ export default async function LowAttendancePage({
           <span className="page-count">{num(students.length)}</span>
           <span className="spacer" />
           <PrintButton lang={lang} />
+        </div>
+
+        <div className="print-only print-sheet-head">
+          <h2>{madrasaName}</h2>
+          {madrasaAddress ? <p>{madrasaAddress}</p> : null}
+          <p>
+            {t(lang, "att.low_title")} — {month}
+          </p>
         </div>
 
         <AutoFilterForm className="filter-bar no-print">

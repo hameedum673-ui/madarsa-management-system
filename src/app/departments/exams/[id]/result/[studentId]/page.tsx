@@ -204,6 +204,7 @@ export default async function ExamResultPage({
   const receiptInfo = await getMyMadrasaReceiptInfo(supabase);
   const imageData: ResultCardImageData = {
     madrasaName,
+    madrasaAddress: receiptInfo.address,
     examName: exam.name,
     sectionLabel,
     typeSectionLabel: examTypeSectionLabelLang(
@@ -247,6 +248,9 @@ export default async function ExamResultPage({
               <span dangerouslySetInnerHTML={{ __html: LOGO_SVG }} />
             </div>
             <div className="result-head-box">{madrasaName}</div>
+            {receiptInfo.address ? (
+              <p className="result-address">{receiptInfo.address}</p>
+            ) : null}
             <p className="result-exam">
               {t(lang, "exam.result.exam_line", {
                 name: exam.name,

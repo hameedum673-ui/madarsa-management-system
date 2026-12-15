@@ -23,11 +23,15 @@ export default function StudentHistory({
   studentName,
   regNo,
   groups,
+  madrasaName,
+  madrasaAddress,
 }: {
   lang: Lang;
   studentName: string;
   regNo: string;
   groups: HistoryYearGroup[];
+  madrasaName?: string;
+  madrasaAddress?: string | null;
 }) {
   return (
     <>
@@ -37,6 +41,8 @@ export default function StudentHistory({
       ) : (
         <div className="student-history">
           <div className="print-only print-sheet-head">
+            {madrasaName ? <h2>{madrasaName}</h2> : null}
+            {madrasaAddress ? <p>{madrasaAddress}</p> : null}
             <h2>
               {studentName} — {regNo}
             </h2>

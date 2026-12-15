@@ -17,6 +17,7 @@ import {
   SECTION_IDS,
   SECTION_LABELS,
   getMyMadrasaName,
+  getMyMadrasaAddress,
   type SectionId,
 } from "@/lib/students";
 import {
@@ -70,9 +71,10 @@ export default async function YearlyPage({
   const supabase = await createClient();
   const lang = await getMyLanguage();
   // پرنٹ والے سرنامے کے لیے مدرسے کا نام + اجازت والے شعبے — ایک ساتھ
-  const [madrasaNameRaw, allowedSections] = await Promise.all([
+  const [madrasaNameRaw, allowedSections, madrasaAddress] = await Promise.all([
     getMyMadrasaName(supabase),
     getMyAllowedSections(supabase),
+    getMyMadrasaAddress(supabase),
   ]);
   const madrasaName = madrasaNameRaw ?? t(lang, "app.name");
   // مرحلہ 55 — چنا ہوا شعبہ (بنین / بنات / سب)
@@ -325,6 +327,7 @@ export default async function YearlyPage({
         {/* پرنٹ والا سرنامہ — مدرسے کا نام، سال، شعبہ */}
         <div className="print-only print-box">
           <h2>{madrasaName}</h2>
+          {madrasaAddress ? <p>{madrasaAddress}</p> : null}
           <p>
             {t(lang, "yearly.title")} — {year}
             {section !== "all"

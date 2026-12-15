@@ -8,6 +8,8 @@ import { createClient } from "@/lib/supabase/server";
 import { getMyAllowedSections } from "@/lib/permissions";
 import {
   getMyMadrasa,
+  getMyMadrasaName,
+  getMyMadrasaAddress,
   type Student,
 } from "@/lib/students";
 import StudentForm from "@/app/departments/students/StudentForm";
@@ -300,6 +302,10 @@ export default async function StudentDetailPage({
           studentName={student.name}
           regNo={student.registration_number}
           groups={history}
+          madrasaName={
+            (await getMyMadrasaName(supabase)) ?? t(lang, "app.name")
+          }
+          madrasaAddress={await getMyMadrasaAddress(supabase)}
         />
 
         {showFees ? <StudentFeeHistory lang={lang} fees={fees} /> : null}
