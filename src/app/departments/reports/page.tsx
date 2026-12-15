@@ -45,10 +45,16 @@ function formatDate(value: string): string {
   return new Date(value).toLocaleDateString("ur-PK");
 }
 
+/** "2026-12-15" → "15-12-2026" (DD-MM-YYYY) */
+function formatDateDMY(value: string): string {
+  const [y, m, d] = value.slice(0, 10).split("-");
+  return d && m && y ? `${d}-${m}-${y}` : value;
+}
+
 export default async function ReportsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ section?: string }>;
+  searchParams: Promise<{ section?: string; admissions_month?: string }>;
 }) {
   const supabase = await createClient();
   const lang = await getMyLanguage();
@@ -67,6 +73,14 @@ export default async function ReportsPage({
     section === "all" ? allowedSections : new Set<SectionId>([section]);
   const today = todayInKarachi();
   const month = currentMonthInKarachi();
+  // نئے داخلوں کا مہینہ (15-12-2026) — الگ پیرامیٹر، باقی رپورٹ
+  // موجودہ مہینے کی ہی رہتی ہے۔
+  const admissionsMonth =
+    sp.admissions_month && /^\d{4}-\d{2}$/.test(sp.admissions_month)
+      ? sp.admissions_month
+      : month;
+  const admissionsMonthStart = `${admissionsMonth}-01`;
+  const admissionsMonthEnd = nextMonthStart(admissionsMonth);
   const monthStart = `${month}-01`;
   const monthEnd = nextMonthStart(month);
 
@@ -89,6 +103,7 @@ export default async function ReportsPage({
     { data: noticesData, error: noticesError },
     { data: documentsData, error: documentsError },
     { data: scheduleData },
+    { data: newAdmissionsData, error: newAdmissionsError },
   ] = await Promise.all([
     (async () => {
       const withDiscount = await supabase
@@ -158,6 +173,14 @@ export default async function ReportsPage({
       .from("fee_schedule")
       .select("department, class_name, amount")
       .eq("status", "active"),
+    supabase
+      .from("students")
+      .select(
+        "id, name, father_name, department, class_name, section, admission_date, registration_number, status",
+      )
+      .gte("admission_date", admissionsMonthStart)
+      .lt("admission_date", admissionsMonthEnd)
+      .order("admission_date", { ascending: true }),
   ]);
 
   // طلبہ — شعبہ وار + حالت
@@ -293,6 +316,7 @@ export default async function ReportsPage({
     ushrError,
     noticesError,
     documentsError,
+    newAdmissionsError,
   ].some((e) => (e as { code?: string } | null)?.code === "42P01");
 
   const countStatus = (rows: { status: string }[], status: string) =>
@@ -337,6 +361,31 @@ export default async function ReportsPage({
     ]),
     ``,
     `کل طلبہ: ${strength.total} (بنین ${strength.banin}، بنات ${strength.banat})`,
+  ].join("\n");
+  // اس مہینے کے نئے داخلے (15-12-2026)
+  const newAdmissions = ((newAdmissionsData ?? []) as {
+    id: string;
+    name: string;
+    father_name: string | null;
+    department: DepartmentId;
+    class_name: string | null;
+    section: string;
+    admission_date: string;
+    registration_number: string | null;
+    status: string;
+  }[]).filter((s) =>
+    effectiveSections.has((s.section ?? "banat") as SectionId),
+  );
+  const newAdmissionsMessage = [
+    `السلام علیکم ورحمة الله وبركاته!`,
+    `${madrasaName} — نئے داخلے (${formatMonthUrdu(admissionsMonth)}):`,
+    ``,
+    ...newAdmissions.map(
+      (s, i) =>
+        `${i + 1}. ${s.name}${s.father_name ? ` ولد ${s.father_name}` : ""} — ${t(lang, `dept.${s.department}`)}${s.class_name ? `، ${s.class_name}` : ""} — ${formatDateDMY(s.admission_date)}`,
+    ),
+    ``,
+    `کل نئے داخلے: ${newAdmissions.length}`,
   ].join("\n");
   const summaryMessage = [
     `السلام علیکم ورحمة الله وبركاته!`,
@@ -409,6 +458,17 @@ export default async function ReportsPage({
                 </option>
               ))}
             </select>
+          </label>
+          <label className="field">
+            <span className="field-label">
+              {t(lang, "reports.new_admissions_month")}
+            </span>
+            <input
+              className="field-input"
+              type="month"
+              name="admissions_month"
+              defaultValue={admissionsMonth}
+            />
           </label>
         </AutoFilterForm>
 
@@ -621,6 +681,72 @@ export default async function ReportsPage({
                   <a
                     className="btn-whatsapp"
                     href={whatsappShareLink(strengthMessage)}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {t(lang, "schedule.whatsapp_send")}
+                  </a>
+                </div>
+              </>
+            )}
+            <h3 className="form-section-title">
+              {t(lang, "reports.new_admissions_title")} —{" "}
+              {formatMonthUrdu(admissionsMonth)}
+            </h3>
+            {newAdmissions.length === 0 ? (
+              <p className="empty-state">
+                {t(lang, "reports.new_admissions_empty")}
+              </p>
+            ) : (
+              <>
+                <div className="tbl-wrap">
+                  <table className="tbl">
+                    <thead>
+                      <tr>
+                        <th>{t(lang, "col.reg")}</th>
+                        <th>{t(lang, "col.student")}</th>
+                        <th>{t(lang, "col.father")}</th>
+                        <th>{t(lang, "col.dept")}</th>
+                        <th>{t(lang, "col.class")}</th>
+                        <th>{t(lang, "col.admission_date")}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {newAdmissions.map((s) => (
+                        <tr key={s.id}>
+                          <td>{s.registration_number ?? "—"}</td>
+                          <td>{s.name}</td>
+                          <td>{s.father_name ?? "—"}</td>
+                          <td>
+                            {t(lang, `dept.${s.department}`)} —{" "}
+                            {t(
+                              lang,
+                              (s.section ?? "banat") === "banin"
+                                ? "section.banin"
+                                : "section.banat",
+                            )}
+                          </td>
+                          <td>{s.class_name ?? "—"}</td>
+                          <td>{formatDateDMY(s.admission_date)}</td>
+                        </tr>
+                      ))}
+                      <tr>
+                        <td colSpan={5}>
+                          <strong>
+                            {t(lang, "reports.new_admissions_total")}
+                          </strong>
+                        </td>
+                        <td>
+                          <strong>{newAdmissions.length}</strong>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div className="form-actions no-print">
+                  <a
+                    className="btn-whatsapp"
+                    href={whatsappShareLink(newAdmissionsMessage)}
                     target="_blank"
                     rel="noreferrer"
                   >
