@@ -838,6 +838,10 @@ const ur: Dict = {
     "اس شعبے/جماعت میں کوئی فعال طالب علم نہیں ہے — پہلے طالب علم شامل کریں۔",
   "exam.detail.results": "نتائج",
   "exam.detail.other_class": "دیگر",
+  "exam.incomplete.title": "نامکمل نمبر",
+  "exam.incomplete.summary": "{n} طلبہ کے نمبر نامکمل ہیں",
+  "exam.incomplete.missing_subjects": "رہ گئے مضامین",
+  "exam.incomplete.complete": "نمبر مکمل ہیں",
 
   "exam.col.position": "پوزیشن",
   "exam.col.total": "کل نمبر",
@@ -2861,6 +2865,10 @@ const ar: Dict = {
     "لا يوجد طالب نشط في هذا القسم/الشعبة — أضف طالبًا أولًا.",
   "exam.detail.results": "النتائج",
   "exam.detail.other_class": "أخرى",
+  "exam.incomplete.title": "الدرجات الناقصة",
+  "exam.incomplete.summary": "درجات {n} طالب ناقصة",
+  "exam.incomplete.missing_subjects": "المواد المتبقية",
+  "exam.incomplete.complete": "الدرجات مكتملة",
 
   "exam.col.position": "المرتبة",
   "exam.col.total": "المجموع",

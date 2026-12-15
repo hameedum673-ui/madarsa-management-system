@@ -17,6 +17,7 @@ import {
   t,
 } from "@/i18n/dictionary";
 import {
+  incompleteMarks,
   summarizeExamResults,
   type Exam,
   type ExamResult,
@@ -100,6 +101,14 @@ export default async function ExamDetailPage({
     if (!existing[r.student_id]) existing[r.student_id] = {};
     existing[r.student_id][idx] = r.marks_obtained;
   }
+
+  // نامکمل نمبر (15-12-2026) — کس طالب علم کے کون سے مضامین رہ گئے
+  const incomplete = incompleteMarks(
+    students.map((s) => s.id),
+    subjects,
+    results,
+  );
+  const studentById = new Map(students.map((s) => [s.id, s]));
 
   const summaries = summarizeExamResults(
     students.map((s) => s.id),
@@ -232,6 +241,52 @@ export default async function ExamDetailPage({
             </span>
           </div>
         </div>
+
+        {/* نامکمل نمبر والا خانہ (15-12-2026) — پرنٹ میں نہیں */}
+        {students.length > 0 && subjects.length > 0 ? (
+          incomplete.length === 0 ? (
+            <p className="att-success no-print">
+              {t(lang, "exam.incomplete.complete")}
+            </p>
+          ) : (
+            <div className="attention-box no-print" style={{ marginInline: 0 }}>
+              <span className="attention-title">
+                {t(lang, "exam.incomplete.title")} —{" "}
+                {t(lang, "exam.incomplete.summary", {
+                  n: incomplete.length.toLocaleString("ur-PK"),
+                })}
+              </span>
+              <div className="tbl-wrap">
+                <table className="tbl">
+                  <thead>
+                    <tr>
+                      <th>{t(lang, "col.reg")}</th>
+                      <th>{t(lang, "col.name")}</th>
+                      <th>{t(lang, "exam.incomplete.missing_subjects")}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {incomplete.map((row) => {
+                      const s = studentById.get(row.studentId);
+                      if (!s) return null;
+                      return (
+                        <tr key={row.studentId}>
+                          <td>{s.registration_number}</td>
+                          <td>
+                            {s.name}
+                            <br />
+                            <span className="sub">{s.father_name}</span>
+                          </td>
+                          <td>{row.missingSubjects.join("، ")}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )
+        ) : null}
 
         {/* مرحلہ 61 — نمبر درج کرنے والا فارم پرنٹ میں نہیں دکھتا */}
         <div className="no-print">
