@@ -6,14 +6,10 @@ import { getMyAllowedSections } from "@/lib/permissions";
 import {
   getMyMadrasa,
   SECTION_IDS,
-  type DepartmentId,
   type SectionId,
 } from "@/lib/students";
 import { isMadrasaOwner } from "@/lib/approval";
-import { todayInKarachi, type AttendanceStatus } from "@/lib/attendance";
-import { currentMonthInKarachi } from "@/lib/fees";
-import { feeForStudent, type FeeScheduleEntry } from "@/lib/feeSchedule";
-import { countAttendance } from "@/lib/lowAttendance";
+import { todayInKarachi } from "@/lib/attendance";
 import { getMyLanguage } from "@/lib/language";
 import { getMyTheme } from "@/lib/theme";
 import { numLocale, t } from "@/i18n/dictionary";
@@ -384,92 +380,6 @@ export default async function DashboardPage() {
     }
   })();
 
-  // توجہ چاہیے خانہ (15-12-2026) — منتظر درخواستیں، بقایا فیس، کم حاضری۔
-  // تینوں گنتیاں باقی سوالوں کے ساتھ ایک ہی وقت میں؛ ناکام ہو تو 0۔
-  const attentionP = (async (): Promise<{
-    pending: number;
-    arrears: number;
-    low: number;
-  }> => {
-    const zero = { pending: 0, arrears: 0, low: 0 };
-    if (!mine) return zero;
-    try {
-      const month = currentMonthInKarachi();
-      const [yy, mm] = month.split("-").map(Number);
-      const monthFrom = `${month}-01`;
-      const monthTo = new Date(Date.UTC(yy, mm, 1)).toISOString().slice(0, 10);
-      const [pendingRes, studentsRes, scheduleRes, feesRes, attRes] =
-        await Promise.all([
-          supabase
-            .from("admissions")
-            .select("id", { count: "exact", head: true })
-            .eq("status", "pending"),
-          (async () => {
-            const withDiscount = await supabase
-              .from("students")
-              .select("id, department, section, class_name, fee_discount")
-              .eq("status", "active");
-            if (!withDiscount.error) return withDiscount;
-            return supabase
-              .from("students")
-              .select("id, department, section, class_name")
-              .eq("status", "active");
-          })(),
-          supabase
-            .from("fee_schedule")
-            .select("department, class_name, amount")
-            .eq("status", "active"),
-          supabase
-            .from("fee_payments")
-            .select("student_id")
-            .eq("fee_month", month)
-            .eq("status", "active"),
-          supabase
-            .from("student_attendance")
-            .select("student_id, status")
-            .gte("date", monthFrom)
-            .lt("date", monthTo),
-        ]);
-      const students = ((studentsRes.data ?? []) as {
-        id: string;
-        department: DepartmentId;
-        section: string;
-        class_name: string | null;
-        fee_discount?: number | null;
-      }[]).filter((s) =>
-        allowedSections.has((s.section ?? "banat") as SectionId),
-      );
-      const paidIds = new Set(
-        ((feesRes.data ?? []) as { student_id: string }[]).map(
-          (f) => f.student_id,
-        ),
-      );
-      const schedule = (scheduleRes.data ?? []) as FeeScheduleEntry[];
-      const arrears = students.filter(
-        (s) =>
-          (feeForStudent(schedule, s.department, s.class_name, s.fee_discount) ?? 0) > 0 &&
-          !paidIds.has(s.id),
-      ).length;
-      const byStudent = new Map<string, AttendanceStatus[]>();
-      for (const r of (attRes.data ?? []) as {
-        student_id: string;
-        status: AttendanceStatus;
-      }[]) {
-        if (!byStudent.has(r.student_id)) byStudent.set(r.student_id, []);
-        byStudent.get(r.student_id)!.push(r.status);
-      }
-      const low = students.filter((s) => {
-        const rows = byStudent.get(s.id);
-        if (!rows) return false;
-        const c = countAttendance(rows);
-        return c.total > 0 && c.percentage < 75;
-      }).length;
-      return { pending: pendingRes.count ?? 0, arrears, low };
-    } catch {
-      return zero;
-    }
-  })();
-
   // --- سب سوال ایک ساتھ پوچھے جاتے ہیں، جواب یہاں ملتا ہے ---
   const [
     lang,
@@ -486,7 +396,6 @@ export default async function DashboardPage() {
     deniedRows,
     recentNotices,
     activeNoticesCount,
-    attention,
   ] = await Promise.all([
     langP,
     themeP,
@@ -502,7 +411,6 @@ export default async function DashboardPage() {
     deniedP,
     noticesP,
     noticesCountP,
-    attentionP,
   ]);
 
   // مرحلہ 97 — گنتیاں: RPC سے ملیں تو وہی، ورنہ پرانا رستہ (9 سوال)۔
@@ -633,44 +541,6 @@ export default async function DashboardPage() {
           <a href="/departments/backup">{t(lang, "topbar.backup_open")}</a>
         </p>
       ) : null}
-      {(() => {
-        const rows = [
-          {
-            show: !deniedModules.includes("admissions"),
-            count: attention.pending,
-            label: t(lang, "dashboard.attention_pending"),
-            href: "/departments/admissions",
-          },
-          {
-            show: !deniedModules.includes("income"),
-            count: attention.arrears,
-            label: t(lang, "dashboard.attention_arrears"),
-            href: "/departments/income/schedule",
-          },
-          {
-            show: !deniedModules.includes("att-students"),
-            count: attention.low,
-            label: t(lang, "dashboard.attention_low"),
-            href: "/departments/att-students/low",
-          },
-        ].filter((r) => r.show && r.count > 0);
-        if (rows.length === 0) return null;
-        return (
-          <div className="attention-box">
-            <strong className="attention-title">
-              {t(lang, "dashboard.attention")}
-            </strong>
-            {rows.map((r) => (
-              <a key={r.href} className="attention-row" href={r.href}>
-                <span>{r.label}</span>
-                <strong>
-                  {localeNumber(r.count, numLocale(lang))}
-                </strong>
-              </a>
-            ))}
-          </div>
-        );
-      })()}
       {/* حصہ 4 — کارڈ صرف کھلے گروپ کے حساب سے */}
       <StatsRow
         studentsCount={totalStudents}
