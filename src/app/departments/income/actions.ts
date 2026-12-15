@@ -22,6 +22,7 @@ import {
   isValidMonth,
   type PaymentMethod,
 } from "@/lib/fees";
+import { parseNumber } from "@/lib/parseNumber";
 
 type ActionResult = { ok: true; id?: string } | { error: string };
 
@@ -76,7 +77,7 @@ export async function addFeePayment(
   const lang = formLang(formData);
   const studentId = clean(formData.get("student_id"), 40);
   const feeMonth = clean(formData.get("fee_month"), 7);
-  const amountRaw = clean(formData.get("amount"), 12);
+  const amountRaw = clean(formData.get("amount"), 20);
   const paymentDate = clean(formData.get("payment_date"), 10);
   const paymentMethod = clean(formData.get("payment_method"), 20);
   const note = clean(formData.get("note"), 500);
@@ -84,7 +85,7 @@ export async function addFeePayment(
   if (!/^[0-9a-f-]{36}$/i.test(studentId))
     return { error: t(lang, "fee.err.student_required") };
   if (!isValidMonth(feeMonth)) return { error: t(lang, "fee.err.month_invalid") };
-  const amount = Number(amountRaw);
+  const amount = parseNumber(amountRaw);
   if (!Number.isInteger(amount) || amount < 1 || amount > 10000000)
     return { error: t(lang, "fee.err.amount_invalid") };
   if (!validDate(paymentDate))

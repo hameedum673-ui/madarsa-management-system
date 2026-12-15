@@ -25,6 +25,7 @@ import { isAppAdmin, isMadrasaOwner } from "@/lib/approval";
 import { getMyLanguage } from "@/lib/language";
 import { studentStatusLabel, t } from "@/i18n/dictionary";
 import { urduDateFromDate, urduNumber } from "@/lib/urduFormat";
+import { normalizeDigits } from "@/lib/parseNumber";
 
 function formatDate(value: string | null): string {
   if (!value) return "—";
@@ -40,7 +41,7 @@ export default async function StudentsPage({
   // مرحلہ 34 — تلاش: نام، والد کا نام، یا رجسٹریشن نمبر سے
   const q = (sp.q ?? "").trim();
   // تلاش کا لفظ صاف کریں تاکہ ڈیٹا بیس کی تلاش نہ ٹوٹے (%, _ اور , ہٹا دیں)
-  const safeQ = q.replace(/[%_,\\]/g, " ").replace(/\s+/g, " ").trim();
+  const safeQ = normalizeDigits(q).replace(/[%_,\\]/g, " ").replace(/\s+/g, " ").trim();
   // مرحلہ 51 — شعبے کا فلٹر (پہلے سے "سب")
   const supabase = await createClient();
   const langP = getMyLanguage();

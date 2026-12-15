@@ -87,7 +87,8 @@ export default function ScheduleForm({
           <span className="field-label">{t(lang, "schedule.form.amount")}</span>
           <input
             className="field-input"
-            type="number"
+            type="text"
+            dir="ltr"
             min={1}
             max={10000000}
             step={1}

@@ -17,6 +17,7 @@ import {
   PAYMENT_METHODS,
   type PaymentMethod,
 } from "@/lib/fees";
+import { parseNumber } from "@/lib/parseNumber";
 
 type ActionResult = { ok: true; id?: string } | { error: string };
 
@@ -47,8 +48,8 @@ function validateFields(
   const lang = formLang(formData);
   const studentId = clean(formData.get("student_id"), 50);
   const kind = clean(formData.get("kind"), 20);
-  const amountRaw = clean(formData.get("amount"), 12);
-  const amount = Number(amountRaw);
+  const amountRaw = clean(formData.get("amount"), 20);
+  const amount = parseNumber(amountRaw);
   const recordDate = clean(formData.get("record_date"), 10);
   const paymentMethod = clean(formData.get("payment_method"), 20);
   const note = clean(formData.get("note"), 500);

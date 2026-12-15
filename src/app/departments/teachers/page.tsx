@@ -26,6 +26,7 @@ import { t } from "@/i18n/dictionary";
 import { getTeacherPhotoUrl } from "@/lib/photos";
 import type { Teacher } from "@/lib/teachers";
 import { urduDateFromDate } from "@/lib/urduFormat";
+import { normalizeDigits } from "@/lib/parseNumber";
 
 function formatDate(value: string | null): string {
   if (!value) return "—";
@@ -40,7 +41,7 @@ export default async function TeachersPage({
   const params = await searchParams;
   // مرحلہ 58 — تلاش: نام، والد کا نام، یا فون نمبر سے
   const q = (params.q ?? "").trim();
-  const safeQ = sanitizeSearch(q);
+  const safeQ = sanitizeSearch(normalizeDigits(q));
   // مرحلہ 51 — شعبے کا فلٹر (پہلے سے "سب")
   const supabase = await createClient();
   const langP = getMyLanguage();

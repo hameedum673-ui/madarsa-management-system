@@ -70,7 +70,9 @@ export function GuestSettingsForm({
           <input
             className="field-input"
             name="guest_hours"
-            type="number"
+            type="text"
+            inputMode="numeric"
+            dir="ltr"
             min={1}
             max={24}
             step={1}

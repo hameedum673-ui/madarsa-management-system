@@ -15,6 +15,7 @@ import {
   duplicateKey,
   parseCsv,
 } from "@/lib/csvImport";
+import { parseNumber } from "@/lib/parseNumber";
 
 export { IMPORT_MAX_BYTES, IMPORT_MAX_ROWS, duplicateKey, parseCsv };
 
@@ -60,9 +61,9 @@ export function validateMarksRow(
 
   const marks: { subject: string; marks: number }[] = [];
   for (let i = 0; i < subjects.length; i += 1) {
-    const raw = clean(fields[2 + i], 10);
+    const raw = clean(fields[2 + i], 20);
     if (raw === "") continue; // خالی خانہ = یہ مضمون چھوڑ دیں
-    const value = Number(raw);
+    const value = parseNumber(raw);
     // saveMarks جیسا: پورا عدد، 0 سے 100 تک
     if (!Number.isInteger(value) || value < 0 || value > 100) {
       return { errorKey: "exam.err.marks_invalid" };

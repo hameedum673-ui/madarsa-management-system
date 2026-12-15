@@ -41,6 +41,7 @@ import {
 import { getBalanceBefore } from "@/lib/monthClosing";
 import CloseYearButton from "@/app/departments/yearly/CloseYearButton";
 import { karachiParts, urduNumber } from "@/lib/urduFormat";
+import { normalizeDigits } from "@/lib/parseNumber";
 
 /** پاکستان کے وقت کے مطابق موجودہ عیسوی سال */
 function currentYearInKarachi(): string {
@@ -64,7 +65,7 @@ export default async function YearlyPage({
   searchParams: Promise<{ year?: string; section?: string }>;
 }) {
   const params = await searchParams;
-  const rawYear = params.year ?? currentYearInKarachi();
+  const rawYear = normalizeDigits(params.year ?? currentYearInKarachi());
   const year = isValidYear(rawYear) ? rawYear : currentYearInKarachi();
 
   const supabase = await createClient();
@@ -361,7 +362,8 @@ export default async function YearlyPage({
             <input
               className="field-input"
               name="year"
-              type="number"
+              type="text"
+              inputMode="numeric"
               dir="ltr"
               min={2000}
               max={2100}

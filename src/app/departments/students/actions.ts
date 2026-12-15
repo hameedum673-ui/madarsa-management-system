@@ -30,6 +30,7 @@ import {
   uploadStudentPhoto,
 } from "@/lib/photos";
 import { isLang, t, type Lang } from "@/i18n/dictionary";
+import { parseNumber, normalizeDigits } from "@/lib/parseNumber";
 
 /** مرحلہ 103 — فارم کے چھپے ہوئے خانے سے زبان (نہ ملی تو اردو) */
 function formLang(formData: FormData): Lang {
@@ -84,8 +85,8 @@ function validateFields(
   const name = clean(formData.get("name"), 100);
   const fatherName = clean(formData.get("father_name"), 100);
   const guardianName = clean(formData.get("guardian_name"), 100);
-  const guardianPhone = clean(formData.get("guardian_phone"), 20);
-  const whatsappNumber = clean(formData.get("whatsapp_number"), 20);
+  const guardianPhone = normalizeDigits(clean(formData.get("guardian_phone"), 20));
+  const whatsappNumber = normalizeDigits(clean(formData.get("whatsapp_number"), 20));
   const dateOfBirth = clean(formData.get("date_of_birth"), 10);
   const department = clean(formData.get("department"), 20);
   const section = clean(formData.get("section"), 20);
@@ -94,7 +95,7 @@ function validateFields(
   const address = clean(formData.get("address"), 500);
   const district = clean(formData.get("district"), 100);
   const feeDiscountRaw = clean(formData.get("fee_discount"), 20);
-  const feeDiscount = feeDiscountRaw === "" ? 0 : Number(feeDiscountRaw);
+  const feeDiscount = feeDiscountRaw === "" ? 0 : parseNumber(feeDiscountRaw);
 
   if (!name) return { error: t(lang, "student.err.name_required") };
   if (!fatherName) return { error: t(lang, "student.err.father_required") };

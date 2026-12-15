@@ -7,6 +7,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { getMyMadrasa } from "@/lib/students";
 import { urduDecimal, urduNumber } from "@/lib/urduFormat";
+import { normalizeDigits } from "@/lib/parseNumber";
 
 type ServerClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -21,7 +22,7 @@ export function normalizePhoneForWhatsApp(
   phone: string | null | undefined,
 ): string | null {
   if (!phone) return null;
-  const digits = phone.replace(/\D/g, "");
+  const digits = normalizeDigits(phone).replace(/\D/g, "");
   if (/^92\d{10}$/.test(digits)) return digits;
   if (/^0\d{10}$/.test(digits)) return `92${digits.slice(1)}`;
   if (/^3\d{9}$/.test(digits)) return `92${digits}`;

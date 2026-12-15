@@ -16,6 +16,7 @@ import {
   type SalaryPersonType,
 } from "@/lib/salaries";
 import { urduNumber } from "@/lib/urduFormat";
+import { parseNumber } from "@/lib/parseNumber";
 
 type FormAction = (
   formData: FormData,
@@ -57,7 +58,7 @@ export default function SalaryPaymentForm({
   const outstanding = selected?.outstanding_advance ?? 0;
   const netAmount = Math.max(
     0,
-    (Number(amount) || 0) - (Number(deduction) || 0),
+    (parseNumber(amount) || 0) - (parseNumber(deduction) || 0),
   );
 
   const teachers = persons.filter((p) => p.type === "teacher");
@@ -143,7 +144,8 @@ export default function SalaryPaymentForm({
           <input
             className="field-input"
             name="amount"
-            type="number"
+            type="text"
+            inputMode="numeric"
             dir="ltr"
             required
             min={1}
@@ -160,7 +162,8 @@ export default function SalaryPaymentForm({
             <input
               className="field-input"
               name="advance_deduction"
-              type="number"
+              type="text"
+              inputMode="numeric"
               dir="ltr"
               min={0}
               max={outstanding}

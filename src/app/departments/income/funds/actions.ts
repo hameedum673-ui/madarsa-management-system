@@ -21,6 +21,7 @@ import {
   FUND_MODULE,
   type FundCategory,
 } from "@/lib/funds";
+import { parseNumber } from "@/lib/parseNumber";
 
 type ActionResult =
   | { ok: true; href: string }
@@ -54,8 +55,8 @@ function validateFields(
 ): { fields: FundFields } | { error: string } {
   const fund = clean(formData.get("fund"), 20);
   const personName = clean(formData.get("person_name"), 100);
-  const amountRaw = clean(formData.get("amount"), 12);
-  const amount = Number(amountRaw);
+  const amountRaw = clean(formData.get("amount"), 20);
+  const amount = parseNumber(amountRaw);
   const recordDate = clean(formData.get("record_date"), 10);
   const paymentMethod = clean(formData.get("payment_method"), 20);
   const note = clean(formData.get("note"), 500);

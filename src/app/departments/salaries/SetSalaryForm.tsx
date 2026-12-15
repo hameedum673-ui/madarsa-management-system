@@ -107,7 +107,8 @@ export default function SetSalaryForm({
           <input
             className="field-input"
             name="amount"
-            type="number"
+            type="text"
+            inputMode="numeric"
             dir="ltr"
             min={1}
             max={10000000}

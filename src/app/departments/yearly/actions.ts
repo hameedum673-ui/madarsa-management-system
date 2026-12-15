@@ -11,6 +11,7 @@ import { isModuleAllowedForMe } from "@/lib/permissions";
 import { t, type Lang } from "@/i18n/dictionary";
 import { getMyMadrasa } from "@/lib/students";
 import { upsertClosing } from "@/lib/monthClosing";
+import { normalizeDigits } from "@/lib/parseNumber";
 
 type ActionResult = { ok: true } | { error: string };
 
@@ -21,6 +22,7 @@ const MONTHS = [
 
 /** پورا سال بند کریں — 12 مہینے ایک ساتھ */
 export async function closeYear(year: string, lang: Lang): Promise<ActionResult> {
+  year = normalizeDigits(year.trim());
   if (!/^\d{4}$/.test(year)) {
     return { error: t(lang, "yearly.err.invalid_year") };
   }

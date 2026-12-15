@@ -17,6 +17,7 @@ import { isMonthClosed, monthOfDate } from "@/lib/monthClosing";
 import { todayInKarachi } from "@/lib/attendance";
 import { PAYMENT_METHODS, type PaymentMethod } from "@/lib/fees";
 import { type UshrKind } from "@/lib/ushr";
+import { parseNumber, normalizeDigits } from "@/lib/parseNumber";
 
 type ActionResult = { ok: true; id?: string } | { error: string };
 
@@ -50,12 +51,12 @@ function validateFields(
   // مرحلہ 49 — تقسیم ختم: ہر نیا اندراج "وصولی" ہے، فارم سے قسم نہیں آتی
   const kind: UshrKind = "received";
   const personName = clean(formData.get("person_name"), 100);
-  const amountRaw = clean(formData.get("amount"), 12);
-  const amount = Number(amountRaw);
+  const amountRaw = clean(formData.get("amount"), 20);
+  const amount = parseNumber(amountRaw);
   const recordDate = clean(formData.get("record_date"), 10);
   const paymentMethod = clean(formData.get("payment_method"), 20);
   const note = clean(formData.get("note"), 500);
-  const donorPhone = clean(formData.get("donor_phone"), 20);
+  const donorPhone = normalizeDigits(clean(formData.get("donor_phone"), 20));
   const section = clean(formData.get("section"), 20);
 
   if (!personName) return { error: t(lang, "funds.err.name_required") };

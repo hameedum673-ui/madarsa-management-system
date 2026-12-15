@@ -21,6 +21,7 @@ import { getAllAcademicYears, type AcademicYear } from "@/lib/academicYears";
 import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
 import { urduDateFromDate, urduNumber } from "@/lib/urduFormat";
+import { normalizeDigits } from "@/lib/parseNumber";
 
 function formatDate(value: string | null): string {
   if (!value) return "—";
@@ -40,7 +41,7 @@ export default async function AcademicPage({
 }) {
   const params = await searchParams;
   const q = (params.q ?? "").trim();
-  const safeQ = q.replace(/[%_,\\]/g, " ").replace(/\s+/g, " ").trim();
+  const safeQ = normalizeDigits(q).replace(/[%_,\\]/g, " ").replace(/\s+/g, " ").trim();
   const rawDepartment = params.department ?? "all";
   const department: DepartmentId | "all" = (
     DEPARTMENT_IDS as string[]

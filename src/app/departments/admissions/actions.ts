@@ -25,6 +25,7 @@ import {
 import { upsertEnrollment } from "@/lib/academicYears";
 import { uploadStudentPhoto } from "@/lib/photos";
 import { isLang, t, type Lang } from "@/i18n/dictionary";
+import { normalizeDigits } from "@/lib/parseNumber";
 
 /** مرحلہ 103 — فارم کے چھپے ہوئے خانے سے زبان (نہ ملی تو اردو) */
 function formLang(formData: FormData): Lang {
@@ -85,8 +86,8 @@ function validateFields(
   const applicantName = clean(formData.get("applicant_name"), 100);
   const fatherName = clean(formData.get("father_name"), 100);
   const guardianName = clean(formData.get("guardian_name"), 100);
-  const guardianPhone = clean(formData.get("guardian_phone"), 20);
-  const whatsappNumber = clean(formData.get("whatsapp_number"), 20);
+  const guardianPhone = normalizeDigits(clean(formData.get("guardian_phone"), 20));
+  const whatsappNumber = normalizeDigits(clean(formData.get("whatsapp_number"), 20));
   const dateOfBirth = clean(formData.get("date_of_birth"), 10);
   const department = clean(formData.get("department"), 20);
   const section = clean(formData.get("section"), 20);

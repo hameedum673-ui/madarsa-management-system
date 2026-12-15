@@ -17,6 +17,7 @@ import { isMonthClosed, monthOfDate } from "@/lib/monthClosing";
 import { todayInKarachi } from "@/lib/attendance";
 import { PAYMENT_METHODS, type PaymentMethod } from "@/lib/fees";
 import { EXPENSE_CATEGORIES, type ExpenseCategory } from "@/lib/expenses";
+import { parseNumber } from "@/lib/parseNumber";
 
 type ActionResult = { ok: true; id?: string } | { error: string };
 
@@ -48,8 +49,8 @@ function validateFields(
   const lang = formLang(formData);
   const title = clean(formData.get("title"), 200);
   const category = clean(formData.get("category"), 20);
-  const amountRaw = clean(formData.get("amount"), 12);
-  const amount = Number(amountRaw);
+  const amountRaw = clean(formData.get("amount"), 20);
+  const amount = parseNumber(amountRaw);
   const expenseDate = clean(formData.get("expense_date"), 10);
   const paymentMethod = clean(formData.get("payment_method"), 20);
   const note = clean(formData.get("note"), 500);

@@ -85,7 +85,8 @@ export default function StudentExpenseForm({
           <input
             className="field-input"
             name="amount"
-            type="number"
+            type="text"
+            inputMode="numeric"
             dir="ltr"
             required
             min={1}

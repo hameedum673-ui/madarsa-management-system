@@ -20,6 +20,7 @@ import {
 } from "@/lib/students";
 import type { ClassStatus } from "@/lib/classes";
 import { isLang, t, type Lang } from "@/i18n/dictionary";
+import { parseNumber } from "@/lib/parseNumber";
 
 /** مرحلہ 105 — فارم کے چھپے ہوئے خانے سے زبان (نہ ملی تو اردو) */
 function formLang(formData: FormData): Lang {
@@ -61,7 +62,7 @@ function validateFields(
   const department = clean(formData.get("department"), 20);
   const section = clean(formData.get("section"), 20);
   const sortOrderRaw = clean(formData.get("sort_order"), 10);
-  const sortOrder = Number(sortOrderRaw);
+  const sortOrder = parseNumber(sortOrderRaw);
   const subjects = parseSubjects(clean(formData.get("subjects"), 1000));
 
   if (!name) return { error: t(lang, "class.err.name_required") };

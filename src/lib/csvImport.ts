@@ -11,6 +11,7 @@ import {
   type DepartmentId,
   type SectionId,
 } from "@/lib/students";
+import { normalizeDigits } from "@/lib/parseNumber";
 
 export const IMPORT_MAX_BYTES = 1_000_000; // 1 MB
 export const IMPORT_MAX_ROWS = 500;
@@ -127,6 +128,7 @@ function normalizeCode(value: string): string {
  * ISO شکل (YYYY-MM-DD) ورنہ null۔ پہلا حصہ 4 ہندسوں کا ہو تو سال پہلے۔
  */
 function normalizeDate(value: string): string | null {
+  value = normalizeDigits(value);
   const dmy = /^(\d{1,2})-(\d{1,2})-(\d{4})$/.exec(value);
   const ymd = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(value);
   let day: number, month: number, year: number;
@@ -209,13 +211,11 @@ export function validateImportRow(
   // پتہ — اختیاری (پرانی 8 کالم والی فائل میں یہ کھیت نہیں ہوتا)
   const address = clean(fields[IMPORT_HEADERS.indexOf("address")], 500);
   // نئے کالم — اختیاری (پرانی فائل میں یہ کھیت نہیں ہوتے)
-  const guardianPhone = clean(
-    fields[IMPORT_HEADERS.indexOf("guardian_phone")],
-    20,
+  const guardianPhone = normalizeDigits(
+    clean(fields[IMPORT_HEADERS.indexOf("guardian_phone")], 20),
   );
-  const whatsappNumber = clean(
-    fields[IMPORT_HEADERS.indexOf("whatsapp_number")],
-    20,
+  const whatsappNumber = normalizeDigits(
+    clean(fields[IMPORT_HEADERS.indexOf("whatsapp_number")], 20),
   );
   const dateOfBirthRaw = clean(
     fields[IMPORT_HEADERS.indexOf("date_of_birth")],

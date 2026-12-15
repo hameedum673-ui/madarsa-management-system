@@ -17,6 +17,7 @@ import { isMonthClosed, monthOfDate } from "@/lib/monthClosing";
 import { todayInKarachi } from "@/lib/attendance";
 import { PAYMENT_METHODS, type PaymentMethod } from "@/lib/fees";
 import { DONATION_KINDS, type DonationKind } from "@/lib/donations";
+import { parseNumber, normalizeDigits } from "@/lib/parseNumber";
 
 type ActionResult = { ok: true; id?: string } | { error: string };
 
@@ -49,12 +50,12 @@ function validateFields(
   const lang = formLang(formData);
   const kind = clean(formData.get("kind"), 20);
   const donorName = clean(formData.get("donor_name"), 100);
-  const amountRaw = clean(formData.get("amount"), 12);
-  const amount = Number(amountRaw);
+  const amountRaw = clean(formData.get("amount"), 20);
+  const amount = parseNumber(amountRaw);
   const donationDate = clean(formData.get("donation_date"), 10);
   const paymentMethod = clean(formData.get("payment_method"), 20);
   const note = clean(formData.get("note"), 500);
-  const donorPhone = clean(formData.get("donor_phone"), 20);
+  const donorPhone = normalizeDigits(clean(formData.get("donor_phone"), 20));
   const section = clean(formData.get("section"), 20);
 
   if (!DONATION_KINDS.includes(kind as DonationKind))

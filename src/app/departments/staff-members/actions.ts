@@ -25,6 +25,7 @@ import type { MadrasaRole } from "@/lib/tenancy";
 import { PERMISSION_MODULE_IDS } from "@/lib/permissions";
 import { SECTION_IDS } from "@/lib/students";
 import { isLang, t, type Lang } from "@/i18n/dictionary";
+import { normalizeDigits } from "@/lib/parseNumber";
 
 type ActionResult = { ok: true } | { error: string };
 
@@ -176,7 +177,7 @@ export async function addStaffMember(
   const lang = formLang(formData);
   const email = clean(formData.get("email"), 200).toLowerCase();
   const name = clean(formData.get("name"), 100);
-  const whatsapp = clean(formData.get("whatsapp"), 20);
+  const whatsapp = normalizeDigits(clean(formData.get("whatsapp"), 20));
   const designation = clean(formData.get("designation"), 100);
   const role = clean(formData.get("role"), 30);
   if (!validEmail(email)) return { error: t(lang, "staffm.err.email_invalid") };

@@ -12,6 +12,7 @@ import { isMadrasaOwner } from "@/lib/approval";
 import { isModuleAllowedForMe } from "@/lib/permissions";
 import { getMyMadrasa } from "@/lib/students";
 import { isLang, t, type Lang } from "@/i18n/dictionary";
+import { parseNumber, normalizeDigits } from "@/lib/parseNumber";
 
 type ActionResult = { ok: true } | { error: string };
 
@@ -35,8 +36,8 @@ export async function updateMadrasaProfile(
   const lang = formLang(formData);
   const name = clean(formData.get("name"), 200);
   const address = clean(formData.get("address"), 300);
-  const phone = clean(formData.get("phone"), 20);
-  const whatsapp = clean(formData.get("whatsapp"), 20);
+  const phone = normalizeDigits(clean(formData.get("phone"), 20));
+  const whatsapp = normalizeDigits(clean(formData.get("whatsapp"), 20));
   const email = clean(formData.get("email"), 200);
   const mohtamimName = clean(formData.get("mohtamim_name"), 200);
   const establishedYearRaw = clean(formData.get("established_year"), 4);
@@ -57,7 +58,7 @@ export async function updateMadrasaProfile(
     return { error: t(lang, "general.err.email_invalid") };
   let establishedYear: number | null = null;
   if (establishedYearRaw) {
-    const y = Number(establishedYearRaw);
+    const y = parseNumber(establishedYearRaw);
     if (!Number.isInteger(y) || y < 1900 || y > 2100)
       return { error: t(lang, "general.err.year_invalid") };
     establishedYear = y;

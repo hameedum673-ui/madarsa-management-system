@@ -26,6 +26,7 @@ import { t } from "@/i18n/dictionary";
 import { getTeacherPhotoUrl } from "@/lib/photos";
 import type { Teacher } from "@/lib/teachers";
 import { urduDateFromDate, urduNumber } from "@/lib/urduFormat";
+import { normalizeDigits } from "@/lib/parseNumber";
 
 function formatDate(value: string | null): string {
   if (!value) return "—";
@@ -49,7 +50,7 @@ export default async function TeachersPrintPage({
 
   // فلٹر وہی جانچ جو فہرست والے صفحے پر ہے
   const q = (sp.q ?? "").trim();
-  const safeQ = sanitizeSearch(q);
+  const safeQ = sanitizeSearch(normalizeDigits(q));
   const rawSection = sp.section ?? "all";
   const section: SectionId | "all" =
     (SECTION_IDS as string[]).includes(rawSection) &&

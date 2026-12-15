@@ -214,7 +214,8 @@ export default function StudentForm({
           <input
             className="field-input"
             name="fee_discount"
-            type="number"
+            type="text"
+            dir="ltr"
             min={0}
             max={10000000}
             step={1}

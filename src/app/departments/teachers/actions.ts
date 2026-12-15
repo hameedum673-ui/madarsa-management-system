@@ -23,6 +23,7 @@ import {
 } from "@/lib/students";
 import { isLang, t, type Lang } from "@/i18n/dictionary";
 import { removeTeacherPhoto, uploadTeacherPhoto } from "@/lib/photos";
+import { normalizeDigits } from "@/lib/parseNumber";
 
 /** مرحلہ 104 — فارم کے چھپے ہوئے خانے سے زبان (نہ ملی تو اردو) */
 function formLang(formData: FormData): Lang {
@@ -77,8 +78,8 @@ function validateFields(
 ): { fields: TeacherFields } | { error: string } {
   const name = clean(formData.get("name"), 100);
   const fatherName = clean(formData.get("father_name"), 100);
-  const phone = clean(formData.get("phone"), 20);
-  const cnic = clean(formData.get("cnic"), 15);
+  const phone = normalizeDigits(clean(formData.get("phone"), 20));
+  const cnic = normalizeDigits(clean(formData.get("cnic"), 15));
   const qualification = clean(formData.get("qualification"), 200);
   const department = clean(formData.get("department"), 20);
   const section = clean(formData.get("section"), 20);

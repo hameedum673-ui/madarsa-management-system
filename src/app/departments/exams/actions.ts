@@ -21,6 +21,7 @@ import {
 } from "@/lib/students";
 import { EXAM_TYPE_IDS, type ExamType } from "@/lib/exams";
 import { deriveAcademicYearId } from "@/lib/academicYears";
+import { parseNumber } from "@/lib/parseNumber";
 
 /** مرحلہ 109 — فارم کے چھپے ہوئے خانے سے زبان (نہ ملی تو اردو) */
 function formLang(formData: FormData): Lang {
@@ -354,16 +355,10 @@ export async function saveMarks(
     }
     if (!Number.isInteger(subjectIndex) || subjectIndex < 0 || subjectIndex >= subjects.length)
       continue;
-    // اردو/عربی ہندسے بھی چلیں (۸۵ = 85) — اردو کی بورڈ سے لکھے نمبر ضائع نہ ہوں
-    const raw =
-      typeof value === "string"
-        ? value
-            .trim()
-            .replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
-            .replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
-        : "";
+    const raw = typeof value === "string" ? value.trim() : "";
     if (raw === "") continue; // خالی خانہ = نمبر نہیں بدلنا
-    const marks = Number(raw);
+    // اردو/عربی ہندسے بھی چلیں (۸۵ = 85) — اردو کی بورڈ سے لکھے نمبر ضائع نہ ہوں
+    const marks = parseNumber(raw);
     if (!Number.isInteger(marks) || marks < 0 || marks > 100) {
       return {
         error: t(lang, "exam.err.marks_invalid_named", {

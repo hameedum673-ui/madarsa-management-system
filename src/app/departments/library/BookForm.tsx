@@ -110,7 +110,9 @@ export default function BookForm({
           </span>
           <input
             className="field-input"
-            type="number"
+            type="text"
+            inputMode="numeric"
+            dir="ltr"
             name="quantity"
             min={0}
             step={1}

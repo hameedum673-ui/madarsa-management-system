@@ -21,6 +21,7 @@ import {
 import { getMyMadrasa } from "@/lib/students";
 import type { MadrasaRole } from "@/lib/tenancy";
 import { isLang, t, type Lang } from "@/i18n/dictionary";
+import { parseNumber, normalizeDigits } from "@/lib/parseNumber";
 
 type ActionResult = { ok: true } | { error: string };
 
@@ -295,7 +296,7 @@ export async function addApprovedUser(
   const lang = formLang(formData);
   const email = clean(formData.get("email"), 200).toLowerCase();
   const name = clean(formData.get("name"), 100);
-  const whatsapp = clean(formData.get("whatsapp"), 20);
+  const whatsapp = normalizeDigits(clean(formData.get("whatsapp"), 20));
   const role = clean(formData.get("role"), 30);
   if (!validEmail(email)) return { error: t(lang, "user.err.email_invalid") };
   if (!name) return { error: t(lang, "user.err.name_required") };
@@ -348,7 +349,7 @@ export async function saveGuestSettings(
   const lang = formLang(formData);
   const allowGuests = formData.get("allow_guests") === "on";
   const hoursRaw = clean(formData.get("guest_hours"), 10);
-  const hours = Number(hoursRaw);
+  const hours = parseNumber(hoursRaw);
   if (!Number.isInteger(hours) || hours < 1 || hours > 24)
     return { error: t(lang, "guest.err.hours_invalid") };
 

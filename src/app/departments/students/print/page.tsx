@@ -24,6 +24,7 @@ import { getAllAcademicYears, type AcademicYear } from "@/lib/academicYears";
 import { getStudentPhotoUrl } from "@/lib/photos";
 import { t } from "@/i18n/dictionary";
 import { urduDateFromDate, urduNumber } from "@/lib/urduFormat";
+import { normalizeDigits } from "@/lib/parseNumber";
 
 function formatDate(value: string | null): string {
   if (!value) return "—";
@@ -49,7 +50,7 @@ export default async function StudentsPrintPage({
 
   // فلٹر وہی جانچ جو فہرست والے صفحے پر ہے
   const q = (sp.q ?? "").trim();
-  const safeQ = q.replace(/[%_,\\]/g, " ").replace(/\s+/g, " ").trim();
+  const safeQ = normalizeDigits(q).replace(/[%_,\\]/g, " ").replace(/\s+/g, " ").trim();
   const rawSection = sp.section ?? "all";
   const section: SectionId | "all" =
     (SECTION_IDS as string[]).includes(rawSection) &&

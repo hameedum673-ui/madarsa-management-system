@@ -21,6 +21,7 @@ import {
   type BookStatus,
   type BorrowerType,
 } from "@/lib/library";
+import { parseNumber } from "@/lib/parseNumber";
 
 /** مرحلہ 108 — فارم کے چھپے ہوئے خانے سے زبان (نہ ملی تو اردو) */
 function formLang(formData: FormData): Lang {
@@ -57,7 +58,7 @@ function validateFields(
   if (!title) return { error: t(lang, "library.err.title_required") };
   if (!BOOK_CATEGORIES.includes(category as BookCategory))
     return { error: t(lang, "library.err.category_invalid") };
-  const quantity = quantityRaw === "" ? 1 : Number(quantityRaw);
+  const quantity = quantityRaw === "" ? 1 : parseNumber(quantityRaw);
   if (!Number.isInteger(quantity) || quantity < 0)
     return { error: t(lang, "library.err.quantity_invalid") };
 

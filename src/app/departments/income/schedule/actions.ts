@@ -14,6 +14,7 @@ import {
   getMyMadrasa,
   type DepartmentId,
 } from "@/lib/students";
+import { parseNumber } from "@/lib/parseNumber";
 
 type ActionResult = { ok: true } | { error: string };
 
@@ -41,8 +42,8 @@ function validateFields(
 ): { fields: FeeScheduleFields } | { error: string } {
   const department = clean(formData.get("department"), 20);
   const className = clean(formData.get("class_name"), 100);
-  const amountRaw = clean(formData.get("amount"), 10);
-  const amount = Number(amountRaw);
+  const amountRaw = clean(formData.get("amount"), 20);
+  const amount = parseNumber(amountRaw);
 
   if (!DEPARTMENT_IDS.includes(department as DepartmentId))
     return { error: t(lang, "schedule.err.dept_invalid") };

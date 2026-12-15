@@ -108,7 +108,8 @@ export default function ProfileForm({
           <input
             className="field-input"
             name="established_year"
-            type="number"
+            type="text"
+            inputMode="numeric"
             dir="ltr"
             min={1900}
             max={2100}

@@ -108,7 +108,8 @@ export default function ClassForm({
           <input
             className="field-input"
             name="sort_order"
-            type="number"
+            type="text"
+            inputMode="numeric"
             dir="ltr"
             required
             min={1}

@@ -32,6 +32,7 @@ import {
   restoredDeducted,
   type AdvanceAllocation,
 } from "@/lib/salaryAdvance";
+import { parseNumber } from "@/lib/parseNumber";
 
 type ActionResult = { ok: true; id?: string } | { error: string };
 
@@ -91,8 +92,8 @@ export async function setMonthlySalary(
   const lang = formLang(formData);
   const personType = clean(formData.get("person_type"), 20);
   const personId = clean(formData.get("person_id"), 40);
-  const amountRaw = clean(formData.get("amount"), 12);
-  const amount = amountRaw === "" ? null : Number(amountRaw);
+  const amountRaw = clean(formData.get("amount"), 20);
+  const amount = amountRaw === "" ? null : parseNumber(amountRaw);
 
   if (!SALARY_PERSON_TYPES.includes(personType as SalaryPersonType))
     return { error: t(lang, "sal.err.person_invalid") };
@@ -156,10 +157,10 @@ function validateFields(
   const personId = clean(formData.get("person_id"), 40);
   const salaryMonth = clean(formData.get("salary_month"), 10);
   const paymentDate = clean(formData.get("payment_date"), 10);
-  const amountRaw = clean(formData.get("amount"), 12);
-  const amount = Number(amountRaw);
-  const deductionRaw = clean(formData.get("advance_deduction"), 12);
-  const advanceDeduction = deductionRaw === "" ? 0 : Number(deductionRaw);
+  const amountRaw = clean(formData.get("amount"), 20);
+  const amount = parseNumber(amountRaw);
+  const deductionRaw = clean(formData.get("advance_deduction"), 20);
+  const advanceDeduction = deductionRaw === "" ? 0 : parseNumber(deductionRaw);
   const paymentMethod = clean(formData.get("payment_method"), 20);
   const note = clean(formData.get("note"), 500);
 
@@ -529,7 +530,7 @@ export async function addSalaryAdvance(
   const lang = formLang(formData);
   const personType = clean(formData.get("person_type"), 20);
   const personId = clean(formData.get("person_id"), 40);
-  const amount = Number(clean(formData.get("amount"), 12));
+  const amount = parseNumber(clean(formData.get("amount"), 20));
   const advanceDate = clean(formData.get("advance_date"), 10);
   const paymentMethod = clean(formData.get("payment_method"), 20);
   const note = clean(formData.get("note"), 500);
