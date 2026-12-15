@@ -294,3 +294,21 @@ export function examAverageMessage(args: {
   ];
   return lines.join("\n");
 }
+
+export function classAttendanceMessage(args: {
+  madrasaName: string;
+  dateLabel: string;
+  rows: { label: string; present: number; total: number; percentage: number | null }[];
+}): string {
+  const lines = [
+    `السلام علیکم ورحمة الله وبركاته!`,
+    `${args.madrasaName} — جماعت وار حاضری (${args.dateLabel}):`,
+    ``,
+    ...args.rows.map((r) =>
+      r.percentage === null
+        ? `${r.label}: حاضری نہیں لگی (کل ${r.total.toLocaleString("ur-PK")} طلبہ)`
+        : `${r.label}: حاضر ${r.present.toLocaleString("ur-PK")} از ${r.total.toLocaleString("ur-PK")} (${r.percentage.toFixed(1)}٪)`,
+    ),
+  ];
+  return lines.join("\n");
+}

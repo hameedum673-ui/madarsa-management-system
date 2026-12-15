@@ -14,9 +14,15 @@ import {
 } from "@/lib/attendance";
 import {
   DEPARTMENT_IDS,
+  DEPARTMENT_LABELS,
   SECTION_IDS,
+  SECTION_LABELS,
+  getMyMadrasaName,
+  type DepartmentId,
   type SectionId,
 } from "@/lib/students";
+import { classAttendanceSummary } from "@/lib/classAttendance";
+import { classAttendanceMessage, whatsappShareLink } from "@/lib/whatsapp";
 import AttendanceForm, {
   type AttendanceStudent,
 } from "@/app/departments/att-students/AttendanceForm";
@@ -87,12 +93,25 @@ export default async function AttendancePage({
       [...allowedSections][0] ?? "__none__",
     );
   }
-  const { data: studentsData, error: studentsError } = await studentsQuery;
-
-  const { data: attData, error: attError } = await supabase
-    .from("student_attendance")
-    .select("student_id, status")
-    .eq("date", date);
+  // آج کی جماعت وار حاضری — فلٹر سے الگ، صرف شعبے کی اجازت لاگو
+  let summaryQuery = supabase
+    .from("students")
+    .select("id, department, section, class_name")
+    .eq("status", "active");
+  if (allowedSections.size < 2) {
+    summaryQuery = summaryQuery.eq("section", [...allowedSections][0] ?? "__none__");
+  }
+  const [
+    { data: studentsData, error: studentsError },
+    { data: attData, error: attError },
+    { data: summaryStudents },
+    madrasaName,
+  ] = await Promise.all([
+    studentsQuery,
+    supabase.from("student_attendance").select("student_id, status").eq("date", date),
+    summaryQuery,
+    getMyMadrasaName(supabase),
+  ]);
 
   const tableMissing =
     (studentsError as { code?: string } | null)?.code === "42P01" ||
@@ -106,6 +125,13 @@ export default async function AttendancePage({
   }[]) {
     existing[r.student_id] = r.status;
   }
+
+  const summaryRows = classAttendanceSummary(
+    (summaryStudents ?? []) as { id: string; department: string; section: string; class_name: string | null }[],
+    existing,
+  );
+  const rowLabel = (r: (typeof summaryRows)[number]) =>
+    `${DEPARTMENT_LABELS[r.department as DepartmentId] ?? r.department} — ${r.className || "—"} (${SECTION_LABELS[r.section as SectionId] ?? r.section})`;
 
   return (
     <div className="module-view open">
@@ -133,6 +159,55 @@ export default async function AttendancePage({
         ) : studentsError || attError ? (
           <p className="empty-state">{t(lang, "att.load_error")}</p>
         ) : (
+          <>
+          {summaryRows.length > 0 && (
+            <div className="attention-box" style={{ marginBottom: 14 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                <strong>{t(lang, "att.today_title")} — {formatDate(date)}</strong>
+                <span className="spacer" />
+                <a
+                  className="btn-ghost"
+                  href={whatsappShareLink(classAttendanceMessage({
+                    madrasaName: madrasaName ?? "",
+                    dateLabel: formatDate(date),
+                    rows: summaryRows.map((r) => ({ label: rowLabel(r), present: r.present, total: r.total, percentage: r.percentage })),
+                  }))}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  WhatsApp
+                </a>
+              </div>
+              <div className="tbl-wrap">
+                <table className="tbl">
+                  <thead>
+                    <tr>
+                      <th>{t(lang, "att.today_class")}</th>
+                      <th>{t(lang, "att.today_present_total")}</th>
+                      <th>{t(lang, "att.low_percentage")}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {summaryRows.map((r) => (
+                      <tr key={`${r.department}-${r.section}-${r.className}`}>
+                        <td>{rowLabel(r)}</td>
+                        <td>{r.present.toLocaleString("ur-PK")} / {r.total.toLocaleString("ur-PK")}</td>
+                        <td>
+                          {r.percentage === null ? (
+                            <span>{t(lang, "att.today_not_marked")}</span>
+                          ) : (
+                            <strong style={r.percentage < 75 ? { color: "#c62828" } : undefined}>
+                              {r.percentage.toFixed(1)}٪
+                            </strong>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
           <AttendanceForm
             key={`${date}-${department}-${section}-${className}`}
             students={students}
@@ -145,6 +220,7 @@ export default async function AttendancePage({
             allowedSections={[...allowedSections]}
             lang={lang}
           />
+          </>
         )}
 
       </div>
