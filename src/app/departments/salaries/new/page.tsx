@@ -29,6 +29,27 @@ export default async function NewSalaryPage({
   if (!mine) redirect("/login");
 
   const persons = await getSalaryPersons(supabase, mine.madrasaId);
+  // مرحلہ 80 — ہر شخص کی باقی پیشگی (میز نہ بنی ہو تو 0، فارم ویسے ہی چلے گا)
+  const { data: advRows } = await supabase
+    .from("salary_advances")
+    .select("person_type, person_id, amount, deducted_amount")
+    .eq("madrasa_id", mine.madrasaId)
+    .eq("status", "active");
+  const outstanding = new Map<string, number>();
+  for (const a of (advRows ?? []) as {
+    person_type: string;
+    person_id: string;
+    amount: number;
+    deducted_amount: number;
+  }[]) {
+    const key = `${a.person_type}:${a.person_id}`;
+    outstanding.set(
+      key,
+      (outstanding.get(key) ?? 0) + Math.max(0, a.amount - a.deducted_amount),
+    );
+  }
+  for (const p of persons)
+    p.outstanding_advance = outstanding.get(`${p.type}:${p.id}`) ?? 0;
   const rawPerson = params.person ?? "";
   const initialPerson =
     persons.some((p) => `${p.type}:${p.id}` === rawPerson) ? rawPerson : "";

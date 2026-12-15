@@ -43,6 +43,21 @@ export default function SalaryPaymentForm({
     );
     return p?.monthly_salary ? String(p.monthly_salary) : "";
   });
+  // مرحلہ 80 — پیشگی کٹوتی: پہلے سے باقی پیشگی اور تنخواہ میں سے کم رقم
+  const [deduction, setDeduction] = useState(() => {
+    const p = persons.find((x) => `${x.type}:${x.id}` === initialPerson);
+    const out = p?.outstanding_advance ?? 0;
+    if (!out) return "0";
+    return String(Math.min(out, p?.monthly_salary ?? out));
+  });
+  const selected = persons.find(
+    (x) => `${x.type}:${x.id}` === selectedPerson,
+  );
+  const outstanding = selected?.outstanding_advance ?? 0;
+  const netAmount = Math.max(
+    0,
+    (Number(amount) || 0) - (Number(deduction) || 0),
+  );
 
   const teachers = persons.filter((p) => p.type === "teacher");
   const staff = persons.filter((p) => p.type === "staff");
@@ -51,6 +66,10 @@ export default function SalaryPaymentForm({
     setSelectedPerson(value);
     const p = persons.find((x) => `${x.type}:${x.id}` === value);
     if (p?.monthly_salary) setAmount(String(p.monthly_salary));
+    const out = p?.outstanding_advance ?? 0;
+    setDeduction(
+      out ? String(Math.min(out, p?.monthly_salary ?? out)) : "0",
+    );
   }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -134,6 +153,24 @@ export default function SalaryPaymentForm({
           />
         </label>
 
+        {outstanding > 0 ? (
+          <label className="field">
+            <span className="field-label">{t(lang, "advance.deduction")}</span>
+            <input
+              className="field-input"
+              name="advance_deduction"
+              type="number"
+              dir="ltr"
+              min={0}
+              max={outstanding}
+              value={deduction}
+              onChange={(e) => setDeduction(e.target.value)}
+            />
+          </label>
+        ) : (
+          <input type="hidden" name="advance_deduction" value="0" />
+        )}
+
         <label className="field">
           <span className="field-label">{t(lang, "fee.form.date")}</span>
           <input
@@ -168,6 +205,17 @@ export default function SalaryPaymentForm({
         />
       </label>
 
+      {outstanding > 0 ? (
+        <p className="sub">
+          {t(lang, "advance.outstanding", {
+            amount: outstanding.toLocaleString("ur-PK"),
+          })}
+          {" — "}
+          {t(lang, "advance.net", {
+            amount: netAmount.toLocaleString("ur-PK"),
+          })}
+        </p>
+      ) : null}
       <p className="sub">{t(lang, "salary.form.voucher_note")}</p>
 
       {error ? <p className="form-error">{error}</p> : null}

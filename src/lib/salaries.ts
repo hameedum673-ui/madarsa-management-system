@@ -32,6 +32,9 @@ export interface SalaryPayment {
   salary_month: string;
   payment_date: string;
   amount: number;
+  /** مرحلہ 80 — پیشگی کٹوتی؛ amount کل تنخواہ ہے، ادا شدہ = amount − یہ */
+  advance_deduction?: number;
+  advance_allocations?: { advance_id: string; amount: number }[];
   payment_method: PaymentMethod;
   note: string | null;
   expense_id: string | null;
@@ -47,4 +50,6 @@ export interface SalaryPerson {
   type: SalaryPersonType;
   name: string;
   monthly_salary: number | null;
+  /** مرحلہ 80 — باقی پیشگی (میز نہ بنی ہو تو 0) */
+  outstanding_advance?: number;
 }

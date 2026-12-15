@@ -33,6 +33,7 @@ export const RESTORE_TABLES: RestoreTable[] = [
   },
   { table: "fee_schedule", label: "طے شدہ فیس" },
   { table: "expenses", label: "اخراجات", monthField: "expense_date" },
+  { table: "salary_advances", label: "تنخواہ پیشگی", monthField: "advance_date" },
   {
     table: "salary_payments",
     label: "تنخواہیں",

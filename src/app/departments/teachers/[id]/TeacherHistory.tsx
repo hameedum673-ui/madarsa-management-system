@@ -12,6 +12,7 @@ export interface SalaryHistoryRow {
   salary_month: string;
   payment_date: string;
   amount: number;
+  advance_deduction?: number;
   payment_method: string;
   status: string;
 }
@@ -120,7 +121,7 @@ export default function TeacherHistory({
                       <td>{formatMonthUrdu(s.salary_month)}</td>
                       <td>
                         {t(lang, "common.money", {
-                          n: s.amount.toLocaleString("ur-PK"),
+                          n: (s.amount - (s.advance_deduction ?? 0)).toLocaleString("ur-PK"),
                         })}
                       </td>
                       <td>{t(lang, `fee.method.${s.payment_method}`)}</td>

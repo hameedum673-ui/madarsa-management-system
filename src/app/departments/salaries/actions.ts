@@ -26,6 +26,12 @@ import {
   SALARY_PERSON_TYPES,
   type SalaryPersonType,
 } from "@/lib/salaries";
+import {
+  allocateDeduction,
+  outstandingTotal,
+  restoredDeducted,
+  type AdvanceAllocation,
+} from "@/lib/salaryAdvance";
 
 type ActionResult = { ok: true; id?: string } | { error: string };
 
@@ -136,6 +142,7 @@ interface SalaryFields {
   salaryMonth: string;
   paymentDate: string;
   amount: number;
+  advanceDeduction: number;
   paymentMethod: PaymentMethod;
   note: string;
 }
@@ -151,6 +158,8 @@ function validateFields(
   const paymentDate = clean(formData.get("payment_date"), 10);
   const amountRaw = clean(formData.get("amount"), 12);
   const amount = Number(amountRaw);
+  const deductionRaw = clean(formData.get("advance_deduction"), 12);
+  const advanceDeduction = deductionRaw === "" ? 0 : Number(deductionRaw);
   const paymentMethod = clean(formData.get("payment_method"), 20);
   const note = clean(formData.get("note"), 500);
 
@@ -167,6 +176,12 @@ function validateFields(
     return { error: t(lang, "exp.err.date_future") };
   if (!Number.isInteger(amount) || amount < 1 || amount > 10000000)
     return { error: t(lang, "exp.err.amount_invalid") };
+  if (
+    !Number.isInteger(advanceDeduction) ||
+    advanceDeduction < 0 ||
+    advanceDeduction > amount
+  )
+    return { error: t(lang, "advance.err.deduction_invalid") };
   if (!PAYMENT_METHODS.includes(paymentMethod as PaymentMethod))
     return { error: t(lang, "exp.err.method_invalid") };
 
@@ -177,6 +192,7 @@ function validateFields(
       salaryMonth,
       paymentDate,
       amount,
+      advanceDeduction,
       paymentMethod: paymentMethod as PaymentMethod,
       note,
     },
@@ -238,63 +254,120 @@ export async function addSalaryPayment(
     };
   }
 
-  // پہلے جڑا ہوا واؤچر بنائیں (قسم "تنخواہ")
+  // مرحلہ 80 — پیشگی کٹوتی: بقایا دیکھیں، تقسیم پرانی پیشگی سے پہلے
+  let allocations: AdvanceAllocation[] = [];
+  let advanceRows: {
+    id: string;
+    amount: number;
+    deducted_amount: number;
+    status: string;
+  }[] = [];
+  if (f.advanceDeduction > 0) {
+    const { data: advData, error: advError } = await supabase
+      .from("salary_advances")
+      .select("id, amount, deducted_amount, status")
+      .eq("madrasa_id", mine.madrasaId)
+      .eq("person_type", f.personType)
+      .eq("person_id", f.personId)
+      .eq("status", "active")
+      .order("advance_date", { ascending: true })
+      .order("created_at", { ascending: true });
+    if (advError) {
+      const code = (advError as { code?: string }).code;
+      if (code === "42P01" || code === "PGRST204" || code === "PGRST205")
+        return { error: t(lang, "advance.err.sql_first") };
+      return { error: t(lang, "funds.err.save_failed") };
+    }
+    advanceRows = (advData ?? []) as typeof advanceRows;
+    if (outstandingTotal(advanceRows) < f.advanceDeduction)
+      return { error: t(lang, "advance.err.deduction_invalid") };
+    allocations = allocateDeduction(advanceRows, f.advanceDeduction);
+  }
+  const netAmount = f.amount - f.advanceDeduction;
+
+  // پہلے جڑا ہوا واؤچر بنائیں (قسم "تنخواہ") — کٹوتی ہو تو صرف باقی رقم کا،
+  // کیونکہ پیشگی کا خرچ پہلے ہی لکھا جا چکا ہے (دوہرا حساب نہیں)
   const { count } = await supabase
     .from("expenses")
     .select("id", { count: "exact", head: true })
     .eq("madrasa_id", mine.madrasaId);
   const voucherNumber = `V-${String((count ?? 0) + 1).padStart(4, "0")}`;
   const expenseTitle = `تنخواہ — ${person.name} — ${formatMonthUrdu(f.salaryMonth)}`;
-  const { data: expense, error: expenseError } = await supabase
-    .from("expenses")
-    .insert({
-      madrasa_id: mine.madrasaId,
-      voucher_number: voucherNumber,
-      title: expenseTitle,
-      category: "salary",
-      // مرحلہ 62 — تنخواہ کا واؤچر اس شخص کے شعبے کا ہوتا ہے
-      section: person.section ?? "banat",
-      amount: f.amount,
-      expense_date: f.paymentDate,
-      payment_method: f.paymentMethod,
-      note: f.note || null,
-      status: "active",
-      created_by: mine.userId,
-    })
-    .select("id")
-    .single();
-  if (expenseError || !expense) {
-    if ((expenseError as { code?: string } | null)?.code === "23505") {
-      return { error: t(lang, "exp.err.voucher_clash") };
+  let expenseId: string | null = null;
+  if (netAmount > 0) {
+    const { data: expense, error: expenseError } = await supabase
+      .from("expenses")
+      .insert({
+        madrasa_id: mine.madrasaId,
+        voucher_number: voucherNumber,
+        title: expenseTitle,
+        category: "salary",
+        // مرحلہ 62 — تنخواہ کا واؤچر اس شخص کے شعبے کا ہوتا ہے
+        section: person.section ?? "banat",
+        amount: netAmount,
+        expense_date: f.paymentDate,
+        payment_method: f.paymentMethod,
+        note:
+          f.advanceDeduction > 0
+            ? `کل تنخواہ ${f.amount}، پیشگی کٹوتی ${f.advanceDeduction}${f.note ? ` — ${f.note}` : ""}`
+            : f.note || null,
+        status: "active",
+        created_by: mine.userId,
+      })
+      .select("id")
+      .single();
+    if (expenseError || !expense) {
+      if ((expenseError as { code?: string } | null)?.code === "23505") {
+        return { error: t(lang, "exp.err.voucher_clash") };
+      }
+      return { error: t(lang, "funds.err.save_failed") };
     }
-    return { error: t(lang, "funds.err.save_failed") };
+    expenseId = expense.id as string;
   }
-  const expenseId = expense.id as string;
 
-  const { data, error } = await supabase
+  const paymentRow = {
+    madrasa_id: mine.madrasaId,
+    person_type: f.personType,
+    person_id: f.personId,
+    salary_month: f.salaryMonth,
+    payment_date: f.paymentDate,
+    amount: f.amount,
+    payment_method: f.paymentMethod,
+    note: f.note || null,
+    expense_id: expenseId,
+    status: "active",
+    created_by: mine.userId,
+  };
+  let { data, error } = await supabase
     .from("salary_payments")
     .insert({
-      madrasa_id: mine.madrasaId,
-      person_type: f.personType,
-      person_id: f.personId,
-      salary_month: f.salaryMonth,
-      payment_date: f.paymentDate,
-      amount: f.amount,
-      payment_method: f.paymentMethod,
-      note: f.note || null,
-      expense_id: expenseId,
-      status: "active",
-      created_by: mine.userId,
+      ...paymentRow,
+      advance_deduction: f.advanceDeduction,
+      advance_allocations: allocations,
     })
     .select("id")
     .single();
+  // SQL 080 سے پہلے: کٹوتی نہ ہو تو پرانے طریقے سے محفوظ کریں
+  if (
+    error &&
+    f.advanceDeduction === 0 &&
+    ((error as { code?: string }).code === "PGRST204" ||
+      (error as { code?: string }).code === "42703")
+  ) {
+    ({ data, error } = await supabase
+      .from("salary_payments")
+      .insert(paymentRow)
+      .select("id")
+      .single());
+  }
 
   if (error || !data) {
     // تنخواہ محفوظ نہ ہوئی تو جڑا ہوا واؤچر بھی منسوخ کر دیں
-    await supabase
-      .from("expenses")
-      .update({ status: "voided", updated_at: new Date().toISOString() })
-      .eq("id", expenseId)
+    if (expenseId)
+      await supabase
+        .from("expenses")
+        .update({ status: "voided", updated_at: new Date().toISOString() })
+        .eq("id", expenseId)
       .eq("madrasa_id", mine.madrasaId)
       .eq("status", "active");
     if ((error as { code?: string } | null)?.code === "23505") {
@@ -307,6 +380,20 @@ export async function addSalaryPayment(
     return { error: t(lang, "funds.err.save_failed") };
   }
 
+  // مرحلہ 80 — کٹوتی پیشگیوں پر لکھیں (پرانی پہلے)
+  for (const alloc of allocations) {
+    const adv = advanceRows.find((a) => a.id === alloc.advance_id);
+    if (!adv) continue;
+    await supabase
+      .from("salary_advances")
+      .update({
+        deducted_amount: adv.deducted_amount + alloc.amount,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", alloc.advance_id)
+      .eq("madrasa_id", mine.madrasaId);
+  }
+
   await writeAudit(supabase, mine.madrasaId, mine.userId, "salary_created", {
     person_type: f.personType,
     person_name: person.name,
@@ -315,6 +402,7 @@ export async function addSalaryPayment(
   });
 
   revalidatePath("/departments/salaries");
+  revalidatePath("/departments/salaries/advances");
   revalidatePath("/departments/expenses");
   revalidatePath("/departments/monthly");
   revalidatePath("/");
@@ -332,13 +420,25 @@ export async function voidSalaryPayment(
   if (!(await isMadrasaOwner(supabase)))
     return { error: t(lang, "sal.err.only_admin_void") };
 
-  const { data: row } = await supabase
+  let { data: row } = await supabase
     .from("salary_payments")
-    .select("salary_month, expense_id, person_type, person_id, amount")
+    .select(
+      "salary_month, expense_id, person_type, person_id, amount, advance_allocations",
+    )
     .eq("id", id)
     .eq("madrasa_id", mine.madrasaId)
     .eq("status", "active")
     .maybeSingle();
+  if (!row) {
+    // SQL 080 سے پہلے کی ادائیگی — کٹوتی والا کھیت نہیں ہے
+    ({ data: row } = await supabase
+      .from("salary_payments")
+      .select("salary_month, expense_id, person_type, person_id, amount")
+      .eq("id", id)
+      .eq("madrasa_id", mine.madrasaId)
+      .eq("status", "active")
+      .maybeSingle());
+  }
   if (!row) {
     return { error: t(lang, "sal.err.void_not_found") };
   }
@@ -376,6 +476,32 @@ export async function voidSalaryPayment(
       .eq("status", "active");
   }
 
+  // مرحلہ 80 — کٹوتی واپس لگائیں تاکہ پیشگی کا بقایا بحال ہو جائے
+  const allocations = (
+    (row as { advance_allocations?: AdvanceAllocation[] }).advance_allocations ??
+    []
+  ) as AdvanceAllocation[];
+  for (const alloc of allocations) {
+    const { data: adv } = await supabase
+      .from("salary_advances")
+      .select("id, deducted_amount")
+      .eq("id", alloc.advance_id)
+      .eq("madrasa_id", mine.madrasaId)
+      .maybeSingle();
+    if (!adv) continue;
+    await supabase
+      .from("salary_advances")
+      .update({
+        deducted_amount: restoredDeducted(
+          adv as { id: string; deducted_amount: number },
+          allocations,
+        ),
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", alloc.advance_id)
+      .eq("madrasa_id", mine.madrasaId);
+  }
+
   const person = await getPerson(
     supabase,
     mine.madrasaId,
@@ -388,7 +514,195 @@ export async function voidSalaryPayment(
   });
 
   revalidatePath("/departments/salaries");
+  revalidatePath("/departments/salaries/advances");
   revalidatePath(`/departments/salaries/${id}`);
+  revalidatePath("/departments/expenses");
+  revalidatePath("/departments/monthly");
+  revalidatePath("/");
+  return { ok: true };
+}
+
+/** مرحلہ 80 — پیشگی دیں؛ ساتھ ہی اخراجات میں واؤچر (قسم "تنخواہ"، عنوان میں پیشگی) */
+export async function addSalaryAdvance(
+  formData: FormData,
+): Promise<ActionResult> {
+  const lang = formLang(formData);
+  const personType = clean(formData.get("person_type"), 20);
+  const personId = clean(formData.get("person_id"), 40);
+  const amount = Number(clean(formData.get("amount"), 12));
+  const advanceDate = clean(formData.get("advance_date"), 10);
+  const paymentMethod = clean(formData.get("payment_method"), 20);
+  const note = clean(formData.get("note"), 500);
+
+  if (!SALARY_PERSON_TYPES.includes(personType as SalaryPersonType))
+    return { error: t(lang, "sal.err.person_invalid") };
+  if (!personId) return { error: t(lang, "sal.err.person_required") };
+  if (!Number.isInteger(amount) || amount < 1 || amount > 10000000)
+    return { error: t(lang, "exp.err.amount_invalid") };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(advanceDate))
+    return { error: t(lang, "exp.err.date_invalid") };
+  if (advanceDate > todayInKarachi())
+    return { error: t(lang, "exp.err.date_future") };
+  if (!PAYMENT_METHODS.includes(paymentMethod as PaymentMethod))
+    return { error: t(lang, "exp.err.method_invalid") };
+
+  const supabase = await createClient();
+  const mine = await getMyMadrasa(supabase);
+  if (!mine) return { error: t(lang, "common.not_logged_in") };
+  if (!(await isMadrasaOwner(supabase)))
+    return { error: t(lang, "advance.err.only_admin") };
+
+  const person = await getPerson(
+    supabase,
+    mine.madrasaId,
+    personType as SalaryPersonType,
+    personId,
+  );
+  if (!person) return { error: t(lang, "sal.err.person_not_found") };
+  if (await isMonthClosed(supabase, mine.madrasaId, monthOfDate(advanceDate)))
+    return { error: t(lang, "common.closed_month") };
+
+  // میز موجود ہے؟ نہ ہو تو واؤچر بنانے سے پہلے صاف پیغام
+  const { error: probeError } = await supabase
+    .from("salary_advances")
+    .select("id")
+    .limit(1);
+  if (probeError) {
+    const code = (probeError as { code?: string }).code;
+    if (code === "42P01" || code === "PGRST204" || code === "PGRST205")
+      return { error: t(lang, "advance.err.sql_first") };
+  }
+
+  const { count } = await supabase
+    .from("expenses")
+    .select("id", { count: "exact", head: true })
+    .eq("madrasa_id", mine.madrasaId);
+  const voucherNumber = `V-${String((count ?? 0) + 1).padStart(4, "0")}`;
+  const { data: expense, error: expenseError } = await supabase
+    .from("expenses")
+    .insert({
+      madrasa_id: mine.madrasaId,
+      voucher_number: voucherNumber,
+      title: `تنخواہ پیشگی — ${person.name}`,
+      category: "salary",
+      section: person.section ?? "banat",
+      amount,
+      expense_date: advanceDate,
+      payment_method: paymentMethod,
+      note: note || null,
+      status: "active",
+      created_by: mine.userId,
+    })
+    .select("id")
+    .single();
+  if (expenseError || !expense) {
+    if ((expenseError as { code?: string } | null)?.code === "23505")
+      return { error: t(lang, "exp.err.voucher_clash") };
+    return { error: t(lang, "funds.err.save_failed") };
+  }
+  const expenseId = expense.id as string;
+
+  const { data, error } = await supabase
+    .from("salary_advances")
+    .insert({
+      madrasa_id: mine.madrasaId,
+      person_type: personType,
+      person_id: personId,
+      amount,
+      advance_date: advanceDate,
+      payment_method: paymentMethod,
+      note: note || null,
+      expense_id: expenseId,
+      status: "active",
+      created_by: mine.userId,
+    })
+    .select("id")
+    .single();
+  if (error || !data) {
+    await supabase
+      .from("expenses")
+      .update({ status: "voided", updated_at: new Date().toISOString() })
+      .eq("id", expenseId)
+      .eq("madrasa_id", mine.madrasaId)
+      .eq("status", "active");
+    const code = (error as { code?: string } | null)?.code;
+    if (code === "42P01" || code === "PGRST204" || code === "PGRST205")
+      return { error: t(lang, "advance.err.sql_first") };
+    return { error: t(lang, "funds.err.save_failed") };
+  }
+
+  await writeAudit(supabase, mine.madrasaId, mine.userId, "salary_advance_created", {
+    person_type: personType,
+    person_name: person.name,
+    voucher_number: voucherNumber,
+  });
+  revalidatePath("/departments/salaries");
+  revalidatePath("/departments/salaries/advances");
+  revalidatePath("/departments/expenses");
+  revalidatePath("/departments/monthly");
+  revalidatePath("/");
+  return { ok: true, id: data.id as string };
+}
+
+/** مرحلہ 80 — پیشگی منسوخ کریں؛ جڑا واؤچر بھی منسوخ۔ کٹوتی ہو چکی ہو تو پہلے وہ تنخواہ منسوخ کریں */
+export async function voidSalaryAdvance(
+  id: string,
+  lang: Lang,
+): Promise<ActionResult> {
+  const supabase = await createClient();
+  const mine = await getMyMadrasa(supabase);
+  if (!mine) return { error: t(lang, "common.not_logged_in") };
+  if (!(await isMadrasaOwner(supabase)))
+    return { error: t(lang, "advance.err.only_admin") };
+
+  const { data: row } = await supabase
+    .from("salary_advances")
+    .select("advance_date, expense_id, deducted_amount, person_type, person_id")
+    .eq("id", id)
+    .eq("madrasa_id", mine.madrasaId)
+    .eq("status", "active")
+    .maybeSingle();
+  if (!row) return { error: t(lang, "advance.err.not_found") };
+  if ((row.deducted_amount as number) > 0)
+    return { error: t(lang, "advance.err.void_deducted") };
+  if (
+    await isMonthClosed(
+      supabase,
+      mine.madrasaId,
+      monthOfDate(row.advance_date as string),
+    )
+  )
+    return { error: t(lang, "common.closed_month") };
+
+  const { data, error } = await supabase
+    .from("salary_advances")
+    .update({ status: "voided", updated_at: new Date().toISOString() })
+    .eq("id", id)
+    .eq("madrasa_id", mine.madrasaId)
+    .eq("status", "active")
+    .select("id")
+    .single();
+  if (error || !data) return { error: t(lang, "sal.err.void_failed") };
+
+  if (row.expense_id) {
+    await supabase
+      .from("expenses")
+      .update({ status: "voided", updated_at: new Date().toISOString() })
+      .eq("id", row.expense_id as string)
+      .eq("madrasa_id", mine.madrasaId)
+      .eq("status", "active");
+  }
+  const person = await getPerson(
+    supabase,
+    mine.madrasaId,
+    row.person_type as SalaryPersonType,
+    row.person_id as string,
+  );
+  await writeAudit(supabase, mine.madrasaId, mine.userId, "salary_advance_voided", {
+    person_name: person?.name ?? "",
+  });
+  revalidatePath("/departments/salaries");
+  revalidatePath("/departments/salaries/advances");
   revalidatePath("/departments/expenses");
   revalidatePath("/departments/monthly");
   revalidatePath("/");

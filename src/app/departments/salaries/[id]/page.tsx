@@ -104,15 +104,35 @@ export default async function SalaryDetailPage({
   const voucherNumber =
     (expenseRes.data?.voucher_number as string | undefined) ?? "—";
 
+  // مرحلہ 80 — کٹوتی ہو تو کل، کٹوتی اور ادا شدہ الگ الگ
+  const deduction = record.advance_deduction ?? 0;
+  const netAmount = record.amount - deduction;
   // مرحلہ 40 — تصویر کے لیے وہی قطاریں جو صفحے پر ہیں
   const imageRows: [string, string][] = [
     [t(lang, "salary.col_person"), personName],
     [t(lang, "col.type"), t(lang, `salary.person.${record.person_type}`)],
     [t(lang, "salary.col_month"), formatMonthUrdu(record.salary_month)],
-    [
-      t(lang, "exp.col_amount"),
-      `${record.amount.toLocaleString("ur-PK")} ${t(lang, "audit.detail.currency")}`,
-    ],
+    ...(deduction > 0
+      ? ([
+          [
+            t(lang, "advance.gross"),
+            `${record.amount.toLocaleString("ur-PK")} ${t(lang, "audit.detail.currency")}`,
+          ],
+          [
+            t(lang, "advance.deduction"),
+            `${deduction.toLocaleString("ur-PK")} ${t(lang, "audit.detail.currency")}`,
+          ],
+          [
+            t(lang, "advance.net_label"),
+            `${netAmount.toLocaleString("ur-PK")} ${t(lang, "audit.detail.currency")}`,
+          ],
+        ] as [string, string][])
+      : ([
+          [
+            t(lang, "exp.col_amount"),
+            `${record.amount.toLocaleString("ur-PK")} ${t(lang, "audit.detail.currency")}`,
+          ],
+        ] as [string, string][])),
     [t(lang, "salaries.col_payment_date"), formatDate(record.payment_date)],
     [
       t(lang, "fee.method_label"),
@@ -177,12 +197,43 @@ export default async function SalaryDetailPage({
             <span>{t(lang, "salary.col_month")}</span>
             <span>{formatMonthUrdu(record.salary_month)}</span>
           </div>
-          <div className="row">
-            <span>{t(lang, "exp.col_amount")}</span>
-            <span>
-              {t(lang, "common.money", { n: record.amount.toLocaleString("ur-PK") })}
-            </span>
-          </div>
+          {deduction > 0 ? (
+            <>
+              <div className="row">
+                <span>{t(lang, "advance.gross")}</span>
+                <span>
+                  {t(lang, "common.money", {
+                    n: record.amount.toLocaleString("ur-PK"),
+                  })}
+                </span>
+              </div>
+              <div className="row">
+                <span>{t(lang, "advance.deduction")}</span>
+                <span>
+                  {t(lang, "common.money", {
+                    n: deduction.toLocaleString("ur-PK"),
+                  })}
+                </span>
+              </div>
+              <div className="row">
+                <span>{t(lang, "advance.net_label")}</span>
+                <span>
+                  {t(lang, "common.money", {
+                    n: netAmount.toLocaleString("ur-PK"),
+                  })}
+                </span>
+              </div>
+            </>
+          ) : (
+            <div className="row">
+              <span>{t(lang, "exp.col_amount")}</span>
+              <span>
+                {t(lang, "common.money", {
+                  n: record.amount.toLocaleString("ur-PK"),
+                })}
+              </span>
+            </div>
+          )}
           <div className="row">
             <span>{t(lang, "salaries.col_payment_date")}</span>
             <span>{formatDate(record.payment_date)}</span>
@@ -230,7 +281,7 @@ export default async function SalaryDetailPage({
                     madrasaName,
                     personName,
                     monthUrdu: formatMonthUrdu(record.salary_month),
-                    amount: record.amount,
+                    amount: netAmount,
                   }),
                 ) ?? "#"
               }

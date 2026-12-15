@@ -89,10 +89,20 @@ export default async function SalariesPage({
     (sum, p) => sum + (p.monthly_salary ?? 0),
     0,
   );
+  // مرحلہ 80 — ادا شدہ رقم کٹوتی کے بعد والی ہے
   const totalPaid = [...paidThisMonth.values()].reduce(
-    (sum, p) => sum + (p.amount ?? 0),
+    (sum, p) => sum + ((p.amount ?? 0) - (p.advance_deduction ?? 0)),
     0,
   );
+  const { data: advRows } = await supabase
+    .from("salary_advances")
+    .select("amount, deducted_amount")
+    .eq("madrasa_id", mine.madrasaId)
+    .eq("status", "active");
+  const outstandingAdvance = ((advRows ?? []) as {
+    amount: number;
+    deducted_amount: number;
+  }[]).reduce((sum, a) => sum + Math.max(0, a.amount - a.deducted_amount), 0);
   const totalRemaining = totalFixed - totalPaid;
 
   return (
@@ -102,6 +112,9 @@ export default async function SalariesPage({
           <BackButton />
           <h2>{t(lang, "salaries.title")}</h2>
           <span className="spacer" />
+          <Link className="btn-ghost" href="/departments/salaries/advances">
+            {t(lang, "advance.title")}
+          </Link>
           <Link
             className="btn-primary"
             href={`/departments/salaries/new?month=${month}`}
@@ -127,6 +140,16 @@ export default async function SalariesPage({
               {t(lang, "common.money", { n: totalPaid.toLocaleString("ur-PK") })}
             </span>
           </div>
+          {outstandingAdvance > 0 ? (
+            <div className="row">
+              <span>{t(lang, "advance.outstanding_total")}</span>
+              <span>
+                {t(lang, "common.money", {
+                  n: outstandingAdvance.toLocaleString("ur-PK"),
+                })}
+              </span>
+            </div>
+          ) : null}
           <div className="row">
             <span>{t(lang, "salaries.remaining")}</span>
             <span>
@@ -190,7 +213,9 @@ export default async function SalariesPage({
                         <td>
                           {paid
                             ? t(lang, "common.money", {
-                                n: paid.amount.toLocaleString("ur-PK"),
+                                n: (
+                                  paid.amount - (paid.advance_deduction ?? 0)
+                                ).toLocaleString("ur-PK"),
                               })
                             : "—"}
                         </td>
@@ -269,7 +294,11 @@ export default async function SalariesPage({
                           </Link>
                         </td>
                         <td>{formatMonthUrdu(p.salary_month)}</td>
-                        <td>{p.amount.toLocaleString("ur-PK")}</td>
+                        <td>
+                          {(p.amount - (p.advance_deduction ?? 0)).toLocaleString(
+                            "ur-PK",
+                          )}
+                        </td>
                         <td>{formatDate(p.payment_date)}</td>
                         <td>
                           {t(lang, `fee.method.${p.payment_method}`)}

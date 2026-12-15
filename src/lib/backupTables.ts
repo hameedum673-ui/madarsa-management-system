@@ -19,6 +19,7 @@ export const OWN_TABLES = [
   "fee_schedule",
   "expenses",
   "salary_payments",
+  "salary_advances",
   "donations",
   "zakat_records",
   "ushr_records",
