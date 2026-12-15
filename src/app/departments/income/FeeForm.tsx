@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { PAYMENT_METHODS } from "@/lib/fees";
 import { t, type Lang } from "@/i18n/dictionary";
 import { currentMonthInKarachi } from "@/lib/fees";
+import { todayInKarachi } from "@/lib/attendance";
 import { addFeePayment } from "@/app/departments/income/actions";
 import {
   feeForStudent,
@@ -42,7 +43,7 @@ export default function FeeForm({
   // مرحلہ 37 — رقم طے شدہ فیس سے بھری گئی ہو تو صارف کو بتایا جائے
   const [amountFromSchedule, setAmountFromSchedule] = useState(false);
   const [paymentDate, setPaymentDate] = useState(
-    new Date().toLocaleDateString("en-CA"),
+    todayInKarachi(),
   );
   const [paymentMethod, setPaymentMethod] = useState("cash");
   const [note, setNote] = useState("");
