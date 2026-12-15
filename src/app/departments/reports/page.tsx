@@ -80,6 +80,7 @@ export default async function ReportsPage({
     { data: examsData, error: examsError },
     { data: resultsData, error: resultsError },
     { data: feesData, error: feesError },
+    { data: todayFeesData, error: todayFeesError },
     { data: donationsData, error: donationsError },
     { data: expensesData, error: expensesError },
     { data: zakatData, error: zakatError },
@@ -120,6 +121,12 @@ export default async function ReportsPage({
       .select("amount, student_id, payment_date, students(section)")
       .eq("fee_month", month)
       .eq("status", "active"),
+    supabase
+      .from("fee_payments")
+      .select("id, amount, receipt_number, fee_month, students(name, class_name, section)")
+      .eq("payment_date", today)
+      .eq("status", "active")
+      .order("created_at", { ascending: true }),
     supabase
       .from("donations")
       .select("amount, section")
@@ -220,6 +227,17 @@ export default async function ReportsPage({
   }[]).filter((f) =>
     effectiveSections.has((f.students?.section ?? "banat") as SectionId),
   );
+  // آج وصول ہوئی فیس کی فہرست (15-12-2026) — ادائیگی آج ہوئی ہو،
+  // فیس کسی بھی مہینے کی ہو؛ مجموعہ خلاصے والی آج کی وصولی ہی ہے۔
+  const todayFees = ((todayFeesData ?? []) as unknown as {
+    id: string;
+    amount: number;
+    receipt_number: string | null;
+    fee_month: string;
+    students: { name: string; class_name: string | null; section: string } | null;
+  }[]).filter((f) =>
+    effectiveSections.has((f.students?.section ?? "banat") as SectionId),
+  );
   // مرحلہ 62 — عطیات بھی چنے ہوئے شعبے کے
   const donations = ((donationsData ?? []) as {
     amount: number;
@@ -267,6 +285,7 @@ export default async function ReportsPage({
     examsError,
     resultsError,
     feesError,
+    todayFeesError,
     donationsError,
     expensesError,
     zakatError,
@@ -279,9 +298,21 @@ export default async function ReportsPage({
     rows.filter((r) => r.status === status).length;
 
   // آج کا خلاصہ (14-12-2026)
-  const todayCollection = fees
-    .filter((f) => f.payment_date === today)
-    .reduce((sum, f) => sum + Number(f.amount), 0);
+  const todayCollection = todayFees.reduce(
+    (sum, f) => sum + Number(f.amount),
+    0,
+  );
+  const todayFeesMessage = [
+    `السلام علیکم ورحمة الله وبركاته!`,
+    `${madrasaName} — آج وصول ہوئی فیس (${formatDate(today)}):`,
+    ``,
+    ...todayFees.map(
+      (f, i) =>
+        `${i + 1}. ${f.students?.name ?? ""}${f.students?.class_name ? ` (${f.students.class_name})` : ""} — ${money(Number(f.amount))}${f.receipt_number ? ` — ${f.receipt_number}` : ""}`,
+    ),
+    ``,
+    `کل مجموعہ: ${money(todayCollection)}`,
+  ].join("\n");
   const monthFeesTotal = fees.reduce((sum, f) => sum + Number(f.amount), 0);
   const paidStudentIds = new Set(fees.map((f) => f.student_id));
   const scheduleEntries = (scheduleData ?? []) as FeeScheduleEntry[];
@@ -419,6 +450,58 @@ export default async function ReportsPage({
                 {t(lang, "schedule.whatsapp_send")}
               </a>
             </div>
+
+            <h3 className="form-section-title">
+              {t(lang, "reports.today_fees_list")}
+            </h3>
+            {todayFees.length === 0 ? (
+              <p className="empty-state">
+                {t(lang, "reports.today_fees_empty")}
+              </p>
+            ) : (
+              <>
+                <div className="tbl-wrap">
+                  <table className="tbl">
+                    <thead>
+                      <tr>
+                        <th>{t(lang, "col.student")}</th>
+                        <th>{t(lang, "col.class")}</th>
+                        <th>{t(lang, "col.receipt")}</th>
+                        <th>{t(lang, "col.amount")}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {todayFees.map((f) => (
+                        <tr key={f.id}>
+                          <td>{f.students?.name ?? "—"}</td>
+                          <td>{f.students?.class_name ?? "—"}</td>
+                          <td>{f.receipt_number ?? "—"}</td>
+                          <td>{money(Number(f.amount))}</td>
+                        </tr>
+                      ))}
+                      <tr>
+                        <td colSpan={3}>
+                          <strong>{t(lang, "reports.today_fees_total")}</strong>
+                        </td>
+                        <td>
+                          <strong>{money(todayCollection)}</strong>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div className="form-actions no-print">
+                  <a
+                    className="btn-whatsapp"
+                    href={whatsappShareLink(todayFeesMessage)}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {t(lang, "schedule.whatsapp_send")}
+                  </a>
+                </div>
+              </>
+            )}
 
             <h3 className="form-section-title">
               {t(lang, "reports.students")}
