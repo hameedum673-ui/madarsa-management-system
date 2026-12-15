@@ -7,6 +7,7 @@
 import { useState } from "react";
 import { t, type Lang } from "@/i18n/dictionary";
 import type { IncomeReceiptData } from "@/components/IncomeReceipt";
+import { urduNumber } from "@/lib/urduFormat";
 
 const SEA = "#0e6b66";
 const SEA_DARK = "#0a4a47";
@@ -197,7 +198,7 @@ export default function SaveIncomeReceiptImageButton({
       rowLine();
       cell(
         t(lang, "col.amount"),
-        `${data.amount.toLocaleString("ur-PK")} ${t(lang, "audit.detail.currency")}`,
+        `${urduNumber(data.amount)} ${t(lang, "audit.detail.currency")}`,
         right,
         480,
         36,

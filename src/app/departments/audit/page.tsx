@@ -19,15 +19,10 @@ import {
 } from "@/lib/audit";
 import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
+import { urduDateTime, urduNumber } from "@/lib/urduFormat";
 
 function formatDateTime(value: string): string {
-  return new Date(value).toLocaleString("ur-PK", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
+  return urduDateTime(new Date(value));
 }
 
 export default async function AuditPage({
@@ -87,7 +82,7 @@ export default async function AuditPage({
           <BackButton />
           <h2>{t(lang, "audit.title")}</h2>
           <span className="page-count">
-            {t(lang, "audit.count", { n: rows.length.toLocaleString("ur-PK") })}
+            {t(lang, "audit.count", { n: urduNumber(rows.length) })}
           </span>
           <span className="spacer" />
           <Link className="btn-ghost" href="/departments/users">

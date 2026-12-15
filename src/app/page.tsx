@@ -17,6 +17,7 @@ import { countAttendance } from "@/lib/lowAttendance";
 import { getMyLanguage } from "@/lib/language";
 import { getMyTheme } from "@/lib/theme";
 import { numLocale, t } from "@/i18n/dictionary";
+import { localeNumber } from "@/lib/urduFormat";
 
 /** مین ڈیش بورڈ — منظور شدہ ڈیزائن جوں کا توں */
 export default async function DashboardPage() {
@@ -574,8 +575,8 @@ export default async function DashboardPage() {
       // مرحلہ 102 — باقی وقت چنی ہوئی زبان میں
       const timeText =
         h > 0
-          ? `${h.toLocaleString(numLocale(lang))} ${t(lang, "common.hour")} ${m.toLocaleString(numLocale(lang))} ${t(lang, "common.minute")}`
-          : `${m.toLocaleString(numLocale(lang))} ${t(lang, "common.minute")}`;
+          ? `${localeNumber(h, numLocale(lang))} ${t(lang, "common.hour")} ${localeNumber(m, numLocale(lang))} ${t(lang, "common.minute")}`
+          : `${localeNumber(m, numLocale(lang))} ${t(lang, "common.minute")}`;
       guestRemainingText = t(lang, "topbar.guest_banner", {
         time: timeText,
       });
@@ -599,7 +600,7 @@ export default async function DashboardPage() {
       );
       if (days > 30) {
         backupReminderText = t(lang, "topbar.backup_old", {
-          days: days.toLocaleString(numLocale(lang)),
+          days: localeNumber(days, numLocale(lang)),
         });
       }
     }
@@ -663,7 +664,7 @@ export default async function DashboardPage() {
               <a key={r.href} className="attention-row" href={r.href}>
                 <span>{r.label}</span>
                 <strong>
-                  {r.count.toLocaleString(numLocale(lang))}
+                  {localeNumber(r.count, numLocale(lang))}
                 </strong>
               </a>
             ))}

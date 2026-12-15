@@ -9,6 +9,7 @@ import { todayInKarachi } from "@/lib/attendance";
 import { PAYMENT_METHODS } from "@/lib/fees";
 import { t, type Lang } from "@/i18n/dictionary";
 import type { SalaryPerson } from "@/lib/salaries";
+import { urduNumber } from "@/lib/urduFormat";
 
 type FormAction = (
   formData: FormData,
@@ -68,7 +69,7 @@ export default function AdvanceForm({
                 <option key={p.id} value={`teacher:${p.id}`}>
                   {p.name}
                   {p.outstanding_advance
-                    ? ` — ${t(lang, "advance.col_remaining")} ${p.outstanding_advance.toLocaleString("ur-PK")}`
+                    ? ` — ${t(lang, "advance.col_remaining")} ${urduNumber(p.outstanding_advance)}`
                     : ""}
                 </option>
               ))}
@@ -78,7 +79,7 @@ export default function AdvanceForm({
                 <option key={p.id} value={`staff:${p.id}`}>
                   {p.name}
                   {p.outstanding_advance
-                    ? ` — ${t(lang, "advance.col_remaining")} ${p.outstanding_advance.toLocaleString("ur-PK")}`
+                    ? ` — ${t(lang, "advance.col_remaining")} ${urduNumber(p.outstanding_advance)}`
                     : ""}
                 </option>
               ))}

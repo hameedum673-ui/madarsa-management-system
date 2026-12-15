@@ -35,10 +35,11 @@ import {
   messagePhone,
   whatsappLink,
 } from "@/lib/whatsapp";
+import { urduDateFromDate, urduDecimal, urduNumber } from "@/lib/urduFormat";
 
 function formatDate(value: string | null): string {
   if (!value) return "—";
-  return new Date(value).toLocaleDateString("ur-PK");
+  return urduDateFromDate(new Date(value));
 }
 
 export default async function AcademicRecordPage({
@@ -202,30 +203,30 @@ export default async function AcademicRecordPage({
           <div className="detail-rows">
             <div className="row">
               <span>{t(lang, "academic.att.total_days")}</span>
-              <span>{attTotal.toLocaleString("ur-PK")}</span>
+              <span>{urduNumber(attTotal)}</span>
             </div>
             <div className="row">
               <span>{t(lang, "att.status.present")}</span>
-              <span>{attCount.present.toLocaleString("ur-PK")}</span>
+              <span>{urduNumber(attCount.present)}</span>
             </div>
             <div className="row">
               <span>{t(lang, "att.status.sick")}</span>
-              <span>{attCount.sick.toLocaleString("ur-PK")}</span>
+              <span>{urduNumber(attCount.sick)}</span>
             </div>
             <div className="row">
               <span>{t(lang, "att.status.absent")}</span>
-              <span>{attCount.absent.toLocaleString("ur-PK")}</span>
+              <span>{urduNumber(attCount.absent)}</span>
             </div>
             <div className="row">
               <span>{t(lang, "att.status.leave")}</span>
-              <span>{attCount.leave.toLocaleString("ur-PK")}</span>
+              <span>{urduNumber(attCount.leave)}</span>
             </div>
             <div className="row">
               <span>{t(lang, "academic.att.percentage")}</span>
               <span>
                 {attPercentage === null
                   ? "—"
-                  : `${attPercentage.toLocaleString("ur-PK", { maximumFractionDigits: 1 })}٪`}
+                  : `${urduDecimal(attPercentage, 1)}٪`}
               </span>
             </div>
           </div>
@@ -282,18 +283,18 @@ export default async function AcademicRecordPage({
                       <td>{formatDate(exam.exam_date)}</td>
                       <td>
                         {mine
-                          ? `${mine.totalObtained.toLocaleString("ur-PK")} / ${mine.totalPossible.toLocaleString("ur-PK")}`
+                          ? `${urduNumber(mine.totalObtained)} / ${urduNumber(mine.totalPossible)}`
                           : "—"}
                       </td>
                       <td>
                         {mine
-                          ? `${mine.percentage.toLocaleString("ur-PK", { maximumFractionDigits: 1 })}٪`
+                          ? `${urduDecimal(mine.percentage, 1)}٪`
                           : "—"}
                       </td>
                       <td>{mine ? mine.grade : "—"}</td>
                       <td>
                         {mine && mine.position !== null
-                          ? mine.position.toLocaleString("ur-PK")
+                          ? urduNumber(mine.position)
                           : "—"}
                       </td>
                       <td>

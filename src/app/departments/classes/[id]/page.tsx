@@ -13,6 +13,7 @@ import ClassForm from "@/app/departments/classes/ClassForm";
 import { updateClass } from "@/app/departments/classes/actions";
 import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
+import { urduNumber } from "@/lib/urduFormat";
 
 export default async function ClassDetailPage({
   params,
@@ -98,7 +99,7 @@ export default async function ClassDetailPage({
           </div>
           <div className="row">
             <span>{t(lang, "col.sort_order")}</span>
-            <span>{madrasaClass.sort_order.toLocaleString("ur-PK")}</span>
+            <span>{urduNumber(madrasaClass.sort_order)}</span>
           </div>
           <div className="row">
             <span>{t(lang, "col.status")}</span>

@@ -24,10 +24,11 @@ import {
 import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
 import type { StaffMember } from "@/lib/staff";
+import { urduDateFromDate } from "@/lib/urduFormat";
 
 function formatDate(value: string | null): string {
   if (!value) return "—";
-  return new Date(value).toLocaleDateString("ur-PK");
+  return urduDateFromDate(new Date(value));
 }
 
 export default async function StaffPage({

@@ -20,6 +20,7 @@ import { currentMonthInKarachi, formatMonthUrdu } from "@/lib/fees";
 import { getMyLanguage } from "@/lib/language";
 import { messagePhone, whatsappLink } from "@/lib/whatsapp";
 import { t } from "@/i18n/dictionary";
+import { urduNumber } from "@/lib/urduFormat";
 
 interface ChallanStudent {
   id: string;
@@ -110,7 +111,7 @@ export default async function FeeChallanPage({
   );
 
   const money = (n: number) =>
-    t(lang, "common.money", { n: n.toLocaleString("ur-PK") });
+    t(lang, "common.money", { n: urduNumber(n) });
 
   return (
     <div className="module-view open">

@@ -25,10 +25,11 @@ import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
 import { getTeacherPhotoUrl } from "@/lib/photos";
 import type { Teacher } from "@/lib/teachers";
+import { urduDateFromDate, urduNumber } from "@/lib/urduFormat";
 
 function formatDate(value: string | null): string {
   if (!value) return "—";
-  return new Date(value).toLocaleDateString("ur-PK");
+  return urduDateFromDate(new Date(value));
 }
 
 export default async function TeachersPrintPage({
@@ -110,7 +111,7 @@ export default async function TeachersPrintPage({
   }
 
   const today = formatDate(new Date().toISOString());
-  const total = teachers.length.toLocaleString("ur-PK");
+  const total = urduNumber(teachers.length);
   // "سب" کی جگہ فہرست کی اصل قیمتیں — جو صفحے پر واقعی ہیں
   const distinctDept = [...new Set(teachers.map((tc) => tc.department))].sort(
     (a, b) => DEPARTMENT_IDS.indexOf(a) - DEPARTMENT_IDS.indexOf(b),
@@ -214,7 +215,7 @@ export default async function TeachersPrintPage({
                             "—"
                           )}
                         </td>
-                        <td rowSpan={2}>{(i + 1).toLocaleString("ur-PK")}</td>
+                        <td rowSpan={2}>{urduNumber((i + 1))}</td>
                         <td>{tr.name}</td>
                         <td>{tr.father_name}</td>
                         <td dir="ltr">{tr.phone ?? "—"}</td>

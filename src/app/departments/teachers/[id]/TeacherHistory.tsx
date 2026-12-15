@@ -7,6 +7,7 @@
 import { formatMonthUrdu } from "@/lib/fees";
 import type { TeacherAttendanceHistory } from "@/lib/attendance";
 import { t, type Lang } from "@/i18n/dictionary";
+import { urduDateFromDate, urduNumber } from "@/lib/urduFormat";
 
 export interface SalaryHistoryRow {
   salary_month: string;
@@ -18,7 +19,7 @@ export interface SalaryHistoryRow {
 }
 
 function formatDate(value: string): string {
-  return new Date(value + "T00:00:00").toLocaleDateString("ur-PK");
+  return urduDateFromDate(new Date(value + "T00:00:00"));
 }
 
 export default function TeacherHistory({
@@ -44,23 +45,23 @@ export default function TeacherHistory({
           <div className="detail-rows">
             <div className="row">
               <span>{t(lang, "att.report.total")}</span>
-              <span>{att.total.toLocaleString("ur-PK")}</span>
+              <span>{urduNumber(att.total)}</span>
             </div>
             <div className="row">
               <span>{t(lang, "att.status.present")}</span>
-              <span>{att.present.toLocaleString("ur-PK")}</span>
+              <span>{urduNumber(att.present)}</span>
             </div>
             <div className="row">
               <span>{t(lang, "att.status.absent")}</span>
-              <span>{att.absent.toLocaleString("ur-PK")}</span>
+              <span>{urduNumber(att.absent)}</span>
             </div>
             <div className="row">
               <span>{t(lang, "att.status.leave")}</span>
-              <span>{att.leave.toLocaleString("ur-PK")}</span>
+              <span>{urduNumber(att.leave)}</span>
             </div>
             <div className="row">
               <span>{t(lang, "att.status.sick")}</span>
-              <span>{att.sick.toLocaleString("ur-PK")}</span>
+              <span>{urduNumber(att.sick)}</span>
             </div>
             <div className="row">
               <span>{t(lang, "teacher.history.percentage")}</span>
@@ -83,11 +84,11 @@ export default function TeacherHistory({
                 {att.months.map((m) => (
                   <tr key={m.month}>
                     <td>{formatMonthUrdu(m.month)}</td>
-                    <td>{m.present.toLocaleString("ur-PK")}</td>
-                    <td>{m.absent.toLocaleString("ur-PK")}</td>
-                    <td>{m.leave.toLocaleString("ur-PK")}</td>
-                    <td>{m.sick.toLocaleString("ur-PK")}</td>
-                    <td>{m.total.toLocaleString("ur-PK")}</td>
+                    <td>{urduNumber(m.present)}</td>
+                    <td>{urduNumber(m.absent)}</td>
+                    <td>{urduNumber(m.leave)}</td>
+                    <td>{urduNumber(m.sick)}</td>
+                    <td>{urduNumber(m.total)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -121,7 +122,7 @@ export default function TeacherHistory({
                       <td>{formatMonthUrdu(s.salary_month)}</td>
                       <td>
                         {t(lang, "common.money", {
-                          n: (s.amount - (s.advance_deduction ?? 0)).toLocaleString("ur-PK"),
+                          n: urduNumber((s.amount - (s.advance_deduction ?? 0))),
                         })}
                       </td>
                       <td>{t(lang, `fee.method.${s.payment_method}`)}</td>

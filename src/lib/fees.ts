@@ -1,3 +1,4 @@
+import { karachiParts, urduMonthYear } from "@/lib/urduFormat";
 /**
  * مرحلہ 8 — فیس اور رسیدوں کی اقسام، لیبل اور مددگار
  * ادائیگی کا طریقہ صرف ریکارڈ کے لیے ہے — پیسے آن لائن نہیں آتے۔
@@ -44,11 +45,8 @@ export interface FeePayment {
 
 /** پاکستان کے وقت کے مطابق موجودہ مہینہ — YYYY-MM */
 export function currentMonthInKarachi(): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Karachi",
-    year: "numeric",
-    month: "2-digit",
-  }).format(new Date());
+  const p = karachiParts(new Date());
+  return `${p.year}-${String(p.month).padStart(2, "0")}`;
 }
 
 /** مہینہ درست شکل میں ہے؟ — YYYY-MM */
@@ -59,8 +57,5 @@ export function isValidMonth(value: string): boolean {
 /** "2026-11" ← «نومبر 2026» */
 export function formatMonthUrdu(value: string): string {
   if (!isValidMonth(value)) return value;
-  return new Date(`${value}-01T00:00:00`).toLocaleDateString("ur-PK", {
-    month: "long",
-    year: "numeric",
-  });
+  return urduMonthYear(new Date(`${value}-01T00:00:00`));
 }

@@ -8,6 +8,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createAcademicYear } from "@/app/departments/settings/actions";
 import { t, type Lang } from "@/i18n/dictionary";
+import { urduNumber } from "@/lib/urduFormat";
 
 export default function AcademicYearForm({
   lang = "ur",
@@ -51,7 +52,7 @@ export default function AcademicYearForm({
       <p className="sub">{t(lang, "settings.year.note")}</p>
       <p className="sub">
         {t(lang, "settings.year.will_create", {
-          n: activeCount.toLocaleString("ur-PK"),
+          n: urduNumber(activeCount),
         })}
       </p>
       <div className="form-grid">

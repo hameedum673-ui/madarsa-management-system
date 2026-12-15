@@ -12,6 +12,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { WHATSAPP_URL } from "@/lib/approval";
 import InstallAppButton from "@/components/InstallAppButton";
+import { urduNumber } from "@/lib/urduFormat";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -195,7 +196,7 @@ export default function LoginPage() {
                 : "ڈیمو دیکھیں — بغیر لاگ ان کے"}
             </button>
             <p className="login11-note">
-              ڈیمو {guestHours.toLocaleString("ur-PK")} گھنٹے کے لیے ہے — آپ
+              ڈیمو {urduNumber(guestHours)} گھنٹے کے لیے ہے — آپ
               کا ڈیٹا صرف آپ کو نظر آئے گا۔
             </p>
             {guestError ? (

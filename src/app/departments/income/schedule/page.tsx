@@ -42,9 +42,10 @@ import {
   messagePhone,
   whatsappLink,
 } from "@/lib/whatsapp";
+import { urduNumber } from "@/lib/urduFormat";
 
 function money(value: number, lang: Lang): string {
-  return t(lang, "common.money", { n: value.toLocaleString("ur-PK") });
+  return t(lang, "common.money", { n: urduNumber(value) });
 }
 
 function statusBadgeClass(status: FeeDueStatus): string {
@@ -182,7 +183,7 @@ export default async function FeeSchedulePage({
           <h2>{t(lang, "schedule.title")}</h2>
           <span className="page-count">
             {t(lang, "schedule.count_set", {
-              n: schedule.length.toLocaleString("ur-PK"),
+              n: urduNumber(schedule.length),
             })}
           </span>
         </div>
@@ -275,10 +276,10 @@ export default async function FeeSchedulePage({
               <span className="page-count">
                 {t(lang, "schedule.counts_line", {
                   month: formatMonthUrdu(month),
-                  paid: counts.paid.toLocaleString("ur-PK"),
-                  partial: counts.partial.toLocaleString("ur-PK"),
-                  unpaid: counts.unpaid.toLocaleString("ur-PK"),
-                  unset: counts.unset.toLocaleString("ur-PK"),
+                  paid: urduNumber(counts.paid),
+                  partial: urduNumber(counts.partial),
+                  unpaid: urduNumber(counts.unpaid),
+                  unset: urduNumber(counts.unset),
                 })}
               </span>
             </AutoFilterForm>

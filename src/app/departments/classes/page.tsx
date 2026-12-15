@@ -20,6 +20,7 @@ import {
 import type { MadrasaClass } from "@/lib/classes";
 import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
+import { urduNumber } from "@/lib/urduFormat";
 
 export default async function ClassesPage({
   searchParams,
@@ -76,7 +77,7 @@ export default async function ClassesPage({
           <h2>{t(lang, "classes.title")}</h2>
           <span className="page-count">
             {t(lang, "students.count_total", {
-              n: (count ?? 0).toLocaleString("ur-PK"),
+              n: urduNumber((count ?? 0)),
             })}
           </span>
           <span className="spacer" />
@@ -144,7 +145,7 @@ export default async function ClassesPage({
               <tbody>
                 {classes.map((c) => (
                   <tr key={c.id}>
-                    <td>{c.sort_order.toLocaleString("ur-PK")}</td>
+                    <td>{urduNumber(c.sort_order)}</td>
                     <td>
                       <Link href={`/departments/classes/${c.id}`}>
                         {c.name}

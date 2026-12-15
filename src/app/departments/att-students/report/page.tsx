@@ -29,14 +29,10 @@ import ReportFilters from "@/app/departments/att-students/report/ReportFilters";
 import { getMyLanguage } from "@/lib/language";
 import { getActiveClasses } from "@/lib/classes";
 import { t } from "@/i18n/dictionary";
+import { urduDateLongFromDate, urduNumber } from "@/lib/urduFormat";
 
 function formatDate(value: string): string {
-  return new Date(value + "T00:00:00").toLocaleDateString("ur-PK", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
+  return urduDateLongFromDate(new Date(value + "T00:00:00"));
 }
 
 function namesList(students: ReportStudent[]): string {
@@ -165,28 +161,28 @@ export default async function ClassAttendanceReportPage({
             <h3 className="form-section-title">
               {t(lang, "att.report.total")}
               {" — "}
-              {report.total.toLocaleString("ur-PK")}
+              {urduNumber(report.total)}
             </h3>
             <div className="detail-rows">
               <div className="row">
                 <span>{t(lang, "att.status.present")}</span>
-                <span>{report.present.toLocaleString("ur-PK")}</span>
+                <span>{urduNumber(report.present)}</span>
               </div>
               <div className="row">
                 <span>{t(lang, "att.status.absent")}</span>
-                <span>{report.absent.toLocaleString("ur-PK")}</span>
+                <span>{urduNumber(report.absent)}</span>
               </div>
               <div className="row">
                 <span>{t(lang, "att.status.leave")}</span>
-                <span>{report.leave.toLocaleString("ur-PK")}</span>
+                <span>{urduNumber(report.leave)}</span>
               </div>
               <div className="row">
                 <span>{t(lang, "att.status.sick")}</span>
-                <span>{report.sick.toLocaleString("ur-PK")}</span>
+                <span>{urduNumber(report.sick)}</span>
               </div>
               <div className="row">
                 <span>{t(lang, "att.summary.remaining")}</span>
-                <span>{report.unmarked.toLocaleString("ur-PK")}</span>
+                <span>{urduNumber(report.unmarked)}</span>
               </div>
             </div>
 
@@ -201,28 +197,28 @@ export default async function ClassAttendanceReportPage({
                   {" — "}
                   {t(lang, "att.report.total")}
                   {" "}
-                  {g.total.toLocaleString("ur-PK")}
+                  {urduNumber(g.total)}
                 </h4>
                 <div className="detail-rows">
                   <div className="row">
                     <span>{t(lang, "att.status.present")}</span>
-                    <span>{g.present.length.toLocaleString("ur-PK")}</span>
+                    <span>{urduNumber(g.present.length)}</span>
                   </div>
                   <div className="row">
                     <span>{t(lang, "att.status.absent")}</span>
-                    <span>{g.absent.length.toLocaleString("ur-PK")}</span>
+                    <span>{urduNumber(g.absent.length)}</span>
                   </div>
                   <div className="row">
                     <span>{t(lang, "att.status.leave")}</span>
-                    <span>{g.leave.length.toLocaleString("ur-PK")}</span>
+                    <span>{urduNumber(g.leave.length)}</span>
                   </div>
                   <div className="row">
                     <span>{t(lang, "att.status.sick")}</span>
-                    <span>{g.sick.length.toLocaleString("ur-PK")}</span>
+                    <span>{urduNumber(g.sick.length)}</span>
                   </div>
                   <div className="row">
                     <span>{t(lang, "att.summary.remaining")}</span>
-                    <span>{g.unmarked.length.toLocaleString("ur-PK")}</span>
+                    <span>{urduNumber(g.unmarked.length)}</span>
                   </div>
                 </div>
                 {g.present.length > 0 ? (

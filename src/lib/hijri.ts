@@ -1,3 +1,4 @@
+import { karachiParts, urduPlain } from "@/lib/urduFormat";
 /**
  * ہجری تاریخ — کوڈ سے حساب، فون کے براؤزر پر انحصار نہیں
  *
@@ -82,17 +83,10 @@ export function gregorianToHijri(
 
 /** دی گئی تاریخ کی پاکستان کے وقت کے مطابق ہجری تاریخ — اردو الفاظ میں */
 export function hijriTodayUrdu(now: Date, offset = 0): string {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Karachi",
-    year: "numeric",
-    month: "numeric",
-    day: "numeric",
-  }).formatToParts(now);
-  const get = (type: string) =>
-    Number(parts.find((p) => p.type === type)?.value ?? 0);
-  const h = gregorianToHijri(get("year"), get("month"), get("day"), offset);
+  const kp = karachiParts(now);
+  const h = gregorianToHijri(kp.year, kp.month, kp.day, offset);
   const num = (n: number) =>
-    n.toLocaleString("ur-PK", { useGrouping: false });
+    urduPlain(n);
   return `${num(h.day)} ${HIJRI_MONTHS_UR[h.month - 1]}، ${num(h.year)}ھ`;
 }
 
@@ -114,16 +108,9 @@ export const HIJRI_MONTHS_AR = [
 
 /** دی گئی تاریخ کی پاکستان کے وقت کے مطابق ہجری تاریخ — عربی الفاظ میں */
 export function hijriTodayArabic(now: Date, offset = 0): string {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Karachi",
-    year: "numeric",
-    month: "numeric",
-    day: "numeric",
-  }).formatToParts(now);
-  const get = (type: string) =>
-    Number(parts.find((p) => p.type === type)?.value ?? 0);
-  const h = gregorianToHijri(get("year"), get("month"), get("day"), offset);
+  const kp = karachiParts(now);
+  const h = gregorianToHijri(kp.year, kp.month, kp.day, offset);
   const num = (n: number) =>
-    n.toLocaleString("ar-EG", { useGrouping: false });
+    urduPlain(n);
   return `${num(h.day)} ${HIJRI_MONTHS_AR[h.month - 1]}، ${num(h.year)}هـ`;
 }

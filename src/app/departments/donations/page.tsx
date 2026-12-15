@@ -19,10 +19,11 @@ import {
   type Donation,
   type DonationKind,
 } from "@/lib/donations";
+import { urduDateFromDate, urduNumber } from "@/lib/urduFormat";
 
 function formatDate(value: string | null): string {
   if (!value) return "—";
-  return new Date(value).toLocaleDateString("ur-PK");
+  return urduDateFromDate(new Date(value));
 }
 
 export default async function DonationsPage({
@@ -88,7 +89,7 @@ export default async function DonationsPage({
           <h2>{t(lang, "donations.title")}</h2>
           <span className="page-count">
             {t(lang, "donations.total_received", {
-              total: totalDonations.toLocaleString("ur-PK"),
+              total: urduNumber(totalDonations),
             })}
           </span>
           <span className="spacer" />
@@ -162,7 +163,7 @@ export default async function DonationsPage({
                     <td>
                       {t(lang, `section.${(d.section ?? "banat") as SectionId}`)}
                     </td>
-                    <td>{d.amount.toLocaleString("ur-PK")}</td>
+                    <td>{urduNumber(d.amount)}</td>
                     <td>{formatDate(d.donation_date)}</td>
                     <td>{t(lang, `fee.method.${d.payment_method}`)}</td>
                     <td>

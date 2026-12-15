@@ -15,6 +15,7 @@ import {
   type SalaryPerson,
   type SalaryPersonType,
 } from "@/lib/salaries";
+import { urduNumber } from "@/lib/urduFormat";
 
 type FormAction = (
   formData: FormData,
@@ -108,7 +109,7 @@ export default function SalaryPaymentForm({
                 <option key={p.id} value={`teacher:${p.id}`}>
                   {p.name}
                   {p.monthly_salary
-                    ? ` — ${t(lang, "salary.form.fixed_amount", { amount: p.monthly_salary.toLocaleString("ur-PK") })}`
+                    ? ` — ${t(lang, "salary.form.fixed_amount", { amount: urduNumber(p.monthly_salary) })}`
                     : ` — ${t(lang, "salary.form.fixed_not_set")}`}
                 </option>
               ))}
@@ -118,7 +119,7 @@ export default function SalaryPaymentForm({
                 <option key={p.id} value={`staff:${p.id}`}>
                   {p.name}
                   {p.monthly_salary
-                    ? ` — ${t(lang, "salary.form.fixed_amount", { amount: p.monthly_salary.toLocaleString("ur-PK") })}`
+                    ? ` — ${t(lang, "salary.form.fixed_amount", { amount: urduNumber(p.monthly_salary) })}`
                     : ` — ${t(lang, "salary.form.fixed_not_set")}`}
                 </option>
               ))}
@@ -208,11 +209,11 @@ export default function SalaryPaymentForm({
       {outstanding > 0 ? (
         <p className="sub">
           {t(lang, "advance.outstanding", {
-            amount: outstanding.toLocaleString("ur-PK"),
+            amount: urduNumber(outstanding),
           })}
           {" — "}
           {t(lang, "advance.net", {
-            amount: netAmount.toLocaleString("ur-PK"),
+            amount: urduNumber(netAmount),
           })}
         </p>
       ) : null}

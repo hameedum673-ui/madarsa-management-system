@@ -17,6 +17,7 @@ import {
 } from "@/lib/students";
 import { t, type Lang } from "@/i18n/dictionary";
 import { saveTeacherAttendance } from "@/app/departments/att-teachers/actions";
+import { urduNumber } from "@/lib/urduFormat";
 
 export interface AttendanceTeacher {
   id: string;
@@ -176,19 +177,19 @@ export default function TeacherAttendanceForm({
 
       <div className="att-summary">
         <span className="att-chip att-chip-present">
-          {t(lang, "att.status.present")}: {counts.present.toLocaleString("ur-PK")}
+          {t(lang, "att.status.present")}: {urduNumber(counts.present)}
         </span>
         <span className="att-chip att-chip-absent">
-          {t(lang, "att.status.absent")}: {counts.absent.toLocaleString("ur-PK")}
+          {t(lang, "att.status.absent")}: {urduNumber(counts.absent)}
         </span>
         <span className="att-chip att-chip-leave">
-          {t(lang, "att.status.leave")}: {counts.leave.toLocaleString("ur-PK")}
+          {t(lang, "att.status.leave")}: {urduNumber(counts.leave)}
         </span>
         <span className="att-chip att-chip-sick">
-          {t(lang, "att.status.sick")}: {counts.sick.toLocaleString("ur-PK")}
+          {t(lang, "att.status.sick")}: {urduNumber(counts.sick)}
         </span>
         <span className="att-chip">
-          {t(lang, "att.summary.remaining")}: {counts.unmarked.toLocaleString("ur-PK")}
+          {t(lang, "att.summary.remaining")}: {urduNumber(counts.unmarked)}
         </span>
       </div>
 

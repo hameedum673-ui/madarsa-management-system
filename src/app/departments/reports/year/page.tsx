@@ -16,6 +16,7 @@ import { SECTION_IDS, type SectionId } from "@/lib/students";
 import YearReportFilters from "./YearReportFilters";
 import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
+import { urduNumber } from "@/lib/urduFormat";
 
 export default async function YearReportPage({
   searchParams,
@@ -123,15 +124,15 @@ export default async function YearReportPage({
             <div className="detail-rows">
               <div className="row">
                 <span>{t(lang, "att.report.total")}</span>
-                <strong>{summary.total.toLocaleString("ur-PK")}</strong>
+                <strong>{urduNumber(summary.total)}</strong>
               </div>
               <div className="row">
                 <span>{t(lang, "person.status.active")}</span>
-                <strong>{summary.active.toLocaleString("ur-PK")}</strong>
+                <strong>{urduNumber(summary.active)}</strong>
               </div>
               <div className="row">
                 <span>{t(lang, "person.status.withdrawn")}</span>
-                <strong>{summary.withdrawn.toLocaleString("ur-PK")}</strong>
+                <strong>{urduNumber(summary.withdrawn)}</strong>
               </div>
             </div>
 
@@ -152,9 +153,9 @@ export default async function YearReportPage({
                   {summary.byDepartment.map((row) => (
                     <tr key={row.department}>
                       <td>{t(lang, `dept.${row.department}`)}</td>
-                      <td>{row.active.toLocaleString("ur-PK")}</td>
-                      <td>{row.withdrawn.toLocaleString("ur-PK")}</td>
-                      <td>{row.total.toLocaleString("ur-PK")}</td>
+                      <td>{urduNumber(row.active)}</td>
+                      <td>{urduNumber(row.withdrawn)}</td>
+                      <td>{urduNumber(row.total)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -184,9 +185,9 @@ export default async function YearReportPage({
                       <td>{row.class_name}</td>
                       <td>{t(lang, `dept.${row.department}`)}</td>
                       <td>{t(lang, `section.${row.section}`)}</td>
-                      <td>{row.active.toLocaleString("ur-PK")}</td>
-                      <td>{row.withdrawn.toLocaleString("ur-PK")}</td>
-                      <td>{row.total.toLocaleString("ur-PK")}</td>
+                      <td>{urduNumber(row.active)}</td>
+                      <td>{urduNumber(row.withdrawn)}</td>
+                      <td>{urduNumber(row.total)}</td>
                     </tr>
                   ))}
                 </tbody>

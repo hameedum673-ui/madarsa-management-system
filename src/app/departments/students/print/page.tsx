@@ -23,10 +23,11 @@ import { getMyLanguage } from "@/lib/language";
 import { getAllAcademicYears, type AcademicYear } from "@/lib/academicYears";
 import { getStudentPhotoUrl } from "@/lib/photos";
 import { t } from "@/i18n/dictionary";
+import { urduDateFromDate, urduNumber } from "@/lib/urduFormat";
 
 function formatDate(value: string | null): string {
   if (!value) return "—";
-  return new Date(value).toLocaleDateString("ur-PK");
+  return urduDateFromDate(new Date(value));
 }
 
 export default async function StudentsPrintPage({
@@ -186,7 +187,7 @@ export default async function StudentsPrintPage({
   }
 
   const today = formatDate(new Date().toISOString());
-  const total = students.length.toLocaleString("ur-PK");
+  const total = urduNumber(students.length);
   // "سب" کی جگہ فہرست کی اصل قیمتیں — جو صفحے پر واقعی ہیں
   const distinctDept = [...new Set(students.map((s) => s.department))].sort(
     (a, b) => DEPARTMENT_IDS.indexOf(a) - DEPARTMENT_IDS.indexOf(b),
@@ -330,7 +331,7 @@ export default async function StudentsPrintPage({
                         "—"
                       )}
                     </td>
-                    <td>{(i + 1).toLocaleString("ur-PK")}</td>
+                    <td>{urduNumber((i + 1))}</td>
                     <td>{s.registration_number}</td>
                     <td>{s.name}</td>
                     <td>{s.father_name}</td>

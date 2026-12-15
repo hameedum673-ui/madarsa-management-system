@@ -41,6 +41,7 @@ import {
   type SectionId,
 } from "@/lib/students";
 import MonthClosingControls from "@/app/departments/monthly/MonthClosingControls";
+import { urduNumber } from "@/lib/urduFormat";
 
 /** "2026-11" کا اگلا مہینہ — "2026-12-01" */
 function nextMonthStart(month: string): string {
@@ -336,52 +337,52 @@ export default async function MonthlyPage({
             <div className="detail-rows">
               <div className="row">
                 <span>{t(lang, "monthly.opening_balance")}</span>
-                <span>{t(lang, "common.money", { n: openingBalance.toLocaleString("ur-PK") })}</span>
+                <span>{t(lang, "common.money", { n: urduNumber(openingBalance) })}</span>
               </div>
               <div className="row">
                 <span>{t(lang, "monthly.fees")}</span>
                 <span>
-                  {t(lang, "common.money", { n: feesTotal.toLocaleString("ur-PK") })}
+                  {t(lang, "common.money", { n: urduNumber(feesTotal) })}
                   {" — "}
-                  {t(lang, "monthly.fees_receipts", { n: fees.length.toLocaleString("ur-PK") })}
+                  {t(lang, "monthly.fees_receipts", { n: urduNumber(fees.length) })}
                 </span>
               </div>
               <div className="row">
                 <span>{t(lang, "monthly.donations")}</span>
                 <span>
-                  {t(lang, "common.money", { n: donationsTotal.toLocaleString("ur-PK") })}
+                  {t(lang, "common.money", { n: urduNumber(donationsTotal) })}
                   {" — "}
-                  {t(lang, "monthly.donations_count", { n: donations.length.toLocaleString("ur-PK") })}
+                  {t(lang, "monthly.donations_count", { n: urduNumber(donations.length) })}
                 </span>
               </div>
               <div className="row">
                 <span>{t(lang, "monthly.zakat")}</span>
-                <span>{t(lang, "common.money", { n: zakatNet.toLocaleString("ur-PK") })}</span>
+                <span>{t(lang, "common.money", { n: urduNumber(zakatNet) })}</span>
               </div>
               <div className="row">
                 <span>{t(lang, "monthly.ushr")}</span>
-                <span>{t(lang, "common.money", { n: ushrNet.toLocaleString("ur-PK") })}</span>
+                <span>{t(lang, "common.money", { n: urduNumber(ushrNet) })}</span>
               </div>
               <div className="row">
                 <span>{t(lang, "monthly.total_income")}</span>
-                <span>{t(lang, "common.money", { n: incomeTotal.toLocaleString("ur-PK") })}</span>
+                <span>{t(lang, "common.money", { n: urduNumber(incomeTotal) })}</span>
               </div>
               <div className="row">
                 <span>{t(lang, "monthly.total_expenses")}</span>
                 <span>
-                  {t(lang, "common.money", { n: expensesTotal.toLocaleString("ur-PK") })}
+                  {t(lang, "common.money", { n: urduNumber(expensesTotal) })}
                   {" — "}
-                  {t(lang, "monthly.expenses_count", { n: expenses.length.toLocaleString("ur-PK") })}
+                  {t(lang, "monthly.expenses_count", { n: urduNumber(expenses.length) })}
                 </span>
               </div>
               <div className="row">
                 <span>{t(lang, "monthly.balance")}</span>
-                <span>{t(lang, "common.money", { n: balance.toLocaleString("ur-PK") })}</span>
+                <span>{t(lang, "common.money", { n: urduNumber(balance) })}</span>
               </div>
               <div className="row">
                 <span>{t(lang, "monthly.closing_balance")}</span>
                 <span>
-                  {t(lang, "common.money", { n: (openingBalance + balance).toLocaleString("ur-PK") })}
+                  {t(lang, "common.money", { n: urduNumber((openingBalance + balance)) })}
                 </span>
               </div>
             </div>
@@ -411,7 +412,7 @@ export default async function MonthlyPage({
                       <tr key={c}>
                         <td>{t(lang, `exp.cat.${c}`)}</td>
                         <td>
-                          {t(lang, "common.money", { n: (byCategory.get(c) ?? 0).toLocaleString("ur-PK") })}
+                          {t(lang, "common.money", { n: urduNumber((byCategory.get(c) ?? 0)) })}
                         </td>
                       </tr>
                     ))}

@@ -18,10 +18,11 @@ import VoidButton from "@/app/departments/student-exp/[id]/VoidButton";
 import SaveSlipImageButton, {
   type SlipImageData,
 } from "@/components/SaveSlipImageButton";
+import { urduDateFromDate, urduNumber } from "@/lib/urduFormat";
 
 function formatDate(value: string | null): string {
   if (!value) return "—";
-  return new Date(value).toLocaleDateString("ur-PK");
+  return urduDateFromDate(new Date(value));
 }
 
 export default async function StudentExpDetailPage({
@@ -97,7 +98,7 @@ export default async function StudentExpDetailPage({
     [t(lang, "col.type"), t(lang, `studentexp.cat.${record.category}`)],
     [
       t(lang, "fee.amount_label"),
-      `${record.amount.toLocaleString("ur-PK")} ${t(lang, "audit.detail.currency")}`,
+      `${urduNumber(record.amount)} ${t(lang, "audit.detail.currency")}`,
     ],
     [t(lang, "col.date"), formatDate(record.expense_date)],
   ];
@@ -171,7 +172,7 @@ export default async function StudentExpDetailPage({
             <span>{t(lang, "col.amount")}</span>
             <span>
               {t(lang, "common.money", {
-                n: record.amount.toLocaleString("ur-PK"),
+                n: urduNumber(record.amount),
               })}
             </span>
           </div>

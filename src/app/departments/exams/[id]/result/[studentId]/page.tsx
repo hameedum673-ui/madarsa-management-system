@@ -32,10 +32,11 @@ import PrintButton from "@/components/PrintButton";
 import ResultCardImageButton, {
   type ResultCardImageData,
 } from "@/components/ResultCardImageButton";
+import { urduDateFromDate, urduNumber } from "@/lib/urduFormat";
 
 function formatDate(value: string | null): string {
   if (!value) return "—";
-  return new Date(value).toLocaleDateString("ur-PK");
+  return urduDateFromDate(new Date(value));
 }
 
 /** امتحان کی تاریخ سے ہجری سال — "YYYY-MM-DD" سے سیدھا حصے لے کر */
@@ -178,12 +179,12 @@ export default async function ExamResultPage({
   const yearLineLang =
     hijriYear && gregorianYear
       ? t(lang, "exam.result.year_both", {
-          h: hijriYear.toLocaleString("ur-PK"),
-          g: gregorianYear.toLocaleString("ur-PK"),
+          h: urduNumber(hijriYear),
+          g: urduNumber(gregorianYear),
         })
       : gregorianYear
         ? t(lang, "exam.result.year_greg", {
-            g: gregorianYear.toLocaleString("ur-PK"),
+            g: urduNumber(gregorianYear),
           })
         : "—";
   const dobText = student.date_of_birth
@@ -193,12 +194,12 @@ export default async function ExamResultPage({
     exam.class_name ?? t(lang, "exam.form.whole_dept");
 
   const subjectRows = subjects.map((s, idx) => ({
-    serial: (idx + 1).toLocaleString("ur-PK"),
+    serial: urduNumber((idx + 1)),
     name: s,
     marks:
       marksBySubject[idx] === undefined
         ? "—"
-        : marksBySubject[idx].toLocaleString("ur-PK"),
+        : urduNumber(marksBySubject[idx]),
   }));
 
   const receiptInfo = await getMyMadrasaReceiptInfo(supabase);
@@ -224,9 +225,9 @@ export default async function ExamResultPage({
     subjects: subjectRows.map(
       (r) => [r.name, r.marks] as [string, string],
     ),
-    totalPossible: totalPossible.toLocaleString("ur-PK"),
+    totalPossible: urduNumber(totalPossible),
     percentage: mine.percentage.toFixed(1),
-    obtained: mine.totalObtained.toLocaleString("ur-PK"),
+    obtained: urduNumber(mine.totalObtained),
     grade: t(lang, gradeKey(mine.grade)),
     filename: `result-${student.registration_number}.png`,
     signatureUrl: receiptInfo.signatureUrl,
@@ -324,7 +325,7 @@ export default async function ExamResultPage({
             <div className="result-totals">
               <span>
                 {t(lang, "exam.result.total", {
-                  n: totalPossible.toLocaleString("ur-PK"),
+                  n: urduNumber(totalPossible),
                 })}
               </span>
               <span>
@@ -334,7 +335,7 @@ export default async function ExamResultPage({
               </span>
               <span>
                 {t(lang, "exam.result.obtained", {
-                  n: mine.totalObtained.toLocaleString("ur-PK"),
+                  n: urduNumber(mine.totalObtained),
                 })}
               </span>
             </div>

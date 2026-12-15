@@ -25,10 +25,11 @@ import { todayInKarachi } from "@/lib/attendance";
 import { getMyLanguage } from "@/lib/language";
 import { getAllAcademicYears, type AcademicYear } from "@/lib/academicYears";
 import { t } from "@/i18n/dictionary";
+import { urduDateFromDate, urduNumber } from "@/lib/urduFormat";
 
 function formatDate(value: string | null): string {
   if (!value) return "—";
-  return new Date(value).toLocaleDateString("ur-PK");
+  return urduDateFromDate(new Date(value));
 }
 
 export default async function IdCardsBatchPage({
@@ -163,7 +164,7 @@ export default async function IdCardsBatchPage({
           <h2>{t(lang, "idcards.batch_title")}</h2>
           <span className="page-count">
             {t(lang, "idcards.count_active", {
-              n: students.length.toLocaleString("ur-PK"),
+              n: urduNumber(students.length),
             })}
           </span>
         </div>

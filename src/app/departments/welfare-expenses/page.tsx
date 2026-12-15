@@ -13,6 +13,7 @@ import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
 import { isAppAdmin } from "@/lib/approval";
 import { getMyMadrasa } from "@/lib/students";
+import { urduNumber } from "@/lib/urduFormat";
 
 const WELFARE_EXPENSE_MODULES = [
   {
@@ -83,7 +84,7 @@ export default async function WelfareExpensesHubPage() {
             <p className="sub">
               {t(lang, m.descKey)}{" "}
               {t(lang, "hub.welfare_expenses.total", {
-                n: counts[m.id].toLocaleString("ur-PK"),
+                n: urduNumber(counts[m.id]),
               })}
             </p>
             <div className="form-actions">

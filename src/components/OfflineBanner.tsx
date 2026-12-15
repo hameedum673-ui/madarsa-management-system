@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { t, type Lang } from "@/i18n/dictionary";
+import { urduDateFromDate } from "@/lib/urduFormat";
 
 /**
  * مرحلہ 131 — آف لائن بینر۔
@@ -12,7 +13,7 @@ import { t, type Lang } from "@/i18n/dictionary";
  */
 function formatSavedAt(ts: number): string {
   const d = new Date(ts);
-  const date = d.toLocaleDateString("ur-PK");
+  const date = urduDateFromDate(d);
   const time = d.toLocaleTimeString("ur-PK", {
     hour: "2-digit",
     minute: "2-digit",

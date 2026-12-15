@@ -19,14 +19,10 @@ import StaffAttendanceForm, {
 } from "@/app/departments/att-staff/StaffAttendanceForm";
 import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
+import { urduDateLongFromDate } from "@/lib/urduFormat";
 
 function formatDate(value: string): string {
-  return new Date(value + "T00:00:00").toLocaleDateString("ur-PK", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
+  return urduDateLongFromDate(new Date(value + "T00:00:00"));
 }
 
 export default async function StaffAttendancePage({

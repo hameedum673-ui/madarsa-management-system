@@ -18,6 +18,7 @@ import {
   resolveBorrowerNames,
   type LibraryIssue,
 } from "@/lib/library";
+import { urduNumber } from "@/lib/urduFormat";
 
 type IssueRow = LibraryIssue & {
   library_books: { title: string } | null;
@@ -114,7 +115,7 @@ export default async function LibraryIssuesPage({
             {(overdueCount ?? 0) > 0 && status !== "overdue" ? (
               <p className="form-error">
                 {t(lang, "library.overdue_count", {
-                  n: (overdueCount ?? 0).toLocaleString("ur-PK"),
+                  n: urduNumber((overdueCount ?? 0)),
                 })}
               </p>
             ) : null}
@@ -168,11 +169,11 @@ export default async function LibraryIssuesPage({
                           issue.due_date < today ? (
                             <span className="badge badge-withdrawn">
                               {t(lang, "library.overdue_days", {
-                                n: Math.round(
+                                n: urduNumber(Math.round(
                                   (new Date(today).getTime() -
                                     new Date(issue.due_date).getTime()) /
                                     86400000,
-                                ).toLocaleString("ur-PK"),
+                                )),
                               })}
                             </span>
                           ) : null}

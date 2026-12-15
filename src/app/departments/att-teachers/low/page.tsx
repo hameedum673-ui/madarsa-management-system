@@ -17,6 +17,7 @@ import {
 import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
 import { getMyMadrasaAddress, getMyMadrasaName } from "@/lib/students";
+import { urduNumber } from "@/lib/urduFormat";
 
 interface LowPerson {
   id: string;
@@ -110,7 +111,7 @@ export default async function LowTeacherAttendancePage({
     .filter((p) => p.counts.total > 0)
     .sort((a, b) => compareLowAttendance(a.counts, b.counts));
 
-  const num = (n: number) => n.toLocaleString("ur-PK");
+  const num = (n: number) => urduNumber(n);
   const loadError = teacherAtt.error && staffAtt.error;
 
   return (

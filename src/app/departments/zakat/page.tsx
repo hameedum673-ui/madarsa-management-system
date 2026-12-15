@@ -17,10 +17,11 @@ import { SECTION_IDS, type SectionId } from "@/lib/students";
 import { parsePage, pageRange, pageCount } from "@/lib/pagination";
 import Pagination from "@/components/Pagination";
 import { type ZakatRecord } from "@/lib/zakat";
+import { urduDateFromDate, urduNumber } from "@/lib/urduFormat";
 
 function formatDate(value: string | null): string {
   if (!value) return "—";
-  return new Date(value).toLocaleDateString("ur-PK");
+  return urduDateFromDate(new Date(value));
 }
 
 export default async function ZakatPage({
@@ -78,7 +79,7 @@ export default async function ZakatPage({
           <h2>{t(lang, "zakat.title")}</h2>
           <span className="page-count">
             {t(lang, "zakat.total_received", {
-              total: totalReceived.toLocaleString("ur-PK"),
+              total: urduNumber(totalReceived),
             })}
           </span>
           <span className="spacer" />
@@ -92,7 +93,7 @@ export default async function ZakatPage({
             <span>{t(lang, "zakat.total_received_label")}</span>
             <span>
               {t(lang, "common.money", {
-                n: totalReceived.toLocaleString("ur-PK"),
+                n: urduNumber(totalReceived),
               })}
             </span>
           </div>
@@ -150,7 +151,7 @@ export default async function ZakatPage({
                     <td>
                       {t(lang, `section.${(r.section ?? "banat") as SectionId}`)}
                     </td>
-                    <td>{r.amount.toLocaleString("ur-PK")}</td>
+                    <td>{urduNumber(r.amount)}</td>
                     <td>{formatDate(r.record_date)}</td>
                     <td>{t(lang, `fee.method.${r.payment_method}`)}</td>
                     <td>

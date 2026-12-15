@@ -12,6 +12,7 @@ import { isMadrasaOwner } from "@/lib/approval";
 import { getMyMadrasa } from "@/lib/students";
 import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
+import { urduDayMonthYear } from "@/lib/urduFormat";
 
 const TABLE_IDS = [
   "students",
@@ -41,11 +42,7 @@ const TABLE_IDS = [
 ] as const;
 
 function formatDate(value: string) {
-  return new Date(value).toLocaleDateString("ur-PK", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
+  return urduDayMonthYear(new Date(value));
 }
 
 export default async function BackupPage() {

@@ -30,10 +30,11 @@ import {
 } from "@/lib/whatsapp";
 import PrintButton from "@/components/PrintButton";
 import { saveMarks } from "@/app/departments/exams/actions";
+import { urduDateFromDate, urduNumber } from "@/lib/urduFormat";
 
 function formatDate(value: string | null): string {
   if (!value) return "—";
-  return new Date(value).toLocaleDateString("ur-PK");
+  return urduDateFromDate(new Date(value));
 }
 
 export default async function ExamDetailPage({
@@ -242,13 +243,13 @@ export default async function ExamDetailPage({
           </div>
           <div className="row">
             <span>{t(lang, "exam.detail.total")}</span>
-            <span>{totalPossible.toLocaleString("ur-PK")}</span>
+            <span>{urduNumber(totalPossible)}</span>
           </div>
           <div className="row">
             <span>{t(lang, "exam.detail.entered")}</span>
             <span>
               {t(lang, "exam.detail.entered_students", {
-                n: summaries.size.toLocaleString("ur-PK"),
+                n: urduNumber(summaries.size),
               })}
             </span>
           </div>
@@ -265,7 +266,7 @@ export default async function ExamDetailPage({
               <span className="attention-title">
                 {t(lang, "exam.incomplete.title")} —{" "}
                 {t(lang, "exam.incomplete.summary", {
-                  n: incomplete.length.toLocaleString("ur-PK"),
+                  n: urduNumber(incomplete.length),
                 })}
               </span>
               <div className="tbl-wrap">
@@ -316,8 +317,8 @@ export default async function ExamDetailPage({
                 <span>
                   {averages.passRate.toFixed(1)}٪ —{" "}
                   {t(lang, "exam.average.pass_detail", {
-                    pass: averages.passCount.toLocaleString("ur-PK"),
-                    total: averages.countedStudents.toLocaleString("ur-PK"),
+                    pass: urduNumber(averages.passCount),
+                    total: urduNumber(averages.countedStudents),
                   })}
                 </span>
               </div>
@@ -445,7 +446,7 @@ export default async function ExamDetailPage({
                         return (
                           <tr key={s.id}>
                             <td>
-                              {sum.position?.toLocaleString("ur-PK") ?? "—"}
+                              {sum.position ? urduNumber(sum.position) : "—"}
                             </td>
                             <td>
                               {s.name}
@@ -458,14 +459,14 @@ export default async function ExamDetailPage({
                                 <td key={idx}>
                                   {m === undefined
                                     ? "—"
-                                    : m.toLocaleString("ur-PK")}
+                                    : urduNumber(m)}
                                 </td>
                               );
                             })}
                             <td>
-                              {sum.totalObtained.toLocaleString("ur-PK")}
+                              {urduNumber(sum.totalObtained)}
                               /{" "}
-                              {sum.totalPossible.toLocaleString("ur-PK")}
+                              {urduNumber(sum.totalPossible)}
                             </td>
                             <td>{sum.percentage.toFixed(1)}%</td>
                             <td>{t(lang, gradeKey(sum.grade))}</td>

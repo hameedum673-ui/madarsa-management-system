@@ -5,6 +5,7 @@
  */
 
 import { t, type Lang } from "@/i18n/dictionary";
+import { urduNumber } from "@/lib/urduFormat";
 
 export const AUDIT_ACTION_LABELS: Record<string, string> = {
   student_created: "طالب علم شامل کیا گیا",
@@ -245,7 +246,7 @@ export function summarizeDetails(
     const label = t(lang, `audit.detail.${key}`);
     let text = String(value);
     if (key === "amount")
-      text = `${Number(value).toLocaleString("ur-PK")} ${t(lang, "audit.detail.currency")}`;
+      text = `${urduNumber(Number(value))} ${t(lang, "audit.detail.currency")}`;
     parts.push(`${label}: ${text}`);
   }
   return parts.length > 0 ? parts.join(" — ") : "—";

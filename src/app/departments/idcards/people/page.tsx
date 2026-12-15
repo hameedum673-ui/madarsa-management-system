@@ -17,6 +17,7 @@ import type { StaffMember } from "@/lib/staff";
 import { buildPersonCard, formatCardDate } from "@/lib/personCard";
 import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
+import { urduNumber } from "@/lib/urduFormat";
 
 export default async function PeopleIdCardsPage() {
   const supabase = await createClient();
@@ -99,7 +100,7 @@ export default async function PeopleIdCardsPage() {
           <BackButton href="/departments/teachers" className="no-print" />
           <h2>{t(lang, "idcard.people_title")}</h2>
           <span className="page-count">
-            {cards.length.toLocaleString("ur-PK")}
+            {urduNumber(cards.length)}
           </span>
         </div>
 

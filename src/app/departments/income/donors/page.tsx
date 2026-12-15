@@ -22,6 +22,7 @@ import { whatsappLink, donorSummaryThanksMessage } from "@/lib/whatsapp";
 import { isAppAdmin } from "@/lib/approval";
 import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
+import { urduNumber } from "@/lib/urduFormat";
 
 interface RawRecord {
   person_name?: string;
@@ -123,8 +124,8 @@ export default async function DonorsSummaryPage({
   const { rows, totals } = summarizeDonors(records);
 
   const money = (n: number) =>
-    n === 0 ? "—" : t(lang, "common.money", { n: n.toLocaleString("ur-PK") });
-  const num = (n: number) => n.toLocaleString("ur-PK");
+    n === 0 ? "—" : t(lang, "common.money", { n: urduNumber(n) });
+  const num = (n: number) => urduNumber(n);
   const periodLabel =
     period === "year"
       ? `${t(lang, "donors.current_year")}${year ? ` (${year.label})` : ""}`

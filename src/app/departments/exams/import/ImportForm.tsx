@@ -14,12 +14,13 @@ import {
 } from "./actions";
 import type { ImportExam } from "./page";
 import { t, type Lang } from "@/i18n/dictionary";
+import { urduDateFromDate, urduNumber } from "@/lib/urduFormat";
 
 const VALID_SHOWN = 50;
 
 function formatDate(value: string | null): string {
   if (!value) return "—";
-  return new Date(value).toLocaleDateString("ur-PK");
+  return urduDateFromDate(new Date(value));
 }
 
 export default function ImportForm({
@@ -104,11 +105,11 @@ export default function ImportForm({
         <div className="detail-rows">
           <div className="row">
             <span>{t(lang, "exam.marks_import.added")}</span>
-            <strong>{summary.added.toLocaleString("ur-PK")}</strong>
+            <strong>{urduNumber(summary.added)}</strong>
           </div>
           <div className="row">
             <span>{t(lang, "exam.marks_import.skipped")}</span>
-            <strong>{summary.skipped.length.toLocaleString("ur-PK")}</strong>
+            <strong>{urduNumber(summary.skipped.length)}</strong>
           </div>
         </div>
         {summary.skipped.length > 0 ? (
@@ -122,7 +123,7 @@ export default function ImportForm({
             <tbody>
               {summary.skipped.map((s) => (
                 <tr key={s.row}>
-                  <td>{s.row.toLocaleString("ur-PK")}</td>
+                  <td>{urduNumber(s.row)}</td>
                   <td>{s.reason}</td>
                 </tr>
               ))}
@@ -207,15 +208,15 @@ export default function ImportForm({
             </div>
             <div className="row">
               <span>{t(lang, "exam.marks_import.valid")}</span>
-              <strong>{preview.valid.length.toLocaleString("ur-PK")}</strong>
+              <strong>{urduNumber(preview.valid.length)}</strong>
             </div>
             <div className="row">
               <span>{t(lang, "exam.marks_import.errors")}</span>
-              <strong>{preview.errors.length.toLocaleString("ur-PK")}</strong>
+              <strong>{urduNumber(preview.errors.length)}</strong>
             </div>
             <div className="row">
               <span>{t(lang, "exam.marks_import.already")}</span>
-              <strong>{preview.already.length.toLocaleString("ur-PK")}</strong>
+              <strong>{urduNumber(preview.already.length)}</strong>
             </div>
           </div>
 
@@ -234,14 +235,14 @@ export default function ImportForm({
                 <tbody>
                   {preview.valid.slice(0, VALID_SHOWN).map((r) => (
                     <tr key={r.row}>
-                      <td>{r.row.toLocaleString("ur-PK")}</td>
+                      <td>{urduNumber(r.row)}</td>
                       <td>{r.name}</td>
                       <td>{r.fatherName}</td>
                       <td>
                         {r.marks
                           .map(
                             (m) =>
-                              `${m.subject}: ${m.marks.toLocaleString("ur-PK")}`,
+                              `${m.subject}: ${urduNumber(m.marks)}`,
                           )
                           .join("، ")}
                       </td>
@@ -276,7 +277,7 @@ export default function ImportForm({
                 <tbody>
                   {preview.errors.map((e) => (
                     <tr key={e.row}>
-                      <td>{e.row.toLocaleString("ur-PK")}</td>
+                      <td>{urduNumber(e.row)}</td>
                       <td>{e.reason}</td>
                     </tr>
                   ))}
@@ -300,7 +301,7 @@ export default function ImportForm({
                 <tbody>
                   {preview.already.map((a) => (
                     <tr key={a.row}>
-                      <td>{a.row.toLocaleString("ur-PK")}</td>
+                      <td>{urduNumber(a.row)}</td>
                       <td>{a.name}</td>
                       <td>{a.fatherName}</td>
                       <td>{a.subjects.join("، ")}</td>

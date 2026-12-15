@@ -26,9 +26,10 @@ import {
   messagePhone,
   whatsappLink,
 } from "@/lib/whatsapp";
+import { urduDateFromDate, urduNumber } from "@/lib/urduFormat";
 
 function formatDate(value: string): string {
-  return new Date(value).toLocaleDateString("ur-PK");
+  return urduDateFromDate(new Date(value));
 }
 
 export default async function ReceiptPage({
@@ -157,7 +158,7 @@ export default async function ReceiptPage({
 <span>{t(lang, "fee.amount_label")}</span>
             <span>
               {t(lang, "common.money", {
-                n: payment.amount.toLocaleString("ur-PK"),
+                n: urduNumber(payment.amount),
               })}
             </span>
           </div>
@@ -206,7 +207,7 @@ export default async function ReceiptPage({
               fatherName: payment.students?.father_name ?? "—",
               registrationNumber: payment.students?.registration_number ?? "—",
               monthLabel: formatMonthUrdu(payment.fee_month),
-              amountLabel: `${payment.amount.toLocaleString("ur-PK")} ${t(lang, "audit.detail.currency")}`,
+              amountLabel: `${urduNumber(payment.amount)} ${t(lang, "audit.detail.currency")}`,
               paymentDate: formatDate(payment.payment_date),
               paymentMethodLabel: t(lang, `fee.method.${payment.payment_method}`),
               note: payment.note,

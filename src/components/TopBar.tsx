@@ -10,6 +10,7 @@ import { NOTICE_KIND_LABELS, type NoticeKind } from "@/lib/notices";
 import { setLanguage } from "@/app/profile/actions";
 import { LANG_OPTIONS, t, type Lang } from "@/i18n/dictionary";
 import type { Theme } from "@/lib/theme";
+import { localeDateLong, localeDateShort } from "@/lib/urduFormat";
 
 /** مرحلہ 32 — گھنٹی میں دکھانے کے لیے اطلاع کا مختصر ریکارڈ */
 export interface TopBarNotice {
@@ -80,12 +81,7 @@ export default function TopBar({
       // مرحلہ 102 — تاریخ چنی ہوئی زبان میں (اردو/عربی — دونوں مشرقی ہندسے)
       const locale = lang === "ar" ? "ar-EG" : "ur-PK";
       setGregorian(
-        new Intl.DateTimeFormat(locale, {
-          weekday: "long",
-          day: "numeric",
-          month: "long",
-          year: "numeric",
-        }).format(now),
+        localeDateLong(now, locale),
       );
       setHijri(
         lang === "ar"
@@ -256,7 +252,8 @@ export default function TopBar({
                     ? t(lang, `notice.kind.${n.kind as NoticeKind}`)
                     : (NOTICE_KIND_LABELS[n.kind as NoticeKind] ?? n.kind)}{" "}
                   —{" "}
-                  {new Date(n.notice_date).toLocaleDateString(
+                  {localeDateShort(
+                    new Date(n.notice_date),
                     lang === "ar" ? "ar-EG" : "ur-PK",
                   )}
                 </span>

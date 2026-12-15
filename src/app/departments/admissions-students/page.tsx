@@ -14,6 +14,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isAppAdmin } from "@/lib/approval";
 import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
+import { urduNumber } from "@/lib/urduFormat";
 
 export default async function AdmissionsStudentsPage() {
   const supabase = await createClient();
@@ -77,7 +78,7 @@ export default async function AdmissionsStudentsPage() {
                 <strong>
                   {pendingAdmissions === null
                     ? "—"
-                    : pendingAdmissions.toLocaleString("ur-PK")}
+                    : urduNumber(pendingAdmissions)}
                 </strong>
               </div>
             </div>
@@ -101,7 +102,7 @@ export default async function AdmissionsStudentsPage() {
                 <strong>
                   {activeStudents === null
                     ? "—"
-                    : activeStudents.toLocaleString("ur-PK")}
+                    : urduNumber(activeStudents)}
                 </strong>
               </div>
             </div>

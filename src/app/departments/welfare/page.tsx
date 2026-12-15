@@ -15,10 +15,11 @@ import { t } from "@/i18n/dictionary";
 import { parsePage, pageRange, pageCount } from "@/lib/pagination";
 import Pagination from "@/components/Pagination";
 import { type WelfareRecord } from "@/lib/welfare";
+import { urduDateFromDate, urduNumber } from "@/lib/urduFormat";
 
 function formatDate(value: string | null): string {
   if (!value) return "—";
-  return new Date(value).toLocaleDateString("ur-PK");
+  return urduDateFromDate(new Date(value));
 }
 
 export default async function WelfarePage({
@@ -69,7 +70,7 @@ export default async function WelfarePage({
           <h2>{t(lang, "welfare.title")}</h2>
           <span className="page-count">
             {t(lang, "welfare.total_aid", {
-              total: totalAid.toLocaleString("ur-PK"),
+              total: urduNumber(totalAid),
             })}
           </span>
           <span className="spacer" />
@@ -127,7 +128,7 @@ export default async function WelfarePage({
                       </Link>
                     </td>
                     <td>{t(lang, `welfare.kind.${r.kind}`)}</td>
-                    <td>{r.amount.toLocaleString("ur-PK")}</td>
+                    <td>{urduNumber(r.amount)}</td>
                     <td>{formatDate(r.record_date)}</td>
                     <td>
                       <span

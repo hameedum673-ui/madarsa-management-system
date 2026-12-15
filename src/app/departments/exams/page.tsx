@@ -29,10 +29,11 @@ import {
   type Exam,
   type ExamType,
 } from "@/lib/exams";
+import { urduDateFromDate, urduNumber } from "@/lib/urduFormat";
 
 function formatDate(value: string | null): string {
   if (!value) return "—";
-  return new Date(value).toLocaleDateString("ur-PK");
+  return urduDateFromDate(new Date(value));
 }
 
 export default async function ExamsPage({
@@ -124,7 +125,7 @@ export default async function ExamsPage({
           <h2>{t(lang, "module.exams")}</h2>
           <span className="page-count">
             {t(lang, "students.count_total", {
-              n: (count ?? 0).toLocaleString("ur-PK"),
+              n: urduNumber((count ?? 0)),
             })}
           </span>
           <span className="spacer" />

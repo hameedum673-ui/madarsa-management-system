@@ -22,10 +22,11 @@ import {
   isValidMonth,
 } from "@/lib/fees";
 import type { Expense } from "@/lib/expenses";
+import { urduDateFromDate, urduNumber } from "@/lib/urduFormat";
 
 function formatDate(value: string | null): string {
   if (!value) return "—";
-  return new Date(value).toLocaleDateString("ur-PK");
+  return urduDateFromDate(new Date(value));
 }
 
 /** "2026-11" کا اگلا مہینہ — "2026-12-01" */
@@ -102,7 +103,7 @@ export default async function ExpensesPage({
           <BackButton />
           <h2>{t(lang, "expenses.title")}</h2>
           <span className="page-count">
-            {t(lang, "expenses.total_spent", { total: totalSpent.toLocaleString("ur-PK") })}
+            {t(lang, "expenses.total_spent", { total: urduNumber(totalSpent) })}
           </span>
           <span className="spacer" />
           <Link className="btn-primary" href="/departments/expenses/new">
@@ -176,7 +177,7 @@ export default async function ExpensesPage({
                     </td>
                     <td>{t(lang, `exp.cat.${e.category}`)}</td>
                     <td>{t(lang, `section.${(e.section ?? "banat") as SectionId}`)}</td>
-                    <td>{e.amount.toLocaleString("ur-PK")}</td>
+                    <td>{urduNumber(e.amount)}</td>
                     <td>{formatDate(e.expense_date)}</td>
                     <td>{t(lang, `fee.method.${e.payment_method}`)}</td>
                     <td>

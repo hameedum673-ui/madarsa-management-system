@@ -7,6 +7,7 @@ import { t, type Lang } from "@/i18n/dictionary";
 import type { PersonIdCardData } from "@/components/PersonIdCard";
 import type { CardImageData } from "@/app/departments/idcards/[id]/SaveImageButton";
 import type { DepartmentId, SectionId } from "@/lib/students";
+import { urduDateFromDate } from "@/lib/urduFormat";
 
 export interface PersonForCard {
   name: string;
@@ -20,7 +21,7 @@ export interface PersonForCard {
 
 export function formatCardDate(value: string | null): string {
   if (!value) return "—";
-  return new Date(value).toLocaleDateString("ur-PK");
+  return urduDateFromDate(new Date(value));
 }
 
 export function buildPersonCard(args: {

@@ -23,6 +23,7 @@ import { currentMonthInKarachi, formatMonthUrdu } from "@/lib/fees";
 import { getMyLanguage } from "@/lib/language";
 import { whatsappShareLink } from "@/lib/whatsapp";
 import { t } from "@/i18n/dictionary";
+import { urduNumber } from "@/lib/urduFormat";
 
 interface SummaryStudent {
   id: string;
@@ -113,8 +114,8 @@ export default async function ClassFeeSummaryPage({
   );
 
   const money = (n: number) =>
-    t(lang, "common.money", { n: n.toLocaleString("ur-PK") });
-  const num = (n: number) => n.toLocaleString("ur-PK");
+    t(lang, "common.money", { n: urduNumber(n) });
+  const num = (n: number) => urduNumber(n);
   const classLabel = (department: string, className: string, section: string) =>
     `${DEPARTMENT_LABELS[department as DepartmentId] ?? department}${
       className ? ` — ${className}` : ""

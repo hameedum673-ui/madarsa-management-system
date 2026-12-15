@@ -39,13 +39,11 @@ import {
 } from "@/lib/donations";
 import { getBalanceBefore } from "@/lib/monthClosing";
 import CloseYearButton from "@/app/departments/yearly/CloseYearButton";
+import { karachiParts, urduNumber } from "@/lib/urduFormat";
 
 /** پاکستان کے وقت کے مطابق موجودہ عیسوی سال */
 function currentYearInKarachi(): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Karachi",
-    year: "numeric",
-  }).format(new Date());
+  return String(karachiParts(new Date()).year);
 }
 
 function isValidYear(value: string): boolean {
@@ -385,52 +383,52 @@ export default async function YearlyPage({
             <div className="detail-rows">
               <div className="row">
                 <span>{t(lang, "yearly.opening_balance")}</span>
-                <span>{t(lang, "common.money", { n: openingBalance.toLocaleString("ur-PK") })}</span>
+                <span>{t(lang, "common.money", { n: urduNumber(openingBalance) })}</span>
               </div>
               <div className="row">
                 <span>{t(lang, "yearly.fees")}</span>
                 <span>
-                  {t(lang, "common.money", { n: feesTotal.toLocaleString("ur-PK") })}
+                  {t(lang, "common.money", { n: urduNumber(feesTotal) })}
                   {" — "}
-                  {t(lang, "monthly.fees_receipts", { n: fees.length.toLocaleString("ur-PK") })}
+                  {t(lang, "monthly.fees_receipts", { n: urduNumber(fees.length) })}
                 </span>
               </div>
               <div className="row">
                 <span>{t(lang, "yearly.donations")}</span>
                 <span>
-                  {t(lang, "common.money", { n: donationsTotal.toLocaleString("ur-PK") })}
+                  {t(lang, "common.money", { n: urduNumber(donationsTotal) })}
                   {" — "}
-                  {t(lang, "monthly.donations_count", { n: donations.length.toLocaleString("ur-PK") })}
+                  {t(lang, "monthly.donations_count", { n: urduNumber(donations.length) })}
                 </span>
               </div>
               <div className="row">
                 <span>{t(lang, "yearly.zakat")}</span>
-                <span>{t(lang, "common.money", { n: zakatNet.toLocaleString("ur-PK") })}</span>
+                <span>{t(lang, "common.money", { n: urduNumber(zakatNet) })}</span>
               </div>
               <div className="row">
                 <span>{t(lang, "yearly.ushr")}</span>
-                <span>{t(lang, "common.money", { n: ushrNet.toLocaleString("ur-PK") })}</span>
+                <span>{t(lang, "common.money", { n: urduNumber(ushrNet) })}</span>
               </div>
               <div className="row">
                 <span>{t(lang, "yearly.total_income")}</span>
-                <span>{t(lang, "common.money", { n: incomeTotal.toLocaleString("ur-PK") })}</span>
+                <span>{t(lang, "common.money", { n: urduNumber(incomeTotal) })}</span>
               </div>
               <div className="row">
                 <span>{t(lang, "yearly.total_expenses")}</span>
                 <span>
-                  {t(lang, "common.money", { n: expensesTotal.toLocaleString("ur-PK") })}
+                  {t(lang, "common.money", { n: urduNumber(expensesTotal) })}
                   {" — "}
-                  {t(lang, "monthly.expenses_count", { n: expenses.length.toLocaleString("ur-PK") })}
+                  {t(lang, "monthly.expenses_count", { n: urduNumber(expenses.length) })}
                 </span>
               </div>
               <div className="row">
                 <span>{t(lang, "yearly.balance")}</span>
-                <span>{t(lang, "common.money", { n: balance.toLocaleString("ur-PK") })}</span>
+                <span>{t(lang, "common.money", { n: urduNumber(balance) })}</span>
               </div>
               <div className="row">
                 <span>{t(lang, "yearly.closing_balance")}</span>
                 <span>
-                  {t(lang, "common.money", { n: (openingBalance + balance).toLocaleString("ur-PK") })}
+                  {t(lang, "common.money", { n: urduNumber((openingBalance + balance)) })}
                 </span>
               </div>
             </div>
@@ -463,9 +461,9 @@ export default async function YearlyPage({
                           {row.label}
                         </Link>
                       </td>
-                      <td>{row.income.toLocaleString("ur-PK")}</td>
-                      <td>{row.expenses.toLocaleString("ur-PK")}</td>
-                      <td>{row.balance.toLocaleString("ur-PK")}</td>
+                      <td>{urduNumber(row.income)}</td>
+                      <td>{urduNumber(row.expenses)}</td>
+                      <td>{urduNumber(row.balance)}</td>
                       <td>
                         <span
                           className={`badge${closedMonths.has(row.key) ? " badge-withdrawn" : ""}`}
@@ -496,7 +494,7 @@ export default async function YearlyPage({
                       <tr key={c}>
                         <td>{t(lang, `exp.cat.${c}`)}</td>
                         <td>
-                          {t(lang, "common.money", { n: (byCategory.get(c) ?? 0).toLocaleString("ur-PK") })}
+                          {t(lang, "common.money", { n: urduNumber((byCategory.get(c) ?? 0)) })}
                         </td>
                       </tr>
                     ))}

@@ -1,6 +1,7 @@
 import { STATS } from "@/data/departments";
 import { Icon } from "@/components/icons";
 import { numLocale, t, type Lang } from "@/i18n/dictionary";
+import { localeNumber } from "@/lib/urduFormat";
 
 /**
  * ڈیش بورڈ کے چار اعدادوشمار۔
@@ -45,7 +46,7 @@ export default function StatsRow({
   lang?: Lang;
 }) {
   const locale = numLocale(lang);
-  const zero = (0).toLocaleString(locale);
+  const zero = localeNumber((0), locale);
   // مرحلہ 102 — کارڈ کے نام چنی ہوئی زبان میں (STATS سے صرف آئیکن)
   const statKeys = [
     "stat.students",
@@ -68,19 +69,19 @@ export default function StatsRow({
         const attendanceMarked =
           isAttendance && attendanceToday && attendanceToday.marked > 0;
         const value = isStudents
-          ? studentsCount.toLocaleString(locale)
+          ? localeNumber(studentsCount, locale)
           : isTeachers
-            ? teachersCount.toLocaleString(locale)
+            ? localeNumber(teachersCount, locale)
             : isAttendance && attendanceMarked
-              ? attendanceToday.present.toLocaleString(locale)
+              ? localeNumber(attendanceToday.present, locale)
               : isClasses
-                ? classesCount.toLocaleString(locale)
+                ? localeNumber(classesCount, locale)
                 : zero;
         // مرحلہ 51 — بنین/بنات کی گنتی کا مجموعہ کل سے ملے تو الگ
         // گنتی دکھائیں؛ نہ ملے (SQL نہ چلی ہو) تو پرانا نوٹ دکھائیں۔
         // مرحلہ 102 — نوٹ بھی چنی ہوئی زبان میں۔
         const split = (banin: number, banat: number) =>
-          `${t(lang, "word.banin")} ${banin.toLocaleString(locale)} · ${t(lang, "word.banat")} ${banat.toLocaleString(locale)}`;
+          `${t(lang, "word.banin")} ${localeNumber(banin, locale)} · ${t(lang, "word.banat")} ${localeNumber(banat, locale)}`;
         const studentsSplitOk =
           studentsCount > 0 &&
           studentsBanin + studentsBanat === studentsCount;
@@ -101,8 +102,8 @@ export default function StatsRow({
                   ? t(lang, "stat.note.teachers_active")
               : isAttendance && attendanceMarked
                 ? t(lang, "stat.note.attendance_today", {
-                    total: attendanceToday.total.toLocaleString(locale),
-                    present: attendanceToday.present.toLocaleString(locale),
+                    total: localeNumber(attendanceToday.total, locale),
+                    present: localeNumber(attendanceToday.present, locale),
                   })
                 : isClasses && classesSplitOk
                   ? split(classesBanin, classesBanat)

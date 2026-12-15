@@ -25,10 +25,11 @@ import {
 } from "@/lib/students";
 import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
+import { urduDateFromDate, urduNumber } from "@/lib/urduFormat";
 
 function formatDate(value: string | null): string {
   if (!value) return "—";
-  return new Date(value).toLocaleDateString("ur-PK");
+  return urduDateFromDate(new Date(value));
 }
 
 export default async function AdmissionsPage({
@@ -118,10 +119,10 @@ export default async function AdmissionsPage({
           <h2>{t(lang, "module.admissions")}</h2>
           <span className="page-count">
             {t(lang, "admissions.count", {
-              all: counts.all.toLocaleString("ur-PK"),
-              pending: counts.pending.toLocaleString("ur-PK"),
-              approved: counts.approved.toLocaleString("ur-PK"),
-              rejected: counts.rejected.toLocaleString("ur-PK"),
+              all: urduNumber(counts.all),
+              pending: urduNumber(counts.pending),
+              approved: urduNumber(counts.approved),
+              rejected: urduNumber(counts.rejected),
             })}
           </span>
           <span className="spacer" />

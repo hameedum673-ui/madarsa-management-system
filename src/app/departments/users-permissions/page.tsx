@@ -18,6 +18,7 @@ import { createClient } from "@/lib/supabase/server";
 import { isAppAdmin, isMadrasaOwner, isSystemAdmin } from "@/lib/approval";
 import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
+import { urduNumber } from "@/lib/urduFormat";
 
 const USERS_PERMISSIONS_MODULES = [
   {
@@ -90,9 +91,9 @@ export default async function UsersPermissionsHubPage() {
             <p className="sub">
               {t(lang, `hub.users_perms.${m.id}_desc`)}
               {m.id === "users"
-                ? ` ${t(lang, "hub.users_perms.users_count", { count: approvedUsers.toLocaleString("ur-PK") })}`
+                ? ` ${t(lang, "hub.users_perms.users_count", { count: urduNumber(approvedUsers) })}`
                 : m.id === "staff"
-                  ? ` ${t(lang, "hub.users_perms.staff_count", { count: staffCount.toLocaleString("ur-PK") })}`
+                  ? ` ${t(lang, "hub.users_perms.staff_count", { count: urduNumber(staffCount) })}`
                   : ""}
             </p>
             <div className="form-actions">

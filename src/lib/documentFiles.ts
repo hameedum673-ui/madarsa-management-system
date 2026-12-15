@@ -1,3 +1,4 @@
+import { urduDecimal, urduNumber } from "@/lib/urduFormat";
 /**
  * مرحلہ 41 — دستاویز کے ساتھ لگی فائلوں کی اقسام
  * فائل Storage بکٹ 'documents' میں رہتی ہے؛ یہ میز صرف اس کا ریکارڈ ہے۔
@@ -29,9 +30,9 @@ export interface DocumentFile {
 /** فائل کا سائز اردو میں — مثلاً "2.4 MB" یا "320 KB" */
 export function formatFileSize(bytes: number): string {
   if (bytes >= 1024 * 1024) {
-    return `${(bytes / (1024 * 1024)).toLocaleString("ur-PK", { maximumFractionDigits: 1 })} MB`;
+    return `${urduDecimal((bytes / (1024 * 1024)), 1)} MB`;
   }
-  return `${Math.max(1, Math.round(bytes / 1024)).toLocaleString("ur-PK")} KB`;
+  return `${urduNumber(Math.max(1, Math.round(bytes / 1024)))} KB`;
 }
 
 /** فائل کی قسم کا اردو نام */

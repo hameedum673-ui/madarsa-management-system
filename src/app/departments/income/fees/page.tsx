@@ -24,9 +24,10 @@ import {
   type FeePayment,
 } from "@/lib/fees";
 import { getActiveClasses } from "@/lib/classes";
+import { urduDateFromDate, urduNumber } from "@/lib/urduFormat";
 
 function formatDate(value: string): string {
-  return new Date(value).toLocaleDateString("ur-PK");
+  return urduDateFromDate(new Date(value));
 }
 
 export default async function IncomePage({
@@ -174,7 +175,7 @@ export default async function IncomePage({
           <span className="spacer" />
           <span className="page-count">
             {t(lang, "fees.total_collected", {
-              total: totalCollected.toLocaleString("ur-PK"),
+              total: urduNumber(totalCollected),
             })}
           </span>
         </AutoFilterForm>
@@ -225,7 +226,7 @@ export default async function IncomePage({
                     </td>
                     <td>{p.students?.class_name ?? "—"}</td>
                     <td>{formatMonthUrdu(p.fee_month)}</td>
-                    <td>{p.amount.toLocaleString("ur-PK")}</td>
+                    <td>{urduNumber(p.amount)}</td>
                     <td>{t(lang, `fee.method.${p.payment_method}`)}</td>
                     <td>{formatDate(p.payment_date)}</td>
                     <td>

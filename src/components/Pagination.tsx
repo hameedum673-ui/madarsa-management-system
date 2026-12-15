@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { t, type Lang } from "@/i18n/dictionary";
+import { urduNumber } from "@/lib/urduFormat";
 
 type PageParams = Record<string, string | string[] | undefined>;
 
@@ -43,8 +44,8 @@ export default function Pagination({
     <div className="pagination">
       <span className="page-count">
         {t(lang, "pagination.page", {
-          p: page.toLocaleString("ur-PK"),
-          total: totalPages.toLocaleString("ur-PK"),
+          p: urduNumber(page),
+          total: urduNumber(totalPages),
         })}
       </span>
       {page > 1 ? (
@@ -58,7 +59,7 @@ export default function Pagination({
           className={p === page ? "btn-primary" : "btn-ghost"}
           href={hrefFor(p)}
         >
-          {p.toLocaleString("ur-PK")}
+          {urduNumber(p)}
         </Link>
       ))}
       {page < totalPages ? (

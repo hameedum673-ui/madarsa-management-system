@@ -5,6 +5,7 @@
  * عطیات، زکوٰۃ اور عشر — تینوں یہی استعمال کرتے ہیں۔
  */
 import { t, type Lang } from "@/i18n/dictionary";
+import { urduNumber } from "@/lib/urduFormat";
 
 export interface IncomeReceiptData {
   madrasaName: string;
@@ -80,7 +81,7 @@ export default function IncomeReceipt({
           <span className="ir-cell">
             <span className="ir-label">{t(lang, "col.amount")}:</span>
             <span className="ir-value ir-amount">
-              {data.amount.toLocaleString("ur-PK")}{" "}
+              {urduNumber(data.amount)}{" "}
               {t(lang, "audit.detail.currency")}
             </span>
           </span>

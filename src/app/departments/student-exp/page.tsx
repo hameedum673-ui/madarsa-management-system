@@ -23,10 +23,11 @@ import {
 import {
   type StudentExpense,
 } from "@/lib/studentExpenses";
+import { urduDateFromDate, urduNumber } from "@/lib/urduFormat";
 
 function formatDate(value: string | null): string {
   if (!value) return "—";
-  return new Date(value).toLocaleDateString("ur-PK");
+  return urduDateFromDate(new Date(value));
 }
 
 export default async function StudentExpPage({
@@ -116,7 +117,7 @@ export default async function StudentExpPage({
           <h2>{t(lang, "studentexp.title")}</h2>
           <span className="page-count">
             {t(lang, "studentexp.total_spent", {
-              total: totalSpent.toLocaleString("ur-PK"),
+              total: urduNumber(totalSpent),
             })}
           </span>
           <span className="spacer" />
@@ -210,7 +211,7 @@ export default async function StudentExpPage({
                         : "—"}
                     </td>
                     <td>{t(lang, `studentexp.cat.${r.category}`)}</td>
-                    <td>{r.amount.toLocaleString("ur-PK")}</td>
+                    <td>{urduNumber(r.amount)}</td>
                     <td>{formatDate(r.expense_date)}</td>
                     <td>
                       <span

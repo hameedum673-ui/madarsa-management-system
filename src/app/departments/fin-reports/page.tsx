@@ -37,10 +37,11 @@ import {
 } from "@/lib/donations";
 import { t } from "@/i18n/dictionary";
 import { getMyLanguage } from "@/lib/language";
+import { urduDateFromDate, urduNumber } from "@/lib/urduFormat";
 
 function formatDate(value: string | null): string {
   if (!value) return "—";
-  return new Date(value).toLocaleDateString("ur-PK");
+  return urduDateFromDate(new Date(value));
 }
 
 function isValidDate(value: string): boolean {
@@ -265,10 +266,10 @@ export default async function FinReportsPage({
                 <span>{t(lang, "finreports.fees")}</span>
                 <span>
                   {t(lang, "common.money", {
-                    n: feesTotal.toLocaleString("ur-PK"),
+                    n: urduNumber(feesTotal),
                   })}
                   {" — "}
-                  {fees.length.toLocaleString("ur-PK")}{" "}
+                  {urduNumber(fees.length)}{" "}
                   {t(lang, "finreports.receipts")}
                 </span>
               </div>
@@ -276,10 +277,10 @@ export default async function FinReportsPage({
                 <span>{t(lang, "finreports.donations")}</span>
                 <span>
                   {t(lang, "common.money", {
-                    n: donationsTotal.toLocaleString("ur-PK"),
+                    n: urduNumber(donationsTotal),
                   })}
                   {" — "}
-                  {donations.length.toLocaleString("ur-PK")}{" "}
+                  {urduNumber(donations.length)}{" "}
                   {t(lang, "finreports.donations")}
                 </span>
               </div>
@@ -287,7 +288,7 @@ export default async function FinReportsPage({
                 <span>{t(lang, "finreports.zakat_received")}</span>
                 <span>
                   {t(lang, "common.money", {
-                    n: zakatReceived.toLocaleString("ur-PK"),
+                    n: urduNumber(zakatReceived),
                   })}
                 </span>
               </div>
@@ -295,7 +296,7 @@ export default async function FinReportsPage({
                 <span>{t(lang, "finreports.ushr_received")}</span>
                 <span>
                   {t(lang, "common.money", {
-                    n: ushrReceived.toLocaleString("ur-PK"),
+                    n: urduNumber(ushrReceived),
                   })}
                 </span>
               </div>
@@ -303,7 +304,7 @@ export default async function FinReportsPage({
                 <span>{t(lang, "finreports.total_income")}</span>
                 <span>
                   {t(lang, "common.money", {
-                    n: incomeTotal.toLocaleString("ur-PK"),
+                    n: urduNumber(incomeTotal),
                   })}
                 </span>
               </div>
@@ -311,10 +312,10 @@ export default async function FinReportsPage({
                 <span>{t(lang, "finreports.expenses")}</span>
                 <span>
                   {t(lang, "common.money", {
-                    n: expensesTotal.toLocaleString("ur-PK"),
+                    n: urduNumber(expensesTotal),
                   })}
                   {" — "}
-                  {expenses.length.toLocaleString("ur-PK")}{" "}
+                  {urduNumber(expenses.length)}{" "}
                   {t(lang, "finreports.expenses")}
                 </span>
               </div>
@@ -322,7 +323,7 @@ export default async function FinReportsPage({
                 <span>{t(lang, "finreports.balance")}</span>
                 <span>
                   {t(lang, "common.money", {
-                    n: balance.toLocaleString("ur-PK"),
+                    n: urduNumber(balance),
                   })}
                 </span>
               </div>
@@ -336,7 +337,7 @@ export default async function FinReportsPage({
                 <span>{t(lang, "finreports.zakat_received_total")}</span>
                 <span>
                   {t(lang, "common.money", {
-                    n: zakatReceived.toLocaleString("ur-PK"),
+                    n: urduNumber(zakatReceived),
                   })}
                 </span>
               </div>
@@ -350,7 +351,7 @@ export default async function FinReportsPage({
                 <span>{t(lang, "finreports.ushr_received_total")}</span>
                 <span>
                   {t(lang, "common.money", {
-                    n: ushrReceived.toLocaleString("ur-PK"),
+                    n: urduNumber(ushrReceived),
                   })}
                 </span>
               </div>
@@ -378,7 +379,7 @@ export default async function FinReportsPage({
                         <td>{t(lang, `exp.cat.${c}`)}</td>
                         <td>
                           {t(lang, "common.money", {
-                            n: (byCategory.get(c) ?? 0).toLocaleString("ur-PK"),
+                            n: urduNumber((byCategory.get(c) ?? 0)),
                           })}
                         </td>
                       </tr>

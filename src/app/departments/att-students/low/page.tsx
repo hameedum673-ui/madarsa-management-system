@@ -23,6 +23,7 @@ import {
 } from "@/lib/whatsapp";
 import { t } from "@/i18n/dictionary";
 import { getMyMadrasaAddress } from "@/lib/students";
+import { urduMonthYear, urduNumber } from "@/lib/urduFormat";
 
 interface LowStudent {
   id: string;
@@ -36,11 +37,7 @@ interface LowStudent {
 
 function monthLabel(month: string): string {
   const [y, m] = month.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, 1)).toLocaleDateString("ur-PK", {
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  });
+  return urduMonthYear(new Date(Date.UTC(y, m - 1, 1)));
 }
 
 export default async function LowAttendancePage({
@@ -100,7 +97,7 @@ export default async function LowAttendancePage({
       .sort((a, b) => compareLowAttendance(a.counts, b.counts));
   }
 
-  const num = (n: number) => n.toLocaleString("ur-PK");
+  const num = (n: number) => urduNumber(n);
 
   return (
     <div className="module-view open">

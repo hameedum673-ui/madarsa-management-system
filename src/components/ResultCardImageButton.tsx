@@ -10,6 +10,7 @@
 
 import { useState } from "react";
 import { t, type Lang } from "@/i18n/dictionary";
+import { urduNumber } from "@/lib/urduFormat";
 
 export interface ResultCardImageData {
   madrasaName: string;
@@ -281,7 +282,7 @@ export default function ResultCardImageButton({
         ctx.fillStyle = TEXT;
         ctx.font = `21px ${FONT}`;
         ctx.textAlign = "center";
-        ctx.fillText((idx + 1).toLocaleString("ur-PK"), x1 - serialW / 2, y + 28);
+        ctx.fillText(urduNumber((idx + 1)), x1 - serialW / 2, y + 28);
         ctx.fillText(book, (x1 - serialW + x0 + marksW) / 2, y + 28);
         ctx.font = `700 21px ${FONT}`;
         ctx.fillText(marks, x0 + marksW / 2, y + 28);

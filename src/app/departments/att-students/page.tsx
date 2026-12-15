@@ -29,14 +29,10 @@ import AttendanceForm, {
 import { getActiveClasses } from "@/lib/classes";
 import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
+import { urduDateLongFromDate, urduNumber } from "@/lib/urduFormat";
 
 function formatDate(value: string): string {
-  return new Date(value + "T00:00:00").toLocaleDateString("ur-PK", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
+  return urduDateLongFromDate(new Date(value + "T00:00:00"));
 }
 
 export default async function AttendancePage({
@@ -191,7 +187,7 @@ export default async function AttendancePage({
                     {summaryRows.map((r) => (
                       <tr key={`${r.department}-${r.section}-${r.className}`}>
                         <td>{rowLabel(r)}</td>
-                        <td>{r.present.toLocaleString("ur-PK")} / {r.total.toLocaleString("ur-PK")}</td>
+                        <td>{urduNumber(r.present)} / {urduNumber(r.total)}</td>
                         <td>
                           {r.percentage === null ? (
                             <span>{t(lang, "att.today_not_marked")}</span>

@@ -17,10 +17,11 @@ import SaveSlipImageButton, {
   type SlipImageData,
 } from "@/components/SaveSlipImageButton";
 import { expenseVoucherMessage, whatsappShareLink } from "@/lib/whatsapp";
+import { urduDateFromDate, urduNumber } from "@/lib/urduFormat";
 
 function formatDate(value: string | null): string {
   if (!value) return "—";
-  return new Date(value).toLocaleDateString("ur-PK");
+  return urduDateFromDate(new Date(value));
 }
 
 export default async function ExpenseDetailPage({
@@ -87,7 +88,7 @@ export default async function ExpenseDetailPage({
     ],
     [
       t(lang, "exp.col_amount"),
-      `${expense.amount.toLocaleString("ur-PK")} ${t(lang, "audit.detail.currency")}`,
+      `${urduNumber(expense.amount)} ${t(lang, "audit.detail.currency")}`,
     ],
     [t(lang, "col.date"), formatDate(expense.expense_date)],
     [
@@ -147,7 +148,7 @@ export default async function ExpenseDetailPage({
           </div>
           <div className="row">
             <span>{t(lang, "exp.col_amount")}</span>
-            <span>{t(lang, "common.money", { n: expense.amount.toLocaleString("ur-PK") })}</span>
+            <span>{t(lang, "common.money", { n: urduNumber(expense.amount) })}</span>
           </div>
           <div className="row">
             <span>{t(lang, "col.date")}</span>

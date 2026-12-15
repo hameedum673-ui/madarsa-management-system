@@ -20,10 +20,11 @@ import SaveImageButton from "@/app/departments/idcards/[id]/SaveImageButton";
 import StudentIdCard from "@/components/StudentIdCard";
 import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
+import { urduDateFromDate } from "@/lib/urduFormat";
 
 function formatDate(value: string | null): string {
   if (!value) return "—";
-  return new Date(value).toLocaleDateString("ur-PK");
+  return urduDateFromDate(new Date(value));
 }
 
 export default async function IdCardPage({

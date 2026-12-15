@@ -17,6 +17,7 @@ import { type SectionId } from "@/lib/students";
 import { isAppAdmin } from "@/lib/approval";
 import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
+import { urduNumber } from "@/lib/urduFormat";
 
 export default async function IncomeHubPage() {
   const supabase = await createClient();
@@ -210,8 +211,8 @@ export default async function IncomeHubPage() {
                   {feesRemaining === null
                     ? "—"
                     : t(lang, "income.fees_total_line", {
-                        total: feesRemaining.toLocaleString("ur-PK"),
-                        count: (feesCount ?? 0).toLocaleString("ur-PK"),
+                        total: urduNumber(feesRemaining),
+                        count: urduNumber((feesCount ?? 0)),
                       })}
                 </strong>
               </div>
@@ -253,7 +254,7 @@ export default async function IncomeHubPage() {
                     {zakatRemaining === null
                       ? "—"
                       : t(lang, "common.money", {
-                        n: zakatRemaining.toLocaleString("ur-PK"),
+                        n: urduNumber(zakatRemaining),
                       })}
                   </strong>
                 </div>
@@ -265,7 +266,7 @@ export default async function IncomeHubPage() {
                     {ushrRemaining === null
                       ? "—"
                       : t(lang, "common.money", {
-                        n: ushrRemaining.toLocaleString("ur-PK"),
+                        n: urduNumber(ushrRemaining),
                       })}
                   </strong>
                 </div>
@@ -277,7 +278,7 @@ export default async function IncomeHubPage() {
                     {donationsRemaining === null
                       ? "—"
                       : t(lang, "common.money", {
-                        n: donationsRemaining.toLocaleString("ur-PK"),
+                        n: urduNumber(donationsRemaining),
                       })}
                   </strong>
                 </div>
@@ -300,7 +301,7 @@ export default async function IncomeHubPage() {
               <span>{t(lang, "income.total_balance")}</span>
               <strong>
                 {t(lang, "common.money", {
-                  n: totalBalance.toLocaleString("ur-PK"),
+                  n: urduNumber(totalBalance),
                 })}
               </strong>
             </div>

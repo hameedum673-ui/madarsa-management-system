@@ -37,10 +37,11 @@ import {
 import StudentFeeHistory, {
   type FeeHistoryRow,
 } from "@/app/departments/students/[id]/StudentFeeHistory";
+import { urduDateFromDate, urduNumber } from "@/lib/urduFormat";
 
 function formatDate(value: string | null): string {
   if (!value) return "—";
-  return new Date(value).toLocaleDateString("ur-PK");
+  return urduDateFromDate(new Date(value));
 }
 
 export default async function StudentDetailPage({
@@ -246,7 +247,7 @@ export default async function StudentDetailPage({
               <span>{t(lang, "student.form.fee_discount")}</span>
               <span>
                 {t(lang, "common.money", {
-                  n: Number(student.fee_discount).toLocaleString("ur-PK"),
+                  n: urduNumber(Number(student.fee_discount)),
                 })}
               </span>
             </div>

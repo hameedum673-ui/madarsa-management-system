@@ -13,6 +13,7 @@ import type {
   PromotionPreview,
 } from "@/lib/academicYears";
 import { t, type Lang } from "@/i18n/dictionary";
+import { urduNumber } from "@/lib/urduFormat";
 
 export default function PromotionForm({
   lang,
@@ -81,7 +82,7 @@ export default function PromotionForm({
             setMsg(
               res.ok
                 ? t(lang, "promotion.done", {
-                    n: (res.promoted ?? 0).toLocaleString("ur-PK"),
+                    n: urduNumber((res.promoted ?? 0)),
                   })
                 : (res.error ?? ""),
             );

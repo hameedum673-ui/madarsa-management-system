@@ -1,3 +1,4 @@
+import { karachiParts } from "./urduFormat";
 /**
  * مرحلہ 6 — طلبہ کی حاضری کی اقسام اور مددگار
  * تاریخ ہمیشہ پاکستان (Asia/Karachi) کے حساب سے لی جاتی ہے،
@@ -33,12 +34,8 @@ export interface AttendanceRecord {
 
 /** آج کی تاریخ (YYYY-MM-DD) — پاکستان کے وقت کے مطابق */
 export function todayInKarachi(): string {
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Karachi",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date());
+  const p = karachiParts(new Date());
+  return `${p.year}-${String(p.month).padStart(2, "0")}-${String(p.day).padStart(2, "0")}`;
 }
 
 /** تاریخ درست ہے اور آج سے آگے نہیں؟ */

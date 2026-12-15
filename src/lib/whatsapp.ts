@@ -6,6 +6,7 @@
  */
 import { createClient } from "@/lib/supabase/server";
 import { getMyMadrasa } from "@/lib/students";
+import { urduDecimal, urduNumber } from "@/lib/urduFormat";
 
 type ServerClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -92,7 +93,7 @@ export async function getMadrasaNameForMessage(
 }
 
 function money(value: number): string {
-  return `${value.toLocaleString("ur-PK")} روپے`;
+  return `${urduNumber(value)} روپے`;
 }
 
 /** بقایا فیس کی یاد دہانی کا پیغام */
@@ -125,8 +126,8 @@ export function examResultMessage(args: {
   return (
     `السلام علیکم ورحمة الله وبركاته! ${args.madrasaName} کی طرف سے طالب علم ` +
     `${args.studentName} کے امتحان ${args.examName} کا نتیجہ: کل نمبر ` +
-    `${args.obtained.toLocaleString("ur-PK")} / ${args.possible.toLocaleString("ur-PK")}، ` +
-    `فیصد ${args.percentage.toLocaleString("ur-PK", { maximumFractionDigits: 1 })}٪، ` +
+    `${urduNumber(args.obtained)} / ${urduNumber(args.possible)}، ` +
+    `فیصد ${urduDecimal(args.percentage, 1)}٪، ` +
     `درجہ ${args.grade}۔ مبارک ہو!`
   );
 }
@@ -261,8 +262,8 @@ export function lowAttendanceMessage(args: {
   return (
     `السلام علیکم ورحمة الله وبركاته! ${args.madrasaName} کی طرف سے اطلاع ہے ` +
     `کہ طالب علم ${args.studentName} (جماعت: ${args.className}) کی ` +
-    `${args.monthLabel} میں حاضری ${args.percentage.toLocaleString("ur-PK")}٪ رہی ` +
-    `اور وہ ${args.absentDays.toLocaleString("ur-PK")} دن غیر حاضر رہا۔ ` +
+    `${args.monthLabel} میں حاضری ${urduNumber(args.percentage)}٪ رہی ` +
+    `اور وہ ${urduNumber(args.absentDays)} دن غیر حاضر رہا۔ ` +
     `براہ کرم حاضری کی پابندی کا اہتمام فرمائیں۔ جزاک الله خیرا!`
   );
 }
@@ -285,7 +286,7 @@ export function examAverageMessage(args: {
       (args.className ? ` (جماعت: ${args.className})` : ""),
     ``,
     `جماعت کی مجموعی اوسط: ${pct(args.overallPercentage)}`,
-    `کامیابی کی شرح: ${pct(args.passRate)} (${args.passCount.toLocaleString("ur-PK")} از ${args.countedStudents.toLocaleString("ur-PK")} طلبہ کامیاب)`,
+    `کامیابی کی شرح: ${pct(args.passRate)} (${urduNumber(args.passCount)} از ${urduNumber(args.countedStudents)} طلبہ کامیاب)`,
     ``,
     `مضمون وار اوسط (کمزور سے مضبوط):`,
     ...args.subjects.map(
@@ -306,8 +307,8 @@ export function classAttendanceMessage(args: {
     ``,
     ...args.rows.map((r) =>
       r.percentage === null
-        ? `${r.label}: حاضری نہیں لگی (کل ${r.total.toLocaleString("ur-PK")} طلبہ)`
-        : `${r.label}: حاضر ${r.present.toLocaleString("ur-PK")} از ${r.total.toLocaleString("ur-PK")} (${r.percentage.toFixed(1)}٪)`,
+        ? `${r.label}: حاضری نہیں لگی (کل ${urduNumber(r.total)} طلبہ)`
+        : `${r.label}: حاضر ${urduNumber(r.present)} از ${urduNumber(r.total)} (${r.percentage.toFixed(1)}٪)`,
     ),
   ];
   return lines.join("\n");

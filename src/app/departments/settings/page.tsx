@@ -21,6 +21,7 @@ import { isAppAdmin, isMadrasaOwner } from "@/lib/approval";
 import type { MadrasaRole } from "@/lib/tenancy";
 import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
+import { urduNumber } from "@/lib/urduFormat";
 
 export default async function SettingsPage({
   searchParams,
@@ -156,7 +157,7 @@ export default async function SettingsPage({
                     </span>
                     <strong>
                       {t(lang, "settings.year.enrolled", {
-                        n: (enrolledByYear.get(year.id) ?? 0).toLocaleString("ur-PK"),
+                        n: urduNumber((enrolledByYear.get(year.id) ?? 0)),
                       })}
                     </strong>
                   </div>

@@ -10,6 +10,7 @@ import Link from "next/link";
 import { confirmImport, previewImport, type PreviewResult } from "./actions";
 import type { AcademicYear } from "@/lib/academicYears";
 import { t, type Lang } from "@/i18n/dictionary";
+import { urduNumber } from "@/lib/urduFormat";
 
 const VALID_SHOWN = 50;
 
@@ -93,11 +94,11 @@ export default function ImportForm({
         <div className="detail-rows">
           <div className="row">
             <span>{t(lang, "student.import.added")}</span>
-            <strong>{summary.added.toLocaleString("ur-PK")}</strong>
+            <strong>{urduNumber(summary.added)}</strong>
           </div>
           <div className="row">
             <span>{t(lang, "student.import.skipped")}</span>
-            <strong>{summary.skipped.length.toLocaleString("ur-PK")}</strong>
+            <strong>{urduNumber(summary.skipped.length)}</strong>
           </div>
         </div>
         {summary.skipped.length > 0 ? (
@@ -111,7 +112,7 @@ export default function ImportForm({
             <tbody>
               {summary.skipped.map((s) => (
                 <tr key={s.row}>
-                  <td>{s.row.toLocaleString("ur-PK")}</td>
+                  <td>{urduNumber(s.row)}</td>
                   <td>{s.reason}</td>
                 </tr>
               ))}
@@ -186,15 +187,15 @@ export default function ImportForm({
             </div>
             <div className="row">
               <span>{t(lang, "student.import.valid")}</span>
-              <strong>{preview.valid.length.toLocaleString("ur-PK")}</strong>
+              <strong>{urduNumber(preview.valid.length)}</strong>
             </div>
             <div className="row">
               <span>{t(lang, "student.import.errors")}</span>
-              <strong>{preview.errors.length.toLocaleString("ur-PK")}</strong>
+              <strong>{urduNumber(preview.errors.length)}</strong>
             </div>
             <div className="row">
               <span>{t(lang, "student.import.duplicates")}</span>
-              <strong>{preview.duplicates.length.toLocaleString("ur-PK")}</strong>
+              <strong>{urduNumber(preview.duplicates.length)}</strong>
             </div>
           </div>
 
@@ -212,7 +213,7 @@ export default function ImportForm({
                 <tbody>
                   {preview.valid.slice(0, VALID_SHOWN).map((r) => (
                     <tr key={r.row}>
-                      <td>{r.row.toLocaleString("ur-PK")}</td>
+                      <td>{urduNumber(r.row)}</td>
                       <td>{r.name}</td>
                       <td>{r.fatherName}</td>
                     </tr>
@@ -244,7 +245,7 @@ export default function ImportForm({
                 <tbody>
                   {preview.errors.map((e) => (
                     <tr key={e.row}>
-                      <td>{e.row.toLocaleString("ur-PK")}</td>
+                      <td>{urduNumber(e.row)}</td>
                       <td>{e.reason}</td>
                     </tr>
                   ))}
@@ -267,7 +268,7 @@ export default function ImportForm({
                 <tbody>
                   {preview.duplicates.map((d) => (
                     <tr key={d.row}>
-                      <td>{d.row.toLocaleString("ur-PK")}</td>
+                      <td>{urduNumber(d.row)}</td>
                       <td>{d.name}</td>
                       <td>{d.fatherName}</td>
                     </tr>

@@ -8,6 +8,7 @@
 import Link from "next/link";
 import { formatMonthUrdu } from "@/lib/fees";
 import { t, type Lang } from "@/i18n/dictionary";
+import { urduDateFromDate, urduNumber } from "@/lib/urduFormat";
 
 export interface FeeHistoryRow {
   id: string;
@@ -20,7 +21,7 @@ export interface FeeHistoryRow {
 }
 
 function formatDate(value: string): string {
-  return new Date(value + "T00:00:00").toLocaleDateString("ur-PK");
+  return urduDateFromDate(new Date(value + "T00:00:00"));
 }
 
 export default function StudentFeeHistory({
@@ -61,7 +62,7 @@ export default function StudentFeeHistory({
                   <td>{formatMonthUrdu(f.fee_month)}</td>
                   <td>
                     {t(lang, "common.money", {
-                      n: f.amount.toLocaleString("ur-PK"),
+                      n: urduNumber(f.amount),
                     })}
                   </td>
                   <td>{t(lang, `fee.method.${f.payment_method}`)}</td>

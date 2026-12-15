@@ -9,6 +9,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type SalaryPerson } from "@/lib/salaries";
 import { t, type Lang } from "@/i18n/dictionary";
+import { urduNumber } from "@/lib/urduFormat";
 
 type FormAction = (
   formData: FormData,
@@ -81,7 +82,7 @@ export default function SetSalaryForm({
                 <option key={p.id} value={`teacher:${p.id}`}>
                   {p.name}
                   {p.monthly_salary
-                    ? ` — ${t(lang, "salary.form.fixed_amount", { amount: p.monthly_salary.toLocaleString("ur-PK") })}`
+                    ? ` — ${t(lang, "salary.form.fixed_amount", { amount: urduNumber(p.monthly_salary) })}`
                     : ` — ${t(lang, "salary.form.fixed_not_set")}`}
                 </option>
               ))}
@@ -91,7 +92,7 @@ export default function SetSalaryForm({
                 <option key={p.id} value={`staff:${p.id}`}>
                   {p.name}
                   {p.monthly_salary
-                    ? ` — ${t(lang, "salary.form.fixed_amount", { amount: p.monthly_salary.toLocaleString("ur-PK") })}`
+                    ? ` — ${t(lang, "salary.form.fixed_amount", { amount: urduNumber(p.monthly_salary) })}`
                     : ` — ${t(lang, "salary.form.fixed_not_set")}`}
                 </option>
               ))}

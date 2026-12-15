@@ -18,10 +18,11 @@ import { isAppAdmin } from "@/lib/approval";
 import { FUND_CATEGORIES, type FundCategory } from "@/lib/funds";
 import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
+import { urduDateFromDate, urduNumber } from "@/lib/urduFormat";
 
 function formatDate(value: string | null): string {
   if (!value) return "—";
-  return new Date(value).toLocaleDateString("ur-PK");
+  return urduDateFromDate(new Date(value));
 }
 
 interface FundRow {
@@ -273,7 +274,7 @@ export default async function FundsPage({
               </span>
               <span>
                 {t(lang, "common.money", {
-                  n: tr.total.toLocaleString("ur-PK"),
+                  n: urduNumber(tr.total),
                 })}
               </span>
             </div>
@@ -337,7 +338,7 @@ export default async function FundsPage({
                     <td>
                       <Link href={r.detailHref}>{r.name}</Link>
                     </td>
-                    <td>{r.amount.toLocaleString("ur-PK")}</td>
+                    <td>{urduNumber(r.amount)}</td>
                     <td>{formatDate(r.date)}</td>
                     <td>
                       {

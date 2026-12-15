@@ -13,9 +13,10 @@ import {
   type Lang,
 } from "@/i18n/dictionary";
 import type { HistoryYearGroup } from "@/lib/exams";
+import { urduDateFromDate, urduNumber } from "@/lib/urduFormat";
 
 function formatDate(value: string): string {
-  return new Date(value).toLocaleDateString("ur-PK");
+  return urduDateFromDate(new Date(value));
 }
 
 export default function StudentHistory({
@@ -78,9 +79,9 @@ export default function StudentHistory({
                     <div className="row">
                       <span>{t(lang, "student.history.total")}</span>
                       <span>
-                        {exam.totalObtained.toLocaleString("ur-PK")}
+                        {urduNumber(exam.totalObtained)}
                         {" / "}
-                        {exam.totalPossible.toLocaleString("ur-PK")}
+                        {urduNumber(exam.totalPossible)}
                       </span>
                     </div>
                     <div className="row">
@@ -94,7 +95,7 @@ export default function StudentHistory({
                     <div className="row">
                       <span>{t(lang, "student.history.position")}</span>
                       <span>
-                        {exam.position?.toLocaleString("ur-PK") ?? "—"}
+                        {exam.position ? urduNumber(exam.position) : "—"}
                       </span>
                     </div>
                   </div>
@@ -112,7 +113,7 @@ export default function StudentHistory({
                       {exam.marks.map((m) => (
                         <tr key={m.subject}>
                           <td>{m.subject}</td>
-                          <td>{m.obtained.toLocaleString("ur-PK")}</td>
+                          <td>{urduNumber(m.obtained)}</td>
                         </tr>
                       ))}
                     </tbody>

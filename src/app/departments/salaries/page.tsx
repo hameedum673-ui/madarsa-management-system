@@ -21,10 +21,11 @@ import {
 import { type SalaryPayment } from "@/lib/salaries";
 import { getSalaryPersons } from "@/app/departments/salaries/people";
 import { unpaidSalaries } from "@/lib/unpaidSalary";
+import { urduDateFromDate, urduNumber } from "@/lib/urduFormat";
 
 function formatDate(value: string | null): string {
   if (!value) return "—";
-  return new Date(value).toLocaleDateString("ur-PK");
+  return urduDateFromDate(new Date(value));
 }
 
 export default async function SalariesPage({
@@ -150,13 +151,13 @@ export default async function SalariesPage({
               {t(lang, "salaries.total_fixed", { month: formatMonthUrdu(month) })}
             </span>
             <span>
-              {t(lang, "common.money", { n: totalFixed.toLocaleString("ur-PK") })}
+              {t(lang, "common.money", { n: urduNumber(totalFixed) })}
             </span>
           </div>
           <div className="row">
             <span>{t(lang, "salaries.paid_this_month")}</span>
             <span>
-              {t(lang, "common.money", { n: totalPaid.toLocaleString("ur-PK") })}
+              {t(lang, "common.money", { n: urduNumber(totalPaid) })}
             </span>
           </div>
           {outstandingAdvance > 0 ? (
@@ -164,7 +165,7 @@ export default async function SalariesPage({
               <span>{t(lang, "advance.outstanding_total")}</span>
               <span>
                 {t(lang, "common.money", {
-                  n: outstandingAdvance.toLocaleString("ur-PK"),
+                  n: urduNumber(outstandingAdvance),
                 })}
               </span>
             </div>
@@ -172,7 +173,7 @@ export default async function SalariesPage({
           <div className="row">
             <span>{t(lang, "salaries.remaining")}</span>
             <span>
-              {t(lang, "common.money", { n: totalRemaining.toLocaleString("ur-PK") })}
+              {t(lang, "common.money", { n: urduNumber(totalRemaining) })}
             </span>
           </div>
         </div>
@@ -230,14 +231,14 @@ export default async function SalariesPage({
                           <tr key={`u-${r.type}-${r.id}`}>
                             <td>{r.name}</td>
                             <td>{t(lang, `salary.person.${r.type}`)}</td>
-                            <td>{r.salary.toLocaleString("ur-PK")}</td>
+                            <td>{urduNumber(r.salary)}</td>
                             <td>
                               {r.advance > 0
-                                ? r.advance.toLocaleString("ur-PK")
+                                ? urduNumber(r.advance)
                                 : "—"}
                             </td>
                             <td>
-                              <strong>{r.net.toLocaleString("ur-PK")}</strong>
+                              <strong>{urduNumber(r.net)}</strong>
                             </td>
                             <td>
                               <Link
@@ -254,7 +255,7 @@ export default async function SalariesPage({
                           </td>
                           <td>
                             <strong>
-                              {unpaid.totalNet.toLocaleString("ur-PK")}
+                              {urduNumber(unpaid.totalNet)}
                             </strong>
                           </td>
                           <td />
@@ -291,16 +292,16 @@ export default async function SalariesPage({
                         <td>
                           {p.monthly_salary
                             ? t(lang, "common.money", {
-                                n: p.monthly_salary.toLocaleString("ur-PK"),
+                                n: urduNumber(p.monthly_salary),
                               })
                             : t(lang, "salaries.not_set")}
                         </td>
                         <td>
                           {paid
                             ? t(lang, "common.money", {
-                                n: (
+                                n: urduNumber((
                                   paid.amount - (paid.advance_deduction ?? 0)
-                                ).toLocaleString("ur-PK"),
+                                )),
                               })
                             : "—"}
                         </td>
@@ -380,9 +381,7 @@ export default async function SalariesPage({
                         </td>
                         <td>{formatMonthUrdu(p.salary_month)}</td>
                         <td>
-                          {(p.amount - (p.advance_deduction ?? 0)).toLocaleString(
-                            "ur-PK",
-                          )}
+                          {urduNumber((p.amount - (p.advance_deduction ?? 0)))}
                         </td>
                         <td>{formatDate(p.payment_date)}</td>
                         <td>

@@ -19,10 +19,11 @@ import {
   outstandingTotal,
   type SalaryAdvance,
 } from "@/lib/salaryAdvance";
+import { urduDateFromDate, urduNumber } from "@/lib/urduFormat";
 
 function formatDate(value: string | null): string {
   if (!value) return "—";
-  return new Date(value).toLocaleDateString("ur-PK");
+  return urduDateFromDate(new Date(value));
 }
 
 export default async function SalaryAdvancesPage() {
@@ -79,7 +80,7 @@ export default async function SalaryAdvancesPage() {
                 <span>{t(lang, "advance.outstanding_total")}</span>
                 <span>
                   {t(lang, "common.money", {
-                    n: outstandingTotal(advances).toLocaleString("ur-PK"),
+                    n: urduNumber(outstandingTotal(advances)),
                   })}
                 </span>
               </div>
@@ -125,9 +126,9 @@ export default async function SalaryAdvancesPage() {
                         </td>
                         <td>{t(lang, `salary.person.${a.person_type}`)}</td>
                         <td>{formatDate(a.advance_date)}</td>
-                        <td>{a.amount.toLocaleString("ur-PK")}</td>
-                        <td>{a.deducted_amount.toLocaleString("ur-PK")}</td>
-                        <td>{advanceRemaining(a).toLocaleString("ur-PK")}</td>
+                        <td>{urduNumber(a.amount)}</td>
+                        <td>{urduNumber(a.deducted_amount)}</td>
+                        <td>{urduNumber(advanceRemaining(a))}</td>
                         <td>
                           <span
                             className={`badge${a.status === "voided" ? " badge-withdrawn" : ""}`}

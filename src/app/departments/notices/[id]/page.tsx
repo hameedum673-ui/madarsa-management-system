@@ -16,9 +16,10 @@ import {
   noticeMessage,
   whatsappShareLink,
 } from "@/lib/whatsapp";
+import { urduDateFromDate } from "@/lib/urduFormat";
 
 function formatDate(value: string): string {
-  return new Date(value).toLocaleDateString("ur-PK");
+  return urduDateFromDate(new Date(value));
 }
 
 export default async function NoticeDetailPage({

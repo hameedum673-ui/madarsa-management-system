@@ -31,6 +31,7 @@ import {
   DeleteGuestForm,
   GuestSettingsForm,
 } from "@/app/departments/users/GuestForms";
+import { urduNumber, urduDateTime } from "@/lib/urduFormat";
 
 type GuestRow = {
   id: string;
@@ -43,13 +44,7 @@ function formatDateTime(value: string | null): string {
   if (!value) return "—";
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return "—";
-  return d.toLocaleString("ur-PK", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
+  return urduDateTime(d, true);
 }
 
 export default async function UsersPage() {
@@ -104,8 +99,8 @@ export default async function UsersPage() {
           <h2>{t(lang, "users.title")}</h2>
           <span className="page-count">
             {t(lang, "users.count", {
-              total: users.length.toLocaleString("ur-PK"),
-              pending: pending.length.toLocaleString("ur-PK"),
+              total: urduNumber(users.length),
+              pending: urduNumber(pending.length),
             })}
           </span>
           <span className="spacer" />

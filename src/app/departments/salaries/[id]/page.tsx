@@ -19,10 +19,11 @@ import SaveSlipImageButton, {
   type SlipImageData,
 } from "@/components/SaveSlipImageButton";
 import { salaryMessage, whatsappLink } from "@/lib/whatsapp";
+import { urduDateFromDate, urduNumber } from "@/lib/urduFormat";
 
 function formatDate(value: string | null): string {
   if (!value) return "—";
-  return new Date(value).toLocaleDateString("ur-PK");
+  return urduDateFromDate(new Date(value));
 }
 
 export default async function SalaryDetailPage({
@@ -116,21 +117,21 @@ export default async function SalaryDetailPage({
       ? ([
           [
             t(lang, "advance.gross"),
-            `${record.amount.toLocaleString("ur-PK")} ${t(lang, "audit.detail.currency")}`,
+            `${urduNumber(record.amount)} ${t(lang, "audit.detail.currency")}`,
           ],
           [
             t(lang, "advance.deduction"),
-            `${deduction.toLocaleString("ur-PK")} ${t(lang, "audit.detail.currency")}`,
+            `${urduNumber(deduction)} ${t(lang, "audit.detail.currency")}`,
           ],
           [
             t(lang, "advance.net_label"),
-            `${netAmount.toLocaleString("ur-PK")} ${t(lang, "audit.detail.currency")}`,
+            `${urduNumber(netAmount)} ${t(lang, "audit.detail.currency")}`,
           ],
         ] as [string, string][])
       : ([
           [
             t(lang, "exp.col_amount"),
-            `${record.amount.toLocaleString("ur-PK")} ${t(lang, "audit.detail.currency")}`,
+            `${urduNumber(record.amount)} ${t(lang, "audit.detail.currency")}`,
           ],
         ] as [string, string][])),
     [t(lang, "salaries.col_payment_date"), formatDate(record.payment_date)],
@@ -203,7 +204,7 @@ export default async function SalaryDetailPage({
                 <span>{t(lang, "advance.gross")}</span>
                 <span>
                   {t(lang, "common.money", {
-                    n: record.amount.toLocaleString("ur-PK"),
+                    n: urduNumber(record.amount),
                   })}
                 </span>
               </div>
@@ -211,7 +212,7 @@ export default async function SalaryDetailPage({
                 <span>{t(lang, "advance.deduction")}</span>
                 <span>
                   {t(lang, "common.money", {
-                    n: deduction.toLocaleString("ur-PK"),
+                    n: urduNumber(deduction),
                   })}
                 </span>
               </div>
@@ -219,7 +220,7 @@ export default async function SalaryDetailPage({
                 <span>{t(lang, "advance.net_label")}</span>
                 <span>
                   {t(lang, "common.money", {
-                    n: netAmount.toLocaleString("ur-PK"),
+                    n: urduNumber(netAmount),
                   })}
                 </span>
               </div>
@@ -229,7 +230,7 @@ export default async function SalaryDetailPage({
               <span>{t(lang, "exp.col_amount")}</span>
               <span>
                 {t(lang, "common.money", {
-                  n: record.amount.toLocaleString("ur-PK"),
+                  n: urduNumber(record.amount),
                 })}
               </span>
             </div>

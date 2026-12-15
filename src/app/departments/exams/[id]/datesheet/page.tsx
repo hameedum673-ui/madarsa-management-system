@@ -15,11 +15,10 @@ import DateSheetForm from "@/app/departments/exams/[id]/datesheet/DateSheetForm"
 import { getMyLanguage } from "@/lib/language";
 import { whatsappShareLink } from "@/lib/whatsapp";
 import { t } from "@/i18n/dictionary";
+import { urduWeekday } from "@/lib/urduFormat";
 
 function dayName(date: string): string {
-  return new Date(date + "T00:00:00").toLocaleDateString("ur-PK", {
-    weekday: "long",
-  });
+  return urduWeekday(new Date(date + "T00:00:00"));
 }
 function formatDate(date: string): string {
   const [y, m, d] = date.split("-");
