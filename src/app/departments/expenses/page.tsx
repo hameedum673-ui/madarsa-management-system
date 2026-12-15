@@ -10,6 +10,7 @@ import Link from "next/link";
 import BackButton from "@/components/BackButton";
 import AutoFilterForm from "@/components/AutoFilterForm";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/fetchAll";
 import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
 import { getMyAllowedSections, getMySectionFilter } from "@/lib/permissions";
@@ -80,17 +81,19 @@ export default async function ExpensesPage({
     (error as { code?: string } | null)?.code === "42P01";
   const pages = pageCount(count);
   // مرحلہ 59 — کل خرچ — پوری فلٹر شدہ فہرست سے (صرف اس صفحے سے نہیں)
-  let totalQuery = supabase
-    .from("expenses")
-    .select("amount")
-    .eq("status", "active");
-  if (month !== "all") {
-    totalQuery = totalQuery
-      .gte("expense_date", `${month}-01`)
-      .lt("expense_date", nextMonthStart(month));
-  }
-  if (sectionEq) totalQuery = totalQuery.eq("section", sectionEq);
-  const { data: totalData } = await totalQuery;
+  const { data: totalData } = await fetchAllRows(() => {
+    let totalQuery = supabase
+      .from("expenses")
+      .select("amount")
+      .eq("status", "active");
+    if (month !== "all") {
+      totalQuery = totalQuery
+        .gte("expense_date", `${month}-01`)
+        .lt("expense_date", nextMonthStart(month));
+    }
+    if (sectionEq) totalQuery = totalQuery.eq("section", sectionEq);
+    return totalQuery;
+  });
   const totalSpent = (totalData ?? []).reduce(
     (sum, r) => sum + ((r as { amount: number }).amount ?? 0),
     0,

@@ -8,6 +8,7 @@ import Link from "next/link";
 import BackButton from "@/components/BackButton";
 import AutoFilterForm from "@/components/AutoFilterForm";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/fetchAll";
 import { parsePage, pageRange, pageCount } from "@/lib/pagination";
 import Pagination from "@/components/Pagination";
 import { getMyAllowedSections } from "@/lib/permissions";
@@ -96,14 +97,17 @@ export default async function IncomePage({
   })[];
   const pages = pageCount(count);
   // مرحلہ 59 — کل وصول شدہ — پوری فلٹر شدہ فہرست سے (صرف اس صفحے سے نہیں)
-  let totalQuery = supabase
-    .from("fee_payments")
-    .select("amount, students(section, class_name)")
-    .eq("status", "active");
-  if (month !== "all") totalQuery = totalQuery.eq("fee_month", month);
-  if (sectionEq) totalQuery = totalQuery.eq("students.section", sectionEq);
-  if (className !== "all") totalQuery = totalQuery.eq("students.class_name", className);
-  const { data: totalData } = await totalQuery;
+  // مجموعہ ساری قطاروں سے — حصوں میں لیں (fetchAllRows)
+  const { data: totalData } = await fetchAllRows(() => {
+    let totalQuery = supabase
+      .from("fee_payments")
+      .select("amount, students(section, class_name)")
+      .eq("status", "active");
+    if (month !== "all") totalQuery = totalQuery.eq("fee_month", month);
+    if (sectionEq) totalQuery = totalQuery.eq("students.section", sectionEq);
+    if (className !== "all") totalQuery = totalQuery.eq("students.class_name", className);
+    return totalQuery;
+  });
   const totalCollected = (totalData ?? []).reduce(
     (sum, r) => sum + ((r as { amount: number }).amount ?? 0),
     0,

@@ -7,6 +7,7 @@ import BackButton from "@/components/BackButton";
 import PrintButton from "@/components/PrintButton";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/fetchAll";
 import { getMyAllowedSections } from "@/lib/permissions";
 import { getMyMadrasa, getMyMadrasaAddress, type Student } from "@/lib/students";
 import { summarizeExamResults, type Exam, type ExamResult } from "@/lib/exams";
@@ -48,29 +49,34 @@ export default async function MeritPage({
 
   const totalPossible = (exam.subjects ?? []).length * 100;
 
-  let studentQuery = supabase
-    .from("students")
-    .select("id, name, father_name, registration_number, class_name")
-    .eq("madrasa_id", exam.madrasa_id)
-    .eq("department", exam.department)
-    .eq("status", "active");
-  if (exam.section) {
-    studentQuery = studentQuery.eq("section", exam.section);
-  }
-  if (exam.class_name) {
-    studentQuery = studentQuery.eq("class_name", exam.class_name);
-  }
-  const { data: studentData } = await studentQuery;
+  // سارے طلبہ اور سارے نمبر حصوں میں — پوزیشن/اوسط 1000 پر نہ رکیں
+  const { data: studentData } = await fetchAllRows(() => {
+    let studentQuery = supabase
+      .from("students")
+      .select("id, name, father_name, registration_number, class_name")
+      .eq("madrasa_id", exam.madrasa_id)
+      .eq("department", exam.department)
+      .eq("status", "active");
+    if (exam.section) {
+      studentQuery = studentQuery.eq("section", exam.section);
+    }
+    if (exam.class_name) {
+      studentQuery = studentQuery.eq("class_name", exam.class_name);
+    }
+    return studentQuery;
+  });
   const students = (studentData ?? []) as Pick<
     Student,
     "id" | "name" | "father_name" | "registration_number" | "class_name"
   >[];
 
-  const { data: resultData } = await supabase
-    .from("exam_results")
-    .select("*")
-    .eq("madrasa_id", exam.madrasa_id)
-    .eq("exam_id", exam.id);
+  const { data: resultData } = await fetchAllRows(() =>
+    supabase
+      .from("exam_results")
+      .select("*")
+      .eq("madrasa_id", exam.madrasa_id)
+      .eq("exam_id", exam.id),
+  );
   const results = (resultData ?? []) as ExamResult[];
 
   const summaries = summarizeExamResults(

@@ -10,6 +10,7 @@
 import BackButton from "@/components/BackButton";
 import PrintButton from "@/components/PrintButton";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/fetchAll";
 import { getMyAllowedSections } from "@/lib/permissions";
 import {
   buildClassAttendanceReport,
@@ -73,32 +74,38 @@ export default async function ClassAttendanceReportPage({
       ? rawClass
       : "all";
 
-  let studentsQuery = supabase
-    .from("students")
-    .select("id, name, father_name, department, section, class_name")
-    .eq("status", "active")
-    .order("name", { ascending: true });
-  if (department !== "all") {
-    studentsQuery = studentsQuery.eq("department", department);
-  }
-  if (section !== "all") {
-    studentsQuery = studentsQuery.eq("section", section);
-  }
-  if (className !== "all") {
-    studentsQuery = studentsQuery.eq("class_name", className);
-  }
-  if (allowedSections.size < 2) {
-    studentsQuery = studentsQuery.eq(
-      "section",
-      [...allowedSections][0] ?? "__none__",
-    );
-  }
-  const { data: studentsData, error: studentsError } = await studentsQuery;
+  const { data: studentsData, error: studentsError } = await fetchAllRows(
+    () => {
+      let studentsQuery = supabase
+        .from("students")
+        .select("id, name, father_name, department, section, class_name")
+        .eq("status", "active")
+        .order("name", { ascending: true });
+      if (department !== "all") {
+        studentsQuery = studentsQuery.eq("department", department);
+      }
+      if (section !== "all") {
+        studentsQuery = studentsQuery.eq("section", section);
+      }
+      if (className !== "all") {
+        studentsQuery = studentsQuery.eq("class_name", className);
+      }
+      if (allowedSections.size < 2) {
+        studentsQuery = studentsQuery.eq(
+          "section",
+          [...allowedSections][0] ?? "__none__",
+        );
+      }
+      return studentsQuery;
+    },
+  );
 
-  const { data: attData, error: attError } = await supabase
-    .from("student_attendance")
-    .select("student_id, status")
-    .eq("date", date);
+  const { data: attData, error: attError } = await fetchAllRows(() =>
+    supabase
+      .from("student_attendance")
+      .select("student_id, status")
+      .eq("date", date),
+  );
 
   const tableMissing =
     (studentsError as { code?: string } | null)?.code === "42P01" ||

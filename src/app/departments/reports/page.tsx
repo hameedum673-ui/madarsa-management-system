@@ -11,6 +11,7 @@ import BackButton from "@/components/BackButton";
 import AutoFilterForm from "@/components/AutoFilterForm";
 import PrintButton from "@/components/PrintButton";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/fetchAll";
 import {
   getMyAllowedSections,
   getMySectionFilter,
@@ -107,81 +108,118 @@ export default async function ReportsPage({
     { data: newAdmissionsData, error: newAdmissionsError },
   ] = await Promise.all([
     (async () => {
-      const withDiscount = await supabase
-        .from("students")
-        .select("id, department, status, section, class_name, fee_discount");
+      // ساری قطاریں حصوں میں — گنتی 1000 پر نہ رکے (fetchAllRows)
+      const withDiscount = await fetchAllRows(() =>
+        supabase
+          .from("students")
+          .select("id, department, status, section, class_name, fee_discount"),
+      );
       if (!withDiscount.error) return withDiscount;
       // SQL 079 نہ چلی ہو تو رعایت کے بغیر لے لیں
-      return supabase
-        .from("students")
-        .select("id, department, status, section, class_name");
+      return fetchAllRows(() =>
+        supabase
+          .from("students")
+          .select("id, department, status, section, class_name"),
+      );
     })(),
-    supabase.from("teachers").select("status, section"),
-    supabase.from("staff").select("status, section"),
-    supabase
-      .from("student_attendance")
-      .select("status, students(section)")
-      .eq("date", today),
-    supabase
-      .from("teacher_attendance")
-      .select("status, teachers(section)")
-      .eq("date", today),
-    supabase
-      .from("exams")
-      .select("id, name, exam_date, section")
-      .order("exam_date", { ascending: false }),
-    supabase
-      .from("exam_results")
-      .select("exam_id, student_id, students(section)"),
-    supabase
-      .from("fee_payments")
-      .select("amount, student_id, payment_date, students(section)")
-      .eq("fee_month", month)
-      .eq("status", "active"),
-    supabase
-      .from("fee_payments")
-      .select("id, amount, receipt_number, fee_month, students(name, class_name, section)")
-      .eq("payment_date", today)
-      .eq("status", "active")
-      .order("created_at", { ascending: true }),
-    supabase
-      .from("donations")
-      .select("amount, section")
-      .gte("donation_date", monthStart)
-      .lt("donation_date", monthEnd)
-      .eq("status", "active"),
-    supabase
-      .from("expenses")
-      .select("amount, section")
-      .gte("expense_date", monthStart)
-      .lt("expense_date", monthEnd)
-      .eq("status", "active"),
-    supabase
-      .from("zakat_records")
-      .select("kind, amount, section")
-      .gte("record_date", monthStart)
-      .lt("record_date", monthEnd)
-      .eq("status", "active"),
-    supabase
-      .from("ushr_records")
-      .select("kind, amount, section")
-      .gte("record_date", monthStart)
-      .lt("record_date", monthEnd)
-      .eq("status", "active"),
-    supabase.from("notices").select("status"),
-    supabase.from("documents").select("status, expiry_date"),
-    supabase
-      .from("fee_schedule")
-      .select("department, class_name, amount")
-      .eq("status", "active"),
-    supabase
-      .from("students")
-      .select(
-        "id, name, father_name, department, class_name, section, admission_date, registration_number, status",
-      )
-      .gte("admission_date", admissionsMonthStart)
-      .lt("admission_date", admissionsMonthEnd)
-      .order("admission_date", { ascending: true }),
+    fetchAllRows(() =>
+      supabase.from("teachers").select("status, section"),
+    ),
+    fetchAllRows(() =>
+      supabase.from("staff").select("status, section"),
+    ),
+    fetchAllRows(() =>
+      supabase
+        .from("student_attendance")
+        .select("status, students(section)")
+        .eq("date", today),
+    ),
+    fetchAllRows(() =>
+      supabase
+        .from("teacher_attendance")
+        .select("status, teachers(section)")
+        .eq("date", today),
+    ),
+    fetchAllRows(() =>
+      supabase
+        .from("exams")
+        .select("id, name, exam_date, section")
+        .order("exam_date", { ascending: false }),
+    ),
+    fetchAllRows(() =>
+      supabase
+        .from("exam_results")
+        .select("exam_id, student_id, students(section)"),
+    ),
+    fetchAllRows(() =>
+      supabase
+        .from("fee_payments")
+        .select("amount, student_id, payment_date, students(section)")
+        .eq("fee_month", month)
+        .eq("status", "active"),
+    ),
+    fetchAllRows(() =>
+      supabase
+        .from("fee_payments")
+        .select("id, amount, receipt_number, fee_month, students(name, class_name, section)")
+        .eq("payment_date", today)
+        .eq("status", "active")
+        .order("created_at", { ascending: true }),
+    ),
+    fetchAllRows(() =>
+      supabase
+        .from("donations")
+        .select("amount, section")
+        .gte("donation_date", monthStart)
+        .lt("donation_date", monthEnd)
+        .eq("status", "active"),
+    ),
+    fetchAllRows(() =>
+      supabase
+        .from("expenses")
+        .select("amount, section")
+        .gte("expense_date", monthStart)
+        .lt("expense_date", monthEnd)
+        .eq("status", "active"),
+    ),
+    fetchAllRows(() =>
+      supabase
+        .from("zakat_records")
+        .select("kind, amount, section")
+        .gte("record_date", monthStart)
+        .lt("record_date", monthEnd)
+        .eq("status", "active"),
+    ),
+    fetchAllRows(() =>
+      supabase
+        .from("ushr_records")
+        .select("kind, amount, section")
+        .gte("record_date", monthStart)
+        .lt("record_date", monthEnd)
+        .eq("status", "active"),
+    ),
+    fetchAllRows(() =>
+      supabase.from("notices").select("status"),
+    ),
+    fetchAllRows(() =>
+      supabase.from("documents").select("status, expiry_date"),
+    ),
+    fetchAllRows(() =>
+      supabase
+        .from("fee_schedule")
+        .select("department, class_name, amount")
+        .eq("status", "active"),
+    ),
+    fetchAllRows(() =>
+      supabase
+        .from("students")
+        .select(
+          "id, name, father_name, department, class_name, section, admission_date, registration_number, status",
+        )
+        .gte("admission_date", admissionsMonthStart)
+        .lt("admission_date", admissionsMonthEnd)
+        .order("admission_date", { ascending: true }),
+    ),
   ]);
 
   // طلبہ — شعبہ وار + حالت

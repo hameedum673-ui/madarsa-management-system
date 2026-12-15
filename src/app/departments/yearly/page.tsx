@@ -11,6 +11,7 @@ import BackButton from "@/components/BackButton";
 import AutoFilterForm from "@/components/AutoFilterForm";
 import PrintButton from "@/components/PrintButton";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/fetchAll";
 import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
 import {
@@ -94,64 +95,84 @@ export default async function YearlyPage({
     { data: voidedZakatData },
     { data: voidedUshrData },
   ] = await Promise.all([
-    supabase
-      .from("fee_payments")
-      .select("amount, payment_method, fee_month, students(section)")
-      .like("fee_month", `${year}-%`)
-      .eq("status", "active"),
-    supabase
-      .from("expenses")
-      .select("amount, category, expense_date, section")
-      .gte("expense_date", `${year}-01-01`)
-      .lt("expense_date", `${Number(year) + 1}-01-01`)
-      .eq("status", "active"),
-    supabase
-      .from("donations")
-      .select("amount, kind, donation_date, section")
-      .gte("donation_date", `${year}-01-01`)
-      .lt("donation_date", `${Number(year) + 1}-01-01`)
-      .eq("status", "active"),
-    supabase
-      .from("zakat_records")
-      .select("kind, amount, record_date, section")
-      .gte("record_date", `${year}-01-01`)
-      .lt("record_date", `${Number(year) + 1}-01-01`)
-      .eq("status", "active"),
-    supabase
-      .from("ushr_records")
-      .select("kind, amount, record_date, section")
-      .gte("record_date", `${year}-01-01`)
-      .lt("record_date", `${Number(year) + 1}-01-01`)
-      .eq("status", "active"),
-    supabase
-      .from("fee_payments")
-      .select("receipt_number, students(section)")
-      .like("fee_month", `${year}-%`)
-      .eq("status", "voided"),
-    supabase
-      .from("expenses")
-      .select("voucher_number, section")
-      .gte("expense_date", `${year}-01-01`)
-      .lt("expense_date", `${Number(year) + 1}-01-01`)
-      .eq("status", "voided"),
-    supabase
-      .from("donations")
-      .select("receipt_number, section")
-      .gte("donation_date", `${year}-01-01`)
-      .lt("donation_date", `${Number(year) + 1}-01-01`)
-      .eq("status", "voided"),
-    supabase
-      .from("zakat_records")
-      .select("receipt_number, section")
-      .gte("record_date", `${year}-01-01`)
-      .lt("record_date", `${Number(year) + 1}-01-01`)
-      .eq("status", "voided"),
-    supabase
-      .from("ushr_records")
-      .select("receipt_number, section")
-      .gte("record_date", `${year}-01-01`)
-      .lt("record_date", `${Number(year) + 1}-01-01`)
-      .eq("status", "voided"),
+    fetchAllRows(() =>
+      supabase
+        .from("fee_payments")
+        .select("amount, payment_method, fee_month, students(section)")
+        .like("fee_month", `${year}-%`)
+        .eq("status", "active"),
+    ),
+    fetchAllRows(() =>
+      supabase
+        .from("expenses")
+        .select("amount, category, expense_date, section")
+        .gte("expense_date", `${year}-01-01`)
+        .lt("expense_date", `${Number(year) + 1}-01-01`)
+        .eq("status", "active"),
+    ),
+    fetchAllRows(() =>
+      supabase
+        .from("donations")
+        .select("amount, kind, donation_date, section")
+        .gte("donation_date", `${year}-01-01`)
+        .lt("donation_date", `${Number(year) + 1}-01-01`)
+        .eq("status", "active"),
+    ),
+    fetchAllRows(() =>
+      supabase
+        .from("zakat_records")
+        .select("kind, amount, record_date, section")
+        .gte("record_date", `${year}-01-01`)
+        .lt("record_date", `${Number(year) + 1}-01-01`)
+        .eq("status", "active"),
+    ),
+    fetchAllRows(() =>
+      supabase
+        .from("ushr_records")
+        .select("kind, amount, record_date, section")
+        .gte("record_date", `${year}-01-01`)
+        .lt("record_date", `${Number(year) + 1}-01-01`)
+        .eq("status", "active"),
+    ),
+    fetchAllRows(() =>
+      supabase
+        .from("fee_payments")
+        .select("receipt_number, students(section)")
+        .like("fee_month", `${year}-%`)
+        .eq("status", "voided"),
+    ),
+    fetchAllRows(() =>
+      supabase
+        .from("expenses")
+        .select("voucher_number, section")
+        .gte("expense_date", `${year}-01-01`)
+        .lt("expense_date", `${Number(year) + 1}-01-01`)
+        .eq("status", "voided"),
+    ),
+    fetchAllRows(() =>
+      supabase
+        .from("donations")
+        .select("receipt_number, section")
+        .gte("donation_date", `${year}-01-01`)
+        .lt("donation_date", `${Number(year) + 1}-01-01`)
+        .eq("status", "voided"),
+    ),
+    fetchAllRows(() =>
+      supabase
+        .from("zakat_records")
+        .select("receipt_number, section")
+        .gte("record_date", `${year}-01-01`)
+        .lt("record_date", `${Number(year) + 1}-01-01`)
+        .eq("status", "voided"),
+    ),
+    fetchAllRows(() =>
+      supabase
+        .from("ushr_records")
+        .select("receipt_number, section")
+        .gte("record_date", `${year}-01-01`)
+        .lt("record_date", `${Number(year) + 1}-01-01`)
+        .eq("status", "voided"),
+    ),
   ]);
 
   const fees = ((feesData ?? []) as unknown as {

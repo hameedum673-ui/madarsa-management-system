@@ -7,6 +7,7 @@ import Link from "next/link";
 import BackButton from "@/components/BackButton";
 import AutoFilterForm from "@/components/AutoFilterForm";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/fetchAll";
 import { parsePage, pageRange, pageCount } from "@/lib/pagination";
 import Pagination from "@/components/Pagination";
 import { getMyAllowedSections } from "@/lib/permissions";
@@ -102,9 +103,9 @@ export default async function AdmissionsPage({
     (error as { code?: string } | null)?.code === "42P01";
 
   // حالت کے حساب سے گنتی (فلٹر سے آزاد — فہرست کے اوپر خلاصہ)
-  const { data: allData } = await supabase
-    .from("admissions")
-    .select("status");
+  const { data: allData } = await fetchAllRows(() =>
+    supabase.from("admissions").select("status"),
+  );
   const counts = { all: 0, pending: 0, approved: 0, rejected: 0 };
   for (const row of (allData ?? []) as { status: AdmissionStatus }[]) {
     counts.all += 1;

@@ -9,6 +9,7 @@ import BackButton from "@/components/BackButton";
 import AutoFilterForm from "@/components/AutoFilterForm";
 import PrintButton from "@/components/PrintButton";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/fetchAll";
 import { getMyAllowedSections } from "@/lib/permissions";
 import {
   getMyMadrasa,
@@ -78,17 +79,20 @@ export default async function DonorsSummaryPage({
     allowed: boolean,
   ) => {
     if (!allowed || !mine) return Promise.resolve({ data: [] as RawRecord[] });
-    let query = supabase
-      .from(table)
-      .select(`${nameColumn}, donor_phone, amount, section`)
-      .eq("madrasa_id", mine.madrasaId)
-      .eq("status", "active");
-    if (year) {
-      query = query
-        .gte(dateColumn, year.start_date)
-        .lte(dateColumn, year.end_date);
-    }
-    return query.then(({ data }) => ({
+    // سارے اندراجات حصوں میں — خلاصہ 1000 پر نہ رکے
+    return fetchAllRows(() => {
+      let query = supabase
+        .from(table)
+        .select(`${nameColumn}, donor_phone, amount, section`)
+        .eq("madrasa_id", mine.madrasaId)
+        .eq("status", "active");
+      if (year) {
+        query = query
+          .gte(dateColumn, year.start_date)
+          .lte(dateColumn, year.end_date);
+      }
+      return query;
+    }).then(({ data }) => ({
       data: (data ?? []) as unknown as RawRecord[],
     }));
   };

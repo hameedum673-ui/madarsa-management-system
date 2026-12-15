@@ -8,6 +8,7 @@ import Link from "next/link";
 import BackButton from "@/components/BackButton";
 import AutoFilterForm from "@/components/AutoFilterForm";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/fetchAll";
 import { parsePage, pageRange, pageCount } from "@/lib/pagination";
 import Pagination from "@/components/Pagination";
 import {
@@ -62,10 +63,12 @@ export default async function DocumentsPage({
   // مرحلہ 41 — کن دستاویزات کے ساتھ فائل لگی ہے (میز نہ ہو تو کوئی نشان نہیں)
   const docsWithFiles = new Set<string>();
   try {
-    const { data: filesData } = await supabase
-      .from("document_files")
-      .select("document_id")
-      .eq("status", "active");
+    const { data: filesData } = await fetchAllRows(() =>
+      supabase
+        .from("document_files")
+        .select("document_id")
+        .eq("status", "active"),
+    );
     for (const r of (filesData ?? []) as { document_id: string }[]) {
       docsWithFiles.add(r.document_id);
     }

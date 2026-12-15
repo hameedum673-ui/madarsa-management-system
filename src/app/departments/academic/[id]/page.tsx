@@ -11,6 +11,7 @@ import Link from "next/link";
 import BackButton from "@/components/BackButton";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/fetchAll";
 import { getMyAllowedSections } from "@/lib/permissions";
 import type { Student } from "@/lib/students";
 import type {
@@ -76,13 +77,21 @@ export default async function AcademicRecordPage({
     hifzRes,
     hifzTeachersRes,
   ] = await Promise.all([
-    supabase.from("student_attendance").select("status").eq("student_id", id),
-    supabase
-      .from("exams")
-      .select("id, name, exam_date, department, class_name, subjects, exam_type")
-      .order("exam_date", { ascending: false }),
-    supabase.from("students").select("id"),
-    supabase.from("exam_results").select("exam_id, student_id, marks_obtained"),
+    fetchAllRows(() =>
+      supabase.from("student_attendance").select("status").eq("student_id", id),
+    ),
+    fetchAllRows(() =>
+      supabase
+        .from("exams")
+        .select("id, name, exam_date, department, class_name, subjects, exam_type")
+        .order("exam_date", { ascending: false }),
+    ),
+    fetchAllRows(() =>
+      supabase.from("students").select("id"),
+    ),
+    fetchAllRows(() =>
+      supabase.from("exam_results").select("exam_id, student_id, marks_obtained"),
+    ),
     getMadrasaNameForMessage(supabase),
     supabase
       .from("admissions")

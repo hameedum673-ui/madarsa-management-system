@@ -10,6 +10,7 @@ import BackButton from "@/components/BackButton";
 import AutoFilterForm from "@/components/AutoFilterForm";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/fetchAll";
 import { getMyAllowedSections, getMySectionFilter } from "@/lib/permissions";
 import { SECTION_IDS, type SectionId } from "@/lib/students";
 import { parsePage, pageRange, pageCount } from "@/lib/pagination";
@@ -92,29 +93,36 @@ export default async function FundsPage({
   let tableMissing = false;
 
   // رفتار درستی 13-12-2026: تینوں فنڈوں کے سوال ایک ساتھ شروع
+  // ساری قطاریں حصوں میں — فہرست اور مجموعہ 1000 پر نہ رکیں
   const zakatQuery =
     zakatAllowed && (fund === "all" || fund === "zakat")
-      ? supabase
-          .from("zakat_records")
-          .select("id, receipt_number, kind, person_name, amount, record_date, payment_method, section, status")
-          .order("record_date", { ascending: false })
-          .order("receipt_number", { ascending: false })
+      ? fetchAllRows(() =>
+          supabase
+            .from("zakat_records")
+            .select("id, receipt_number, kind, person_name, amount, record_date, payment_method, section, status")
+            .order("record_date", { ascending: false })
+            .order("receipt_number", { ascending: false }),
+        )
       : null;
   const ushrQuery =
     ushrAllowed && (fund === "all" || fund === "ushr")
-      ? supabase
-          .from("ushr_records")
-          .select("id, receipt_number, kind, person_name, amount, record_date, payment_method, section, status")
-          .order("record_date", { ascending: false })
-          .order("receipt_number", { ascending: false })
+      ? fetchAllRows(() =>
+          supabase
+            .from("ushr_records")
+            .select("id, receipt_number, kind, person_name, amount, record_date, payment_method, section, status")
+            .order("record_date", { ascending: false })
+            .order("receipt_number", { ascending: false }),
+        )
       : null;
   const donationsQuery =
     donationsAllowed && (fund === "all" || fund === "sadaqah" || fund === "other")
-      ? supabase
-          .from("donations")
-          .select("id, receipt_number, kind, donor_name, amount, donation_date, payment_method, section, status")
-          .order("donation_date", { ascending: false })
-          .order("receipt_number", { ascending: false })
+      ? fetchAllRows(() =>
+          supabase
+            .from("donations")
+            .select("id, receipt_number, kind, donor_name, amount, donation_date, payment_method, section, status")
+            .order("donation_date", { ascending: false })
+            .order("receipt_number", { ascending: false }),
+        )
       : null;
   const [zakatResult, ushrResult, donationsResult] = await Promise.all([
     zakatQuery,

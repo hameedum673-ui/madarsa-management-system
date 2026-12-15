@@ -7,6 +7,7 @@ import BackButton from "@/components/BackButton";
 import AutoFilterForm from "@/components/AutoFilterForm";
 import PrintButton from "@/components/PrintButton";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/fetchAll";
 import { getMyAllowedSections } from "@/lib/permissions";
 import { todayInKarachi, type AttendanceStatus } from "@/lib/attendance";
 import {
@@ -52,16 +53,20 @@ export default async function LowTeacherAttendancePage({
     ]);
 
   const [teacherAtt, staffAtt] = await Promise.all([
-    supabase
-      .from("teacher_attendance")
-      .select("teacher_id, status")
-      .gte("date", from)
-      .lt("date", to),
-    supabase
-      .from("staff_attendance")
-      .select("staff_id, status")
-      .gte("date", from)
-      .lt("date", to),
+    fetchAllRows(() =>
+      supabase
+        .from("teacher_attendance")
+        .select("teacher_id, status")
+        .gte("date", from)
+        .lt("date", to),
+    ),
+    fetchAllRows(() =>
+      supabase
+        .from("staff_attendance")
+        .select("staff_id, status")
+        .gte("date", from)
+        .lt("date", to),
+    ),
   ]);
 
   const group = (
@@ -85,15 +90,17 @@ export default async function LowTeacherAttendancePage({
     kind: "teacher" | "staff",
   ): Promise<LowPerson[]> => {
     if (byId.size === 0) return [];
-    let query = supabase
-      .from(table)
-      .select("id, name, father_name, position, section")
-      .eq("status", "active")
-      .in("id", [...byId.keys()]);
-    if (allowedSections.size < 2) {
-      query = query.eq("section", [...allowedSections][0] ?? "__none__");
-    }
-    const { data } = await query;
+    const { data } = await fetchAllRows(() => {
+      let query = supabase
+        .from(table)
+        .select("id, name, father_name, position, section")
+        .eq("status", "active")
+        .in("id", [...byId.keys()]);
+      if (allowedSections.size < 2) {
+        query = query.eq("section", [...allowedSections][0] ?? "__none__");
+      }
+      return query;
+    });
     return ((data ?? []) as Omit<LowPerson, "counts" | "kind">[]).map(
       (p) => ({
         ...p,

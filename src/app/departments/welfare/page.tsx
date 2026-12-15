@@ -8,6 +8,7 @@ import Link from "next/link";
 import BackButton from "@/components/BackButton";
 import AutoFilterForm from "@/components/AutoFilterForm";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/fetchAll";
 import { getMyAllowedSections, getMySectionFilter } from "@/lib/permissions";
 import { SECTION_IDS } from "@/lib/students";
 import { getMyLanguage } from "@/lib/language";
@@ -51,12 +52,14 @@ export default async function WelfarePage({
     (error as { code?: string } | null)?.code === "42P01";
   const pages = pageCount(count);
   // مرحلہ 59 — کل معاونت — پوری فہرست سے (صرف اس صفحے سے نہیں)
-  let totalQuery = supabase
-    .from("welfare_records")
-    .select("amount, students(section)")
-    .eq("status", "active");
-  if (sectionEq) totalQuery = totalQuery.eq("students.section", sectionEq);
-  const { data: totalData } = await totalQuery;
+  const { data: totalData } = await fetchAllRows(() => {
+    let totalQuery = supabase
+      .from("welfare_records")
+      .select("amount, students(section)")
+      .eq("status", "active");
+    if (sectionEq) totalQuery = totalQuery.eq("students.section", sectionEq);
+    return totalQuery;
+  });
   const totalAid = (totalData ?? []).reduce(
     (sum, r) => sum + ((r as { amount: number }).amount ?? 0),
     0,

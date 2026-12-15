@@ -10,6 +10,7 @@ import BackButton from "@/components/BackButton";
 import AutoFilterForm from "@/components/AutoFilterForm";
 import PrintButton from "@/components/PrintButton";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/fetchAll";
 import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
 import {
@@ -87,64 +88,84 @@ export default async function MonthlyPage({
     { data: voidedZakatData },
     { data: voidedUshrData },
   ] = await Promise.all([
-    supabase
-      .from("fee_payments")
-      .select("amount, payment_method, students(section)")
-      .eq("fee_month", month)
-      .eq("status", "active"),
-    supabase
-      .from("expenses")
-      .select("amount, category, section")
-      .gte("expense_date", `${month}-01`)
-      .lt("expense_date", nextMonthStart(month))
-      .eq("status", "active"),
-    supabase
-      .from("donations")
-      .select("amount, kind, section")
-      .gte("donation_date", `${month}-01`)
-      .lt("donation_date", nextMonthStart(month))
-      .eq("status", "active"),
-    supabase
-      .from("zakat_records")
-      .select("kind, amount, section")
-      .gte("record_date", `${month}-01`)
-      .lt("record_date", nextMonthStart(month))
-      .eq("status", "active"),
-    supabase
-      .from("ushr_records")
-      .select("kind, amount, section")
-      .gte("record_date", `${month}-01`)
-      .lt("record_date", nextMonthStart(month))
-      .eq("status", "active"),
-    supabase
-      .from("fee_payments")
-      .select("receipt_number, students(section)")
-      .eq("fee_month", month)
-      .eq("status", "voided"),
-    supabase
-      .from("expenses")
-      .select("voucher_number, section")
-      .gte("expense_date", `${month}-01`)
-      .lt("expense_date", nextMonthStart(month))
-      .eq("status", "voided"),
-    supabase
-      .from("donations")
-      .select("receipt_number, section")
-      .gte("donation_date", `${month}-01`)
-      .lt("donation_date", nextMonthStart(month))
-      .eq("status", "voided"),
-    supabase
-      .from("zakat_records")
-      .select("receipt_number, section")
-      .gte("record_date", `${month}-01`)
-      .lt("record_date", nextMonthStart(month))
-      .eq("status", "voided"),
-    supabase
-      .from("ushr_records")
-      .select("receipt_number, section")
-      .gte("record_date", `${month}-01`)
-      .lt("record_date", nextMonthStart(month))
-      .eq("status", "voided"),
+    fetchAllRows(() =>
+      supabase
+        .from("fee_payments")
+        .select("amount, payment_method, students(section)")
+        .eq("fee_month", month)
+        .eq("status", "active"),
+    ),
+    fetchAllRows(() =>
+      supabase
+        .from("expenses")
+        .select("amount, category, section")
+        .gte("expense_date", `${month}-01`)
+        .lt("expense_date", nextMonthStart(month))
+        .eq("status", "active"),
+    ),
+    fetchAllRows(() =>
+      supabase
+        .from("donations")
+        .select("amount, kind, section")
+        .gte("donation_date", `${month}-01`)
+        .lt("donation_date", nextMonthStart(month))
+        .eq("status", "active"),
+    ),
+    fetchAllRows(() =>
+      supabase
+        .from("zakat_records")
+        .select("kind, amount, section")
+        .gte("record_date", `${month}-01`)
+        .lt("record_date", nextMonthStart(month))
+        .eq("status", "active"),
+    ),
+    fetchAllRows(() =>
+      supabase
+        .from("ushr_records")
+        .select("kind, amount, section")
+        .gte("record_date", `${month}-01`)
+        .lt("record_date", nextMonthStart(month))
+        .eq("status", "active"),
+    ),
+    fetchAllRows(() =>
+      supabase
+        .from("fee_payments")
+        .select("receipt_number, students(section)")
+        .eq("fee_month", month)
+        .eq("status", "voided"),
+    ),
+    fetchAllRows(() =>
+      supabase
+        .from("expenses")
+        .select("voucher_number, section")
+        .gte("expense_date", `${month}-01`)
+        .lt("expense_date", nextMonthStart(month))
+        .eq("status", "voided"),
+    ),
+    fetchAllRows(() =>
+      supabase
+        .from("donations")
+        .select("receipt_number, section")
+        .gte("donation_date", `${month}-01`)
+        .lt("donation_date", nextMonthStart(month))
+        .eq("status", "voided"),
+    ),
+    fetchAllRows(() =>
+      supabase
+        .from("zakat_records")
+        .select("receipt_number, section")
+        .gte("record_date", `${month}-01`)
+        .lt("record_date", nextMonthStart(month))
+        .eq("status", "voided"),
+    ),
+    fetchAllRows(() =>
+      supabase
+        .from("ushr_records")
+        .select("receipt_number, section")
+        .gte("record_date", `${month}-01`)
+        .lt("record_date", nextMonthStart(month))
+        .eq("status", "voided"),
+    ),
   ]);
 
   const fees = ((feesData ?? []) as unknown as {

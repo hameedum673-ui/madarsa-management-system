@@ -6,6 +6,7 @@
 import Link from "next/link";
 import BackButton from "@/components/BackButton";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/fetchAll";
 import { getMyAllowedSections } from "@/lib/permissions";
 import {
   isValidPastOrTodayDate,
@@ -69,43 +70,52 @@ export default async function AttendancePage({
       : "all";
 
 
-  let studentsQuery = supabase
-    .from("students")
-    .select("id, registration_number, name, father_name, department, section, class_name")
-    .eq("status", "active")
-    .order("name", { ascending: true });
-  if (department !== "all") {
-    studentsQuery = studentsQuery.eq("department", department);
-  }
-  if (section !== "all") {
-    studentsQuery = studentsQuery.eq("section", section);
-  }
-  if (className !== "all") {
-    studentsQuery = studentsQuery.eq("class_name", className);
-  }
-  if (allowedSections.size < 2) {
-    studentsQuery = studentsQuery.eq(
-      "section",
-      [...allowedSections][0] ?? "__none__",
-    );
-  }
+  // ساری قطاریں حصوں میں — فہرست اور جماعت وار خلاصہ 1000 پر نہ رکیں
+  const makeStudentsQuery = () => {
+    let studentsQuery = supabase
+      .from("students")
+      .select("id, registration_number, name, father_name, department, section, class_name")
+      .eq("status", "active")
+      .order("name", { ascending: true });
+    if (department !== "all") {
+      studentsQuery = studentsQuery.eq("department", department);
+    }
+    if (section !== "all") {
+      studentsQuery = studentsQuery.eq("section", section);
+    }
+    if (className !== "all") {
+      studentsQuery = studentsQuery.eq("class_name", className);
+    }
+    if (allowedSections.size < 2) {
+      studentsQuery = studentsQuery.eq(
+        "section",
+        [...allowedSections][0] ?? "__none__",
+      );
+    }
+    return studentsQuery;
+  };
   // آج کی جماعت وار حاضری — فلٹر سے الگ، صرف شعبے کی اجازت لاگو
-  let summaryQuery = supabase
-    .from("students")
-    .select("id, department, section, class_name")
-    .eq("status", "active");
-  if (allowedSections.size < 2) {
-    summaryQuery = summaryQuery.eq("section", [...allowedSections][0] ?? "__none__");
-  }
+  const makeSummaryQuery = () => {
+    let summaryQuery = supabase
+      .from("students")
+      .select("id, department, section, class_name")
+      .eq("status", "active");
+    if (allowedSections.size < 2) {
+      summaryQuery = summaryQuery.eq("section", [...allowedSections][0] ?? "__none__");
+    }
+    return summaryQuery;
+  };
   const [
     { data: studentsData, error: studentsError },
     { data: attData, error: attError },
     { data: summaryStudents },
     madrasaName,
   ] = await Promise.all([
-    studentsQuery,
-    supabase.from("student_attendance").select("student_id, status").eq("date", date),
-    summaryQuery,
+    fetchAllRows(makeStudentsQuery),
+    fetchAllRows(() =>
+      supabase.from("student_attendance").select("student_id, status").eq("date", date),
+    ),
+    fetchAllRows(makeSummaryQuery),
     getMyMadrasaName(supabase),
   ]);
 

@@ -9,6 +9,7 @@ import BackButton from "@/components/BackButton";
 import AutoFilterForm from "@/components/AutoFilterForm";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/fetchAll";
 import { getMyMadrasa } from "@/lib/students";
 import { isMadrasaOwner } from "@/lib/approval";
 import { getMyLanguage } from "@/lib/language";
@@ -49,11 +50,13 @@ export default async function SalariesPage({
 
   const persons = await getSalaryPersons(supabase, mine.madrasaId);
 
-  const { data: paymentsData, error } = await supabase
-    .from("salary_payments")
-    .select("*")
-    .order("payment_date", { ascending: false })
-    .order("created_at", { ascending: false });
+  const { data: paymentsData, error } = await fetchAllRows(() =>
+    supabase
+      .from("salary_payments")
+      .select("*")
+      .order("payment_date", { ascending: false })
+      .order("created_at", { ascending: false }),
+  );
   const tableMissing =
     (error as { code?: string } | null)?.code === "42P01";
   const payments = (paymentsData ?? []) as SalaryPayment[];
@@ -70,10 +73,12 @@ export default async function SalariesPage({
   const expenseIds = [...new Set(payments.map((p) => p.expense_id).filter(Boolean))];
   const voucherByExpenseId = new Map<string, string>();
   if (expenseIds.length > 0) {
-    const { data: expenseRows } = await supabase
-      .from("expenses")
-      .select("id, voucher_number")
-      .in("id", expenseIds as string[]);
+    const { data: expenseRows } = await fetchAllRows(() =>
+      supabase
+        .from("expenses")
+        .select("id, voucher_number")
+        .in("id", expenseIds as string[]),
+    );
     for (const e of (expenseRows ?? []) as {
       id: string;
       voucher_number: string;
@@ -96,11 +101,13 @@ export default async function SalariesPage({
     (sum, p) => sum + ((p.amount ?? 0) - (p.advance_deduction ?? 0)),
     0,
   );
-  const { data: advRows } = await supabase
-    .from("salary_advances")
-    .select("person_type, person_id, amount, deducted_amount")
-    .eq("madrasa_id", mine.madrasaId)
-    .eq("status", "active");
+  const { data: advRows } = await fetchAllRows(() =>
+    supabase
+      .from("salary_advances")
+      .select("person_type, person_id, amount, deducted_amount")
+      .eq("madrasa_id", mine.madrasaId)
+      .eq("status", "active"),
+  );
   const advanceByPerson = new Map<string, number>();
   for (const a of (advRows ?? []) as {
     person_type: string;

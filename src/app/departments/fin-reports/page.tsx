@@ -11,6 +11,7 @@ import BackButton from "@/components/BackButton";
 import AutoFilterForm from "@/components/AutoFilterForm";
 import PrintButton from "@/components/PrintButton";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/fetchAll";
 import {
   SECTION_IDS,
   getMyMadrasaName,
@@ -85,36 +86,46 @@ export default async function FinReportsPage({
     { data: zakatData, error: zakatError },
     { data: ushrData },
   ] = await Promise.all([
-    supabase
-      .from("fee_payments")
-      .select("amount, payment_method, students(section)")
-      .gte("payment_date", from)
-      .lte("payment_date", to)
-      .eq("status", "active"),
-    supabase
-      .from("expenses")
-      .select("amount, category, section")
-      .gte("expense_date", from)
-      .lte("expense_date", to)
-      .eq("status", "active"),
-    supabase
-      .from("donations")
-      .select("amount, kind, section")
-      .gte("donation_date", from)
-      .lte("donation_date", to)
-      .eq("status", "active"),
-    supabase
-      .from("zakat_records")
-      .select("amount, kind, section")
-      .gte("record_date", from)
-      .lte("record_date", to)
-      .eq("status", "active"),
-    supabase
-      .from("ushr_records")
-      .select("amount, kind, section")
-      .gte("record_date", from)
-      .lte("record_date", to)
-      .eq("status", "active"),
+    fetchAllRows(() =>
+      supabase
+        .from("fee_payments")
+        .select("amount, payment_method, students(section)")
+        .gte("payment_date", from)
+        .lte("payment_date", to)
+        .eq("status", "active"),
+    ),
+    fetchAllRows(() =>
+      supabase
+        .from("expenses")
+        .select("amount, category, section")
+        .gte("expense_date", from)
+        .lte("expense_date", to)
+        .eq("status", "active"),
+    ),
+    fetchAllRows(() =>
+      supabase
+        .from("donations")
+        .select("amount, kind, section")
+        .gte("donation_date", from)
+        .lte("donation_date", to)
+        .eq("status", "active"),
+    ),
+    fetchAllRows(() =>
+      supabase
+        .from("zakat_records")
+        .select("amount, kind, section")
+        .gte("record_date", from)
+        .lte("record_date", to)
+        .eq("status", "active"),
+    ),
+    fetchAllRows(() =>
+      supabase
+        .from("ushr_records")
+        .select("amount, kind, section")
+        .gte("record_date", from)
+        .lte("record_date", to)
+        .eq("status", "active"),
+    ),
   ]);
 
   const fees = ((feesData ?? []) as unknown as {

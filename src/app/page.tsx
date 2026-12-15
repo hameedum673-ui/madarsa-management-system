@@ -2,6 +2,7 @@ import TopBar from "@/components/TopBar";
 import StatsRow from "@/components/StatsRow";
 import DepartmentGroups from "@/components/DepartmentGroups";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/fetchAll";
 import { getMyAllowedSections } from "@/lib/permissions";
 import {
   getMyMadrasa,
@@ -151,10 +152,12 @@ export default async function DashboardPage() {
       }
       if (allowedSections.size < 2) {
         // محدود صارف — آج کی حاضری کی قطاریں پڑھ کر شعبے کے حساب سے گنیں
-        const { data: attRows } = await supabase
-          .from("student_attendance")
-          .select("status, students(section)")
-          .eq("date", today);
+        const { data: attRows } = await fetchAllRows(() =>
+          supabase
+            .from("student_attendance")
+            .select("status, students(section)")
+            .eq("date", today),
+        );
         const allowedRows = (
           (attRows ?? []) as unknown as {
             status: string;

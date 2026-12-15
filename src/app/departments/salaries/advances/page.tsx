@@ -6,6 +6,7 @@
 import BackButton from "@/components/BackButton";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/fetchAll";
 import { getMyMadrasa } from "@/lib/students";
 import { isMadrasaOwner } from "@/lib/approval";
 import { getMyLanguage } from "@/lib/language";
@@ -36,12 +37,14 @@ export default async function SalaryAdvancesPage() {
   if (!mine) redirect("/login");
 
   const persons = await getSalaryPersons(supabase, mine.madrasaId);
-  const { data, error } = await supabase
-    .from("salary_advances")
-    .select("*")
-    .eq("madrasa_id", mine.madrasaId)
-    .order("advance_date", { ascending: false })
-    .order("created_at", { ascending: false });
+  const { data, error } = await fetchAllRows(() =>
+    supabase
+      .from("salary_advances")
+      .select("*")
+      .eq("madrasa_id", mine.madrasaId)
+      .order("advance_date", { ascending: false })
+      .order("created_at", { ascending: false }),
+  );
   const code = (error as { code?: string } | null)?.code;
   const tableMissing =
     code === "42P01" || code === "PGRST204" || code === "PGRST205";

@@ -8,6 +8,7 @@ import AutoFilterForm from "@/components/AutoFilterForm";
 import PrintButton from "@/components/PrintButton";
 import SaveSlipImageButton from "@/components/SaveSlipImageButton";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/fetchAll";
 import { getMyAllowedSections } from "@/lib/permissions";
 import {
   getMyMadrasa,
@@ -63,13 +64,17 @@ export default async function FeeChallanPage({
       .order("registration_number", { ascending: true });
   let studentData: unknown[] = [];
   if (mine) {
-    let res = await buildStudentsQuery(
-      "id, name, father_name, registration_number, class_name, section, department, guardian_phone, whatsapp_number, fee_discount",
+    let res = await fetchAllRows(() =>
+      buildStudentsQuery(
+        "id, name, father_name, registration_number, class_name, section, department, guardian_phone, whatsapp_number, fee_discount",
+      ),
     );
     if (res.error) {
       // SQL 079 نہ چلی ہو تو رعایت کے بغیر فہرست لے لیں
-      res = await buildStudentsQuery(
-        "id, name, father_name, registration_number, class_name, section, department, guardian_phone, whatsapp_number",
+      res = await fetchAllRows(() =>
+        buildStudentsQuery(
+          "id, name, father_name, registration_number, class_name, section, department, guardian_phone, whatsapp_number",
+        ),
       );
     }
     studentData = res.data ?? [];
@@ -77,10 +82,12 @@ export default async function FeeChallanPage({
   const allStudents = ((studentData ?? []) as unknown as ChallanStudent[]).filter((s) =>
     allowedSections.has((s.section ?? "banat") as never),
   );
-  const { data: scheduleData } = await supabase
-    .from("fee_schedule")
-    .select("department, class_name, amount")
-    .eq("status", "active");
+  const { data: scheduleData } = await fetchAllRows(() =>
+    supabase
+      .from("fee_schedule")
+      .select("department, class_name, amount")
+      .eq("status", "active"),
+  );
   const scheduleEntries = (scheduleData ?? []) as FeeScheduleEntry[];
   const feeOf = (s: ChallanStudent) =>
     feeForStudent(
@@ -99,12 +106,14 @@ export default async function FeeChallanPage({
       : withFee.filter((s) => s.class_name === classFilter);
 
   const { data: paidData } = mine
-    ? await supabase
-        .from("fee_payments")
-        .select("student_id")
-        .eq("madrasa_id", mine.madrasaId)
-        .eq("fee_month", month)
-        .eq("status", "active")
+    ? await fetchAllRows(() =>
+        supabase
+          .from("fee_payments")
+          .select("student_id")
+          .eq("madrasa_id", mine.madrasaId)
+          .eq("fee_month", month)
+          .eq("status", "active"),
+      )
     : { data: [] };
   const paidIds = new Set(
     ((paidData ?? []) as { student_id: string }[]).map((p) => p.student_id),

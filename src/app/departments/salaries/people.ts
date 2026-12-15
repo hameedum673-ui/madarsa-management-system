@@ -6,6 +6,7 @@
  */
 import type { createClient } from "@/lib/supabase/server";
 import type { SalaryPerson } from "@/lib/salaries";
+import { fetchAllRows } from "@/lib/fetchAll";
 
 type ServerClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -13,18 +14,22 @@ export async function getSalaryPersons(
   supabase: ServerClient,
   madrasaId: string,
 ): Promise<SalaryPerson[]> {
-  const { data: teachers } = await supabase
-    .from("teachers")
-    .select("id, name, monthly_salary")
-    .eq("madrasa_id", madrasaId)
-    .eq("status", "active")
-    .order("name", { ascending: true });
-  const { data: staff } = await supabase
-    .from("staff")
-    .select("id, name, monthly_salary")
-    .eq("madrasa_id", madrasaId)
-    .eq("status", "active")
-    .order("name", { ascending: true });
+  const { data: teachers } = await fetchAllRows(() =>
+    supabase
+      .from("teachers")
+      .select("id, name, monthly_salary")
+      .eq("madrasa_id", madrasaId)
+      .eq("status", "active")
+      .order("name", { ascending: true }),
+  );
+  const { data: staff } = await fetchAllRows(() =>
+    supabase
+      .from("staff")
+      .select("id, name, monthly_salary")
+      .eq("madrasa_id", madrasaId)
+      .eq("status", "active")
+      .order("name", { ascending: true }),
+  );
 
   const persons: SalaryPerson[] = [];
   for (const t of (teachers ?? []) as {

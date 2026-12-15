@@ -6,6 +6,7 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { SectionId } from "@/lib/students";
+import { fetchAllRows } from "@/lib/fetchAll";
 
 /** بند مہینے پر دکھائی جانے والی اردو غلطی */
 export const CLOSED_MONTH_ERROR =
@@ -82,31 +83,42 @@ export async function getBalanceBefore(
       { data: zakatData },
       { data: ushrData },
     ] = await Promise.all([
-      supabase
-        .from("fee_payments")
-        .select("amount, students(section)")
-        .lt("fee_month", month)
-        .eq("status", "active"),
-      supabase
-        .from("donations")
-        .select("amount, section")
-        .lt("donation_date", `${month}-01`)
-        .eq("status", "active"),
-      supabase
-        .from("expenses")
-        .select("amount, section")
-        .lt("expense_date", `${month}-01`)
-        .eq("status", "active"),
-      supabase
-        .from("zakat_records")
-        .select("kind, amount, section")
-        .lt("record_date", `${month}-01`)
-        .eq("status", "active"),
-      supabase
-        .from("ushr_records")
-        .select("kind, amount, section")
-        .lt("record_date", `${month}-01`)
-        .eq("status", "active"),
+      // 1000 قطاروں کی حد سے بچنے کے لیے حصوں میں لیں (fetchAllRows)
+      fetchAllRows(() =>
+        supabase
+          .from("fee_payments")
+          .select("amount, students(section)")
+          .lt("fee_month", month)
+          .eq("status", "active"),
+      ),
+      fetchAllRows(() =>
+        supabase
+          .from("donations")
+          .select("amount, section")
+          .lt("donation_date", `${month}-01`)
+          .eq("status", "active"),
+      ),
+      fetchAllRows(() =>
+        supabase
+          .from("expenses")
+          .select("amount, section")
+          .lt("expense_date", `${month}-01`)
+          .eq("status", "active"),
+      ),
+      fetchAllRows(() =>
+        supabase
+          .from("zakat_records")
+          .select("kind, amount, section")
+          .lt("record_date", `${month}-01`)
+          .eq("status", "active"),
+      ),
+      fetchAllRows(() =>
+        supabase
+          .from("ushr_records")
+          .select("kind, amount, section")
+          .lt("record_date", `${month}-01`)
+          .eq("status", "active"),
+      ),
     ]);
     const fees = (
       (feesData ?? []) as unknown as {

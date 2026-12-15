@@ -13,6 +13,7 @@ import { getMyMadrasa } from "@/lib/students";
 import { isMadrasaOwner } from "@/lib/approval";
 import { todayInKarachi } from "@/lib/attendance";
 import { ADMIN_TABLES, OWN_TABLES } from "@/lib/backupTables";
+import { fetchAllRows } from "@/lib/fetchAll";
 
 export const dynamic = "force-dynamic";
 
@@ -38,13 +39,16 @@ export async function GET() {
   }
 
   const tables: Record<string, unknown[]> = {};
+  // بیک اپ میں ہر میز کی ساری قطاریں — 1000 کی حد پر نہ رکیں
   for (const table of OWN_TABLES) {
-    const { data } = await supabase.from(table).select("*");
+    const { data } = await fetchAllRows(() => supabase.from(table).select("*"));
     tables[table] = (data ?? []) as unknown[];
   }
   if (owner) {
     for (const table of ADMIN_TABLES) {
-      const { data } = await supabase.from(table).select("*");
+      const { data } = await fetchAllRows(() =>
+        supabase.from(table).select("*"),
+      );
       tables[table] = (data ?? []) as unknown[];
     }
   }

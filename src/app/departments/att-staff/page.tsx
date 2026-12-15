@@ -7,6 +7,7 @@
 import Link from "next/link";
 import BackButton from "@/components/BackButton";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/fetchAll";
 import { getMyAllowedSections } from "@/lib/permissions";
 import {
   isValidPastOrTodayDate,
@@ -49,29 +50,33 @@ export default async function StaffAttendancePage({
       ? (rawSection as SectionId)
       : "all";
 
-  let staffQuery = supabase
-    .from("staff")
-    .select("id, name, father_name, department, section, position")
-    .eq("status", "active")
-    .order("name", { ascending: true });
-  if (department !== "all") {
-    staffQuery = staffQuery.eq("department", department);
-  }
-  if (section !== "all") {
-    staffQuery = staffQuery.eq("section", section);
-  }
-  if (allowedSections.size < 2) {
-    staffQuery = staffQuery.eq(
-      "section",
-      [...allowedSections][0] ?? "__none__",
-    );
-  }
-  const { data: staffData, error: staffError } = await staffQuery;
+  const { data: staffData, error: staffError } = await fetchAllRows(() => {
+    let staffQuery = supabase
+      .from("staff")
+      .select("id, name, father_name, department, section, position")
+      .eq("status", "active")
+      .order("name", { ascending: true });
+    if (department !== "all") {
+      staffQuery = staffQuery.eq("department", department);
+    }
+    if (section !== "all") {
+      staffQuery = staffQuery.eq("section", section);
+    }
+    if (allowedSections.size < 2) {
+      staffQuery = staffQuery.eq(
+        "section",
+        [...allowedSections][0] ?? "__none__",
+      );
+    }
+    return staffQuery;
+  });
 
-  const { data: attData, error: attError } = await supabase
-    .from("staff_attendance")
-    .select("staff_id, status")
-    .eq("date", date);
+  const { data: attData, error: attError } = await fetchAllRows(() =>
+    supabase
+      .from("staff_attendance")
+      .select("staff_id, status")
+      .eq("date", date),
+  );
 
   const tableMissing =
     (staffError as { code?: string } | null)?.code === "42P01" ||

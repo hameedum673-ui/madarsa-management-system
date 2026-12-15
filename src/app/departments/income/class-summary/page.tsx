@@ -7,6 +7,7 @@ import BackButton from "@/components/BackButton";
 import AutoFilterForm from "@/components/AutoFilterForm";
 import PrintButton from "@/components/PrintButton";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/fetchAll";
 import { getMyAllowedSections } from "@/lib/permissions";
 import {
   getMyMadrasa,
@@ -62,11 +63,13 @@ export default async function ClassFeeSummaryPage({
       .eq("status", "active");
   let studentData: unknown[] = [];
   if (mine) {
-    let res = await buildStudentsQuery(
-      "id, class_name, section, department, fee_discount",
+    let res = await fetchAllRows(() =>
+      buildStudentsQuery("id, class_name, section, department, fee_discount"),
     );
     if (res.error) {
-      res = await buildStudentsQuery("id, class_name, section, department");
+      res = await fetchAllRows(() =>
+        buildStudentsQuery("id, class_name, section, department"),
+      );
     }
     studentData = res.data ?? [];
   }
@@ -75,17 +78,21 @@ export default async function ClassFeeSummaryPage({
   );
 
   const [{ data: scheduleData }, { data: paidData }] = await Promise.all([
-    supabase
-      .from("fee_schedule")
-      .select("department, class_name, amount")
-      .eq("status", "active"),
+    fetchAllRows(() =>
+      supabase
+        .from("fee_schedule")
+        .select("department, class_name, amount")
+        .eq("status", "active"),
+    ),
     mine
-      ? supabase
-          .from("fee_payments")
-          .select("student_id, amount")
-          .eq("madrasa_id", mine.madrasaId)
-          .eq("fee_month", month)
-          .eq("status", "active")
+      ? fetchAllRows(() =>
+          supabase
+            .from("fee_payments")
+            .select("student_id, amount")
+            .eq("madrasa_id", mine.madrasaId)
+            .eq("fee_month", month)
+            .eq("status", "active"),
+        )
       : Promise.resolve({ data: [] }),
   ]);
   const scheduleEntries = (scheduleData ?? []) as FeeScheduleEntry[];

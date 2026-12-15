@@ -12,6 +12,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import BackButton from "@/components/BackButton";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/fetchAll";
 import { getMyAllowedSections } from "@/lib/permissions";
 import { type SectionId } from "@/lib/students";
 import { isAppAdmin } from "@/lib/approval";
@@ -73,34 +74,45 @@ export default async function IncomeHubPage() {
   // ایک تھے، ہر سوال سرور کا الگ چکر تھا۔
   const [feesRes, zakatRes, ushrRes, donationsRes, expensesRes] =
     await Promise.all([
+      // مجموعے 1000 قطاروں پر نہ رکیں — حصوں میں لیں (fetchAllRows)
       incomeAllowed
-        ? supabase
-            .from("fee_payments")
-            .select("amount, students(section)")
-            .eq("status", "active")
+        ? fetchAllRows(() =>
+            supabase
+              .from("fee_payments")
+              .select("amount, students(section)")
+              .eq("status", "active"),
+          )
         : Promise.resolve(null),
       zakatAllowed
-        ? supabase
-            .from("zakat_records")
-            .select("kind, amount, section")
-            .eq("status", "active")
+        ? fetchAllRows(() =>
+            supabase
+              .from("zakat_records")
+              .select("kind, amount, section")
+              .eq("status", "active"),
+          )
         : Promise.resolve(null),
       ushrAllowed
-        ? supabase
-            .from("ushr_records")
-            .select("kind, amount, section")
-            .eq("status", "active")
+        ? fetchAllRows(() =>
+            supabase
+              .from("ushr_records")
+              .select("kind, amount, section")
+              .eq("status", "active"),
+          )
         : Promise.resolve(null),
       donationsAllowed
-        ? supabase
-            .from("donations")
-            .select("amount, section")
-            .eq("status", "active")
+        ? fetchAllRows(() =>
+            supabase
+              .from("donations")
+              .select("amount, section")
+              .eq("status", "active"),
+          )
         : Promise.resolve(null),
-      supabase
-        .from("expenses")
-        .select("amount, section")
-        .eq("status", "active"),
+      fetchAllRows(() =>
+        supabase
+          .from("expenses")
+          .select("amount, section")
+          .eq("status", "active"),
+      ),
     ]);
 
   if (feesRes) {

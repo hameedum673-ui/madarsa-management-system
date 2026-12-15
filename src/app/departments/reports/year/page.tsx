@@ -9,6 +9,7 @@ import Link from "next/link";
 import BackButton from "@/components/BackButton";
 import PrintButton from "@/components/PrintButton";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/fetchAll";
 import { getMyAllowedSections, getMySectionFilter } from "@/lib/permissions";
 import { getMyMadrasa, getMyMadrasaName, getMyMadrasaAddress } from "@/lib/students";
 import { buildYearSummary, getAllAcademicYears } from "@/lib/academicYears";
@@ -63,21 +64,24 @@ export default async function YearReportPage({
     );
   }
 
-  let enrQuery = supabase
-    .from("enrollments")
-    .select("class_name, department, section, status")
-    .eq("madrasa_id", mine.madrasaId)
-    .eq("academic_year_id", year.id);
-  if (section !== "all") {
-    enrQuery = enrQuery.eq("section", section);
-  }
-  if (allowedSections.size < 2) {
-    enrQuery = enrQuery.eq(
-      "section",
-      [...allowedSections][0] ?? "__none__",
-    );
-  }
-  const { data: enrData } = await enrQuery;
+  // گنتی سارے اندراجوں سے — حصوں میں لیں (fetchAllRows)
+  const { data: enrData } = await fetchAllRows(() => {
+    let enrQuery = supabase
+      .from("enrollments")
+      .select("class_name, department, section, status")
+      .eq("madrasa_id", mine.madrasaId)
+      .eq("academic_year_id", year.id);
+    if (section !== "all") {
+      enrQuery = enrQuery.eq("section", section);
+    }
+    if (allowedSections.size < 2) {
+      enrQuery = enrQuery.eq(
+        "section",
+        [...allowedSections][0] ?? "__none__",
+      );
+    }
+    return enrQuery;
+  });
   const summary = buildYearSummary(
     (enrData ?? []) as {
       class_name: string | null;

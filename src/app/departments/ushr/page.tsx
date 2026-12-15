@@ -10,6 +10,7 @@ import Link from "next/link";
 import BackButton from "@/components/BackButton";
 import AutoFilterForm from "@/components/AutoFilterForm";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/fetchAll";
 import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
 import { getMyAllowedSections, getMySectionFilter } from "@/lib/permissions";
@@ -59,13 +60,15 @@ export default async function UshrPage({
   const pages = pageCount(count);
   // مرحلہ 59 — کل وصول شدہ — پوری فہرست سے (صرف اس صفحے سے نہیں)
   // مرحلہ 49 — تقسیم ختم: صرف "وصولی" والے اندراج گنے جاتے ہیں
-  let totalQuery = supabase
-    .from("ushr_records")
-    .select("amount")
-    .eq("status", "active")
-    .eq("kind", "received");
-  if (sectionEq) totalQuery = totalQuery.eq("section", sectionEq);
-  const { data: totalData } = await totalQuery;
+  const { data: totalData } = await fetchAllRows(() => {
+    let totalQuery = supabase
+      .from("ushr_records")
+      .select("amount")
+      .eq("status", "active")
+      .eq("kind", "received");
+    if (sectionEq) totalQuery = totalQuery.eq("section", sectionEq);
+    return totalQuery;
+  });
   const totalReceived = (totalData ?? []).reduce(
     (sum, r) => sum + ((r as { amount: number }).amount ?? 0),
     0,

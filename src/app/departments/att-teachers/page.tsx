@@ -6,6 +6,7 @@
 import Link from "next/link";
 import BackButton from "@/components/BackButton";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/fetchAll";
 import { getMyAllowedSections } from "@/lib/permissions";
 import {
   isValidPastOrTodayDate,
@@ -55,29 +56,35 @@ export default async function TeacherAttendancePage({
       : "all";
 
 
-  let teachersQuery = supabase
-    .from("teachers")
-    .select("id, name, father_name, department, section, position")
-    .eq("status", "active")
-    .order("name", { ascending: true });
-  if (department !== "all") {
-    teachersQuery = teachersQuery.eq("department", department);
-  }
-  if (section !== "all") {
-    teachersQuery = teachersQuery.eq("section", section);
-  }
-  if (allowedSections.size < 2) {
-    teachersQuery = teachersQuery.eq(
-      "section",
-      [...allowedSections][0] ?? "__none__",
-    );
-  }
-  const { data: teachersData, error: teachersError } = await teachersQuery;
+  const { data: teachersData, error: teachersError } = await fetchAllRows(
+    () => {
+      let teachersQuery = supabase
+        .from("teachers")
+        .select("id, name, father_name, department, section, position")
+        .eq("status", "active")
+        .order("name", { ascending: true });
+      if (department !== "all") {
+        teachersQuery = teachersQuery.eq("department", department);
+      }
+      if (section !== "all") {
+        teachersQuery = teachersQuery.eq("section", section);
+      }
+      if (allowedSections.size < 2) {
+        teachersQuery = teachersQuery.eq(
+          "section",
+          [...allowedSections][0] ?? "__none__",
+        );
+      }
+      return teachersQuery;
+    },
+  );
 
-  const { data: attData, error: attError } = await supabase
-    .from("teacher_attendance")
-    .select("teacher_id, status")
-    .eq("date", date);
+  const { data: attData, error: attError } = await fetchAllRows(() =>
+    supabase
+      .from("teacher_attendance")
+      .select("teacher_id, status")
+      .eq("date", date),
+  );
 
   const tableMissing =
     (teachersError as { code?: string } | null)?.code === "42P01" ||

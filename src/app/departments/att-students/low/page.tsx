@@ -7,6 +7,7 @@ import BackButton from "@/components/BackButton";
 import AutoFilterForm from "@/components/AutoFilterForm";
 import PrintButton from "@/components/PrintButton";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/fetchAll";
 import { getMyAllowedSections } from "@/lib/permissions";
 import { todayInKarachi, type AttendanceStatus } from "@/lib/attendance";
 import {
@@ -63,11 +64,14 @@ export default async function LowAttendancePage({
       getMyMadrasaAddress(supabase),
     ]);
 
-  const { data: attData, error: attError } = await supabase
-    .from("student_attendance")
-    .select("student_id, status")
-    .gte("date", from)
-    .lt("date", to);
+  // مہینے کی ساری حاضری حصوں میں — گنتی 1000 پر نہ رکے
+  const { data: attData, error: attError } = await fetchAllRows(() =>
+    supabase
+      .from("student_attendance")
+      .select("student_id, status")
+      .gte("date", from)
+      .lt("date", to),
+  );
 
   const byStudent = new Map<string, AttendanceStatus[]>();
   for (const r of (attData ?? []) as {
@@ -80,17 +84,19 @@ export default async function LowAttendancePage({
 
   let students: LowStudent[] = [];
   if (byStudent.size > 0) {
-    let query = supabase
-      .from("students")
-      .select(
-        "id, name, father_name, class_name, guardian_phone, whatsapp_number, section",
-      )
-      .eq("status", "active")
-      .in("id", [...byStudent.keys()]);
-    if (allowedSections.size < 2) {
-      query = query.eq("section", [...allowedSections][0] ?? "__none__");
-    }
-    const { data } = await query;
+    const { data } = await fetchAllRows(() => {
+      let query = supabase
+        .from("students")
+        .select(
+          "id, name, father_name, class_name, guardian_phone, whatsapp_number, section",
+        )
+        .eq("status", "active")
+        .in("id", [...byStudent.keys()]);
+      if (allowedSections.size < 2) {
+        query = query.eq("section", [...allowedSections][0] ?? "__none__");
+      }
+      return query;
+    });
     students = ((data ?? []) as Omit<LowStudent, "counts">[])
       .map((s) => ({ ...s, counts: countAttendance(byStudent.get(s.id)!) }))
       .filter((s) => s.counts.total > 0)

@@ -8,6 +8,7 @@ import Link from "next/link";
 import BackButton from "@/components/BackButton";
 import AutoFilterForm from "@/components/AutoFilterForm";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/fetchAll";
 import {
   getMyAllowedSections,
   getMySectionFilter,
@@ -81,15 +82,19 @@ export default async function FeeSchedulePage({
       ? (rawDepartment as DepartmentId)
       : "all";
 
-  let scheduleQuery = supabase
-    .from("fee_schedule")
-    .select("id, department, class_name, amount")
-    .eq("status", "active")
-    .order("department", { ascending: true })
-    .order("class_name", { ascending: true });
-  if (department !== "all")
-    scheduleQuery = scheduleQuery.eq("department", department);
-  const { data: scheduleData, error: scheduleError } = await scheduleQuery;
+  const { data: scheduleData, error: scheduleError } = await fetchAllRows(
+    () => {
+      let scheduleQuery = supabase
+        .from("fee_schedule")
+        .select("id, department, class_name, amount")
+        .eq("status", "active")
+        .order("department", { ascending: true })
+        .order("class_name", { ascending: true });
+      if (department !== "all")
+        scheduleQuery = scheduleQuery.eq("department", department);
+      return scheduleQuery;
+    },
+  );
 
   const tableMissing =
     (scheduleError as { code?: string } | null)?.code === "42P01";
@@ -117,13 +122,17 @@ export default async function FeeSchedulePage({
     if (department !== "all") q = q.eq("department", department);
     return q;
   };
-  let studentsRes = await buildStudentsQuery(
-    "id, name, father_name, registration_number, department, class_name, guardian_phone, whatsapp_number, fee_discount",
+  let studentsRes = await fetchAllRows(() =>
+    buildStudentsQuery(
+      "id, name, father_name, registration_number, department, class_name, guardian_phone, whatsapp_number, fee_discount",
+    ),
   );
   if (studentsRes.error) {
     // SQL 079 نہ چلی ہو تو رعایت کے بغیر فہرست لے لیں
-    studentsRes = await buildStudentsQuery(
-      "id, name, father_name, registration_number, department, class_name, guardian_phone, whatsapp_number",
+    studentsRes = await fetchAllRows(() =>
+      buildStudentsQuery(
+        "id, name, father_name, registration_number, department, class_name, guardian_phone, whatsapp_number",
+      ),
     );
   }
   const { data: studentsData } = studentsRes;
@@ -142,11 +151,13 @@ export default async function FeeSchedulePage({
 
   const madrasaName = await getMadrasaNameForMessage(supabase);
 
-  const { data: paymentsData } = await supabase
-    .from("fee_payments")
-    .select("student_id, amount")
-    .eq("fee_month", month)
-    .eq("status", "active");
+  const { data: paymentsData } = await fetchAllRows(() =>
+    supabase
+      .from("fee_payments")
+      .select("student_id, amount")
+      .eq("fee_month", month)
+      .eq("status", "active"),
+  );
   const paidByStudent = new Map<string, number>();
   for (const p of (paymentsData ?? []) as {
     student_id: string;

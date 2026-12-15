@@ -11,6 +11,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { buildBackupPayload } from "@/lib/autoBackup";
+import { fetchAllRows } from "@/lib/fetchAll";
 import { todayInKarachi } from "@/lib/attendance";
 
 export const dynamic = "force-dynamic";
@@ -41,11 +42,13 @@ export async function GET(req: Request) {
   }
   const admin = createClient(url, serviceKey);
 
-  const { data: owners, error: ownersError } = await admin
-    .from("approved_users")
-    .select("assigned_madrasa_id")
-    .eq("member_type", "owner")
-    .eq("status", "approved");
+  const { data: owners, error: ownersError } = await fetchAllRows(() =>
+    admin
+      .from("approved_users")
+      .select("assigned_madrasa_id")
+      .eq("member_type", "owner")
+      .eq("status", "approved"),
+  );
   if (ownersError) {
     return NextResponse.json(
       { error: "Could not list madrasas." },

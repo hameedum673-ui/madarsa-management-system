@@ -6,6 +6,7 @@
 import BackButton from "@/components/BackButton";
 import AutoFilterForm from "@/components/AutoFilterForm";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/fetchAll";
 import { getMyAllowedSections } from "@/lib/permissions";
 import {
   isValidPastOrTodayDate,
@@ -48,11 +49,13 @@ export default async function AbsentStudentsPage({
     getMadrasaNameForMessage(supabase),
   ]);
 
-  const { data: attData, error: attError } = await supabase
-    .from("student_attendance")
-    .select("student_id, status")
-    .eq("date", date)
-    .in("status", ["absent", "leave", "sick"]);
+  const { data: attData, error: attError } = await fetchAllRows(() =>
+    supabase
+      .from("student_attendance")
+      .select("student_id, status")
+      .eq("date", date)
+      .in("status", ["absent", "leave", "sick"]),
+  );
 
   const attRows = (attData ?? []) as {
     student_id: string;
@@ -62,21 +65,23 @@ export default async function AbsentStudentsPage({
 
   let students: AbsentStudent[] = [];
   if (attRows.length > 0) {
-    let query = supabase
-      .from("students")
-      .select(
-        "id, name, father_name, class_name, guardian_phone, whatsapp_number, section",
-      )
-      .in(
-        "id",
-        attRows.map((r) => r.student_id),
-      )
-      .order("class_name", { ascending: true })
-      .order("name", { ascending: true });
-    if (allowedSections.size < 2) {
-      query = query.eq("section", [...allowedSections][0] ?? "__none__");
-    }
-    const { data } = await query;
+    const { data } = await fetchAllRows(() => {
+      let query = supabase
+        .from("students")
+        .select(
+          "id, name, father_name, class_name, guardian_phone, whatsapp_number, section",
+        )
+        .in(
+          "id",
+          attRows.map((r) => r.student_id),
+        )
+        .order("class_name", { ascending: true })
+        .order("name", { ascending: true });
+      if (allowedSections.size < 2) {
+        query = query.eq("section", [...allowedSections][0] ?? "__none__");
+      }
+      return query;
+    });
     students = ((data ?? []) as Omit<AbsentStudent, "status">[]).map((s) => ({
       ...s,
       status: statusById.get(s.id) ?? "absent",

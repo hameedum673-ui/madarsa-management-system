@@ -6,6 +6,7 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ADMIN_TABLES, OWN_TABLES } from "@/lib/backupTables";
+import { fetchAllRows } from "@/lib/fetchAll";
 
 export type BackupPayload = {
   app: "madrasa-management-system";
@@ -20,11 +21,13 @@ async function fetchTable(
   column: string,
   value: string | string[],
 ): Promise<unknown[]> {
-  const query = admin.from(table).select("*");
-  const { data, error } =
-    typeof value === "string"
-      ? await query.eq(column, value)
-      : await query.in(column, value);
+  // ساری قطاریں حصوں میں — 1000 کی حد پر بیک اپ ادھورا نہ رہے
+  const { data, error } = await fetchAllRows(() => {
+    const query = admin.from(table).select("*");
+    return typeof value === "string"
+      ? query.eq(column, value)
+      : query.in(column, value);
+  });
   if (error) {
     throw new Error(`میز ${table} نہیں پڑھی جا سکی۔`);
   }

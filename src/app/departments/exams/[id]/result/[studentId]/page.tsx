@@ -9,6 +9,7 @@
 import BackButton from "@/components/BackButton";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { fetchAllRows } from "@/lib/fetchAll";
 import { getMyAllowedSections } from "@/lib/permissions";
 import { getMyLanguage } from "@/lib/language";
 import {
@@ -111,28 +112,33 @@ export default async function ExamResultPage({
   const totalPossible = subjects.length * 100;
 
   // پوزیشن کے لیے اس امتحان کی سب طالبات (تفصیل والے صفحے جیسا)
-  let studentQuery = supabase
-    .from("students")
-    .select("id")
-    .eq("madrasa_id", exam.madrasa_id)
-    .eq("department", exam.department)
-    .eq("status", "active");
-  if (exam.section) {
-    studentQuery = studentQuery.eq("section", exam.section);
-  }
-  if (exam.class_name) {
-    studentQuery = studentQuery.eq("class_name", exam.class_name);
-  }
-  const { data: allStudentData } = await studentQuery;
+  // سارے طلبہ اور سارے نمبر حصوں میں — پوزیشن/اوسط 1000 پر نہ رکیں
+  const { data: allStudentData } = await fetchAllRows(() => {
+    let studentQuery = supabase
+      .from("students")
+      .select("id")
+      .eq("madrasa_id", exam.madrasa_id)
+      .eq("department", exam.department)
+      .eq("status", "active");
+    if (exam.section) {
+      studentQuery = studentQuery.eq("section", exam.section);
+    }
+    if (exam.class_name) {
+      studentQuery = studentQuery.eq("class_name", exam.class_name);
+    }
+    return studentQuery;
+  });
   const studentIds = ((allStudentData ?? []) as { id: string }[]).map(
     (s) => s.id,
   );
 
-  const { data: resultData } = await supabase
-    .from("exam_results")
-    .select("*")
-    .eq("madrasa_id", exam.madrasa_id)
-    .eq("exam_id", exam.id);
+  const { data: resultData } = await fetchAllRows(() =>
+    supabase
+      .from("exam_results")
+      .select("*")
+      .eq("madrasa_id", exam.madrasa_id)
+      .eq("exam_id", exam.id),
+  );
   const results = (resultData ?? []) as ExamResult[];
 
   const summaries = summarizeExamResults(studentIds, results, totalPossible);
