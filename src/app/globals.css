@@ -137,8 +137,9 @@
   }
   .icon-btn:hover{background:rgba(255,255,255,.18)}
   .icon-btn svg{width:18px;height:18px}
-  .search-btn{width:auto;border-radius:999px;padding:0 12px;gap:6px;text-decoration:none}
-  .search-btn svg{width:17px;height:17px;stroke:#fff}
+  .icon-btn.search-btn{width:auto;min-width:0;flex:0 0 auto;border-radius:999px;padding:0 14px;gap:7px;text-decoration:none;white-space:nowrap}
+  .search-btn>span{display:inline-flex;align-items:center;line-height:1}
+  .search-btn svg{width:17px;height:17px;stroke:#fff;flex:0 0 auto}
   .search-label{font-size:.85rem;font-weight:700;color:#fff;line-height:1}
   /* مرحلہ 32 — گھنٹی پر فعال اطلاعات کی تعداد کا نشان */
   .bell-count{
@@ -297,6 +298,7 @@
     .userchip{width:52px;height:52px;padding:0}
     .avatar{width:42px;height:42px;font-size:1.1rem}
     .icon-btn{width:32px;height:32px}
+    .icon-btn.search-btn{width:auto;height:32px;padding:0 12px;gap:6px}
     .stat{flex-direction:column;padding:7px 3px;gap:2px;text-align:center}
     .stat>div{text-align:center}
     .stat .sic{width:28px;height:28px;border-radius:8px}
