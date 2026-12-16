@@ -13,6 +13,11 @@ import { redirect } from "next/navigation";
 import BackButton from "@/components/BackButton";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/fetchAll";
+import {
+  allocateIncomeRemaining,
+  parseIncomeTotals,
+  type IncomeTotals,
+} from "@/lib/incomeTotals";
 import { getMyAllowedSections } from "@/lib/permissions";
 import { type SectionId } from "@/lib/students";
 import { isAppAdmin } from "@/lib/approval";
@@ -22,6 +27,20 @@ import { urduNumber } from "@/lib/urduFormat";
 
 export default async function IncomeHubPage() {
   const supabase = await createClient();
+
+  // رفتار (SQL 083): مجموعے ایک سوال میں — اجازتوں کی جانچ کے ساتھ
+  // ہی شروع کر دیں۔ RPC نہ چلے (SQL 083 ابھی نہیں چلی) یا شکل ٹھیک
+  // نہ ہو تو null آئے گا اور نیچے پرانا رستہ چلے گا۔
+  const totalsP: Promise<IncomeTotals | null> = (async () => {
+    try {
+      const { data, error } = await supabase.rpc("get_income_totals");
+      if (error) return null;
+      return parseIncomeTotals(data);
+    } catch {
+      return null;
+    }
+  })();
+
   const lang = await getMyLanguage();
   const admin = await isAppAdmin(supabase);
 
@@ -61,146 +80,32 @@ export default async function IncomeHubPage() {
 
   const fundsAllowed = zakatAllowed || ushrAllowed || donationsAllowed;
 
-  // مرحلہ 62 — اجازت والے شعبے (بنین / بنات) — رقم صرف انہی کی
-  const allowedSections = await getMyAllowedSections(supabase);
+  // پہلے RPC والے مجموعے؛ نہ ملیں تو پرانا رستہ (ساری قطاریں)
+  let totals = await totalsP;
+  if (!totals) {
+    totals = await fetchIncomeTotalsLegacy(supabase, {
+      income: incomeAllowed,
+      zakat: zakatAllowed,
+      ushr: ushrAllowed,
+      donations: donationsAllowed,
+    });
+  }
+  const feesCount = incomeAllowed ? totals.feesCount : null;
 
-  let feesTotal: number | null = null;
-  let feesCount: number | null = null;
-  let zakatTotal: number | null = null;
-  let ushrTotal: number | null = null;
-  let donationsTotal: number | null = null;
-
-  // رفتار کی دوسری درستی: پانچوں سوال ایک ساتھ — پہلے ایک کے بعد
-  // ایک تھے، ہر سوال سرور کا الگ چکر تھا۔
-  const [feesRes, zakatRes, ushrRes, donationsRes, expensesRes] =
-    await Promise.all([
-      // مجموعے 1000 قطاروں پر نہ رکیں — حصوں میں لیں (fetchAllRows)
-      incomeAllowed
-        ? fetchAllRows(() =>
-            supabase
-              .from("fee_payments")
-              .select("amount, students(section)")
-              .eq("status", "active"),
-          )
-        : Promise.resolve(null),
-      zakatAllowed
-        ? fetchAllRows(() =>
-            supabase
-              .from("zakat_records")
-              .select("kind, amount, section")
-              .eq("status", "active"),
-          )
-        : Promise.resolve(null),
-      ushrAllowed
-        ? fetchAllRows(() =>
-            supabase
-              .from("ushr_records")
-              .select("kind, amount, section")
-              .eq("status", "active"),
-          )
-        : Promise.resolve(null),
-      donationsAllowed
-        ? fetchAllRows(() =>
-            supabase
-              .from("donations")
-              .select("amount, section")
-              .eq("status", "active"),
-          )
-        : Promise.resolve(null),
-      fetchAllRows(() =>
-        supabase
-          .from("expenses")
-          .select("amount, section")
-          .eq("status", "active"),
-      ),
-    ]);
-
-  if (feesRes) {
-    // مرحلہ 62 — فیس بھی صرف اجازت والے شعبے کی
-    const rows = ((feesRes.data ?? []) as unknown as {
-      amount: number;
-      students: { section: string } | null;
-    }[]).filter((r) =>
-      allowedSections.has((r.students?.section ?? "banat") as SectionId),
-    );
-    feesTotal = rows.reduce((sum, r) => sum + (r.amount ?? 0), 0);
-    feesCount = rows.length;
-  }
-  if (zakatRes) {
-    // مرحلہ 62 — زکوٰۃ بھی صرف اجازت والے شعبے کی
-    const rows = ((zakatRes.data ?? []) as {
-      kind: string;
-      amount: number;
-      section: string | null;
-    }[]).filter((r) =>
-      allowedSections.has((r.section ?? "banat") as SectionId),
-    );
-    // مرحلہ 49 — تقسیم ختم: صرف "وصولی" گنی جاتی ہے
-    zakatTotal = rows
-      .filter((r) => r.kind === "received")
-      .reduce((sum, r) => sum + (r.amount ?? 0), 0);
-  }
-  if (ushrRes && !ushrRes.error) {
-    // مرحلہ 62 — عشر بھی صرف اجازت والے شعبے کا
-    // (میز نہ بنی ہو تو عشر کا حصہ خالی رقم دکھائے گا)
-    const rows = ((ushrRes.data ?? []) as {
-      kind: string;
-      amount: number;
-      section: string | null;
-    }[]).filter((r) =>
-      allowedSections.has((r.section ?? "banat") as SectionId),
-    );
-    ushrTotal = rows
-      .filter((r) => r.kind === "received")
-      .reduce((sum, r) => sum + (r.amount ?? 0), 0);
-  }
-  if (donationsRes) {
-    // مرحلہ 62 — عطیات بھی صرف اجازت والے شعبے کے
-    const rows = ((donationsRes.data ?? []) as {
-      amount: number;
-      section: string | null;
-    }[]).filter((d) =>
-      allowedSections.has((d.section ?? "banat") as SectionId),
-    );
-    donationsTotal = rows.reduce((sum, r) => sum + (r.amount ?? 0), 0);
-  }
-
-  // موجودہ باقی — کل وصولی کی جگہ خرچ منہا کر کے باقی رقم۔
-  // خرچ ترتیب سے منہا ہوتا ہے: پہلے زکوٰۃ، پھر عشر، پھر عطیات،
-  // آخر میں فیس (زکوٰۃ/عشر امانت ہیں، پہلے خرچ ہوں؛ فیس اپنی آمدنی)۔
-  let expensesTotal = 0;
-  {
-    const rows = ((expensesRes.data ?? []) as {
-      amount: number;
-      section: string | null;
-    }[]).filter((e) =>
-      allowedSections.has((e.section ?? "banat") as SectionId),
-    );
-    expensesTotal = rows.reduce((sum, r) => sum + (r.amount ?? 0), 0);
-  }
-  let expensesLeft = expensesTotal;
-  const remainingOf = (total: number | null): number | null => {
-    if (total === null) return null;
-    const used = Math.min(total, expensesLeft);
-    expensesLeft -= used;
-    return total - used;
-  };
-  // ترتیب اہم ہے — اسی ترتیب سے خرچ منہا ہوگا
-  const zakatRemaining = zakatAllowed ? remainingOf(zakatTotal) : null;
-  const ushrRemaining = ushrAllowed ? remainingOf(ushrTotal) : null;
-  const donationsRemaining = donationsAllowed
-    ? remainingOf(donationsTotal)
-    : null;
-  const feesRemaining = incomeAllowed ? remainingOf(feesTotal) : null;
-  // کل بیلنس صرف اسے دکھے جسے چاروں مدوں کی اجازت ہو
-  const totalBalance =
-    incomeAllowed && zakatAllowed && ushrAllowed && donationsAllowed
-      ? (feesTotal ?? 0) +
-        (zakatTotal ?? 0) +
-        (ushrTotal ?? 0) +
-        (donationsTotal ?? 0) -
-        expensesTotal
-      : null;
+  // موجودہ باقی — خرچ ترتیب سے منہا: زکوٰۃ، عشر، عطیات، فیس
+  // (تفصیل src/lib/incomeTotals.ts میں — اصول وہیں ایک جگہ ہے)
+  const {
+    feesRemaining,
+    zakatRemaining,
+    ushrRemaining,
+    donationsRemaining,
+    totalBalance,
+  } = allocateIncomeRemaining(totals, {
+    income: incomeAllowed,
+    zakat: zakatAllowed,
+    ushr: ushrAllowed,
+    donations: donationsAllowed,
+  });
 
   return (
     <div className="module-view open">
@@ -323,4 +228,144 @@ export default async function IncomeHubPage() {
       </div>
     </div>
   );
+}
+
+type ServerClient = Awaited<ReturnType<typeof createClient>>;
+
+/**
+ * پرانا رستہ (حفاظتی جال): RPC نہ چلے تو ساری قطاریں منگوا کر
+ * مجموعے یہیں بنتے ہیں — بالکل پہلے جیسا حساب، صرف اجازت والے
+ * شعبے (بنین/بنات) کا ریکارڈ، شعبہ خالی ہو تو بنات۔
+ */
+async function fetchIncomeTotalsLegacy(
+  supabase: ServerClient,
+  allowed: {
+    income: boolean;
+    zakat: boolean;
+    ushr: boolean;
+    donations: boolean;
+  },
+): Promise<IncomeTotals> {
+  const allowedSections = await getMyAllowedSections(supabase);
+
+  let feesTotal: number | null = null;
+  let feesCount: number | null = null;
+  let zakatTotal: number | null = null;
+  let ushrTotal: number | null = null;
+  let donationsTotal: number | null = null;
+
+  // رفتار کی دوسری درستی: پانچوں سوال ایک ساتھ — پہلے ایک کے بعد
+  // ایک تھے، ہر سوال سرور کا الگ چکر تھا۔
+  const [feesRes, zakatRes, ushrRes, donationsRes, expensesRes] =
+    await Promise.all([
+      // مجموعے 1000 قطاروں پر نہ رکیں — حصوں میں لیں (fetchAllRows)
+      allowed.income
+        ? fetchAllRows(() =>
+            supabase
+              .from("fee_payments")
+              .select("amount, students(section)")
+              .eq("status", "active"),
+          )
+        : Promise.resolve(null),
+      allowed.zakat
+        ? fetchAllRows(() =>
+            supabase
+              .from("zakat_records")
+              .select("kind, amount, section")
+              .eq("status", "active"),
+          )
+        : Promise.resolve(null),
+      allowed.ushr
+        ? fetchAllRows(() =>
+            supabase
+              .from("ushr_records")
+              .select("kind, amount, section")
+              .eq("status", "active"),
+          )
+        : Promise.resolve(null),
+      allowed.donations
+        ? fetchAllRows(() =>
+            supabase
+              .from("donations")
+              .select("amount, section")
+              .eq("status", "active"),
+          )
+        : Promise.resolve(null),
+      fetchAllRows(() =>
+        supabase
+          .from("expenses")
+          .select("amount, section")
+          .eq("status", "active"),
+      ),
+    ]);
+
+  if (feesRes) {
+    // مرحلہ 62 — فیس بھی صرف اجازت والے شعبے کی
+    const rows = ((feesRes.data ?? []) as unknown as {
+      amount: number;
+      students: { section: string } | null;
+    }[]).filter((r) =>
+      allowedSections.has((r.students?.section ?? "banat") as SectionId),
+    );
+    feesTotal = rows.reduce((sum, r) => sum + (r.amount ?? 0), 0);
+    feesCount = rows.length;
+  }
+  if (zakatRes) {
+    // مرحلہ 62 — زکوٰۃ بھی صرف اجازت والے شعبے کی
+    const rows = ((zakatRes.data ?? []) as {
+      kind: string;
+      amount: number;
+      section: string | null;
+    }[]).filter((r) =>
+      allowedSections.has((r.section ?? "banat") as SectionId),
+    );
+    // مرحلہ 49 — تقسیم ختم: صرف "وصولی" گنی جاتی ہے
+    zakatTotal = rows
+      .filter((r) => r.kind === "received")
+      .reduce((sum, r) => sum + (r.amount ?? 0), 0);
+  }
+  if (ushrRes && !ushrRes.error) {
+    // مرحلہ 62 — عشر بھی صرف اجازت والے شعبے کا
+    // (میز نہ بنی ہو تو عشر کا حصہ خالی رقم دکھائے گا)
+    const rows = ((ushrRes.data ?? []) as {
+      kind: string;
+      amount: number;
+      section: string | null;
+    }[]).filter((r) =>
+      allowedSections.has((r.section ?? "banat") as SectionId),
+    );
+    ushrTotal = rows
+      .filter((r) => r.kind === "received")
+      .reduce((sum, r) => sum + (r.amount ?? 0), 0);
+  }
+  if (donationsRes) {
+    // مرحلہ 62 — عطیات بھی صرف اجازت والے شعبے کے
+    const rows = ((donationsRes.data ?? []) as {
+      amount: number;
+      section: string | null;
+    }[]).filter((d) =>
+      allowedSections.has((d.section ?? "banat") as SectionId),
+    );
+    donationsTotal = rows.reduce((sum, r) => sum + (r.amount ?? 0), 0);
+  }
+
+  let expensesTotal = 0;
+  {
+    const rows = ((expensesRes.data ?? []) as {
+      amount: number;
+      section: string | null;
+    }[]).filter((e) =>
+      allowedSections.has((e.section ?? "banat") as SectionId),
+    );
+    expensesTotal = rows.reduce((sum, r) => sum + (r.amount ?? 0), 0);
+  }
+
+  return {
+    feesTotal,
+    feesCount,
+    zakatTotal,
+    ushrTotal,
+    donationsTotal,
+    expensesTotal,
+  };
 }

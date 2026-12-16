@@ -20,15 +20,13 @@ export default async function NewFundPage() {
 
   let allowedFunds: FundCategory[] = [...FUND_CATEGORIES];
   if (!admin) {
-    const { data: zAllowed } = await supabase.rpc("my_module_allowed", {
-      p_module: "zakat",
-    });
-    const { data: uAllowed } = await supabase.rpc("my_module_allowed", {
-      p_module: "ushr",
-    });
-    const { data: dAllowed } = await supabase.rpc("my_module_allowed", {
-      p_module: "donations",
-    });
+    // رفتار: تینوں اجازتیں ایک ساتھ — پہلے ایک کے بعد ایک تھیں
+    const [{ data: zAllowed }, { data: uAllowed }, { data: dAllowed }] =
+      await Promise.all([
+        supabase.rpc("my_module_allowed", { p_module: "zakat" }),
+        supabase.rpc("my_module_allowed", { p_module: "ushr" }),
+        supabase.rpc("my_module_allowed", { p_module: "donations" }),
+      ]);
     allowedFunds = [];
     if (zAllowed !== false) allowedFunds.push("zakat");
     if (uAllowed !== false) allowedFunds.push("ushr");
