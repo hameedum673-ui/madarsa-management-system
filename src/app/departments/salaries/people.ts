@@ -14,22 +14,25 @@ export async function getSalaryPersons(
   supabase: ServerClient,
   madrasaId: string,
 ): Promise<SalaryPerson[]> {
-  const { data: teachers } = await fetchAllRows(() =>
-    supabase
-      .from("teachers")
-      .select("id, name, monthly_salary")
-      .eq("madrasa_id", madrasaId)
-      .eq("status", "active")
-      .order("name", { ascending: true }),
-  );
-  const { data: staff } = await fetchAllRows(() =>
-    supabase
-      .from("staff")
-      .select("id, name, monthly_salary")
-      .eq("madrasa_id", madrasaId)
-      .eq("status", "active")
-      .order("name", { ascending: true }),
-  );
+  // رفتار: اساتذہ اور عملہ ایک ساتھ پوچھیں (ترتیب وہی پرانی)
+  const [{ data: teachers }, { data: staff }] = await Promise.all([
+    fetchAllRows(() =>
+      supabase
+        .from("teachers")
+        .select("id, name, monthly_salary")
+        .eq("madrasa_id", madrasaId)
+        .eq("status", "active")
+        .order("name", { ascending: true }),
+    ),
+    fetchAllRows(() =>
+      supabase
+        .from("staff")
+        .select("id, name, monthly_salary")
+        .eq("madrasa_id", madrasaId)
+        .eq("status", "active")
+        .order("name", { ascending: true }),
+    ),
+  ]);
 
   const persons: SalaryPerson[] = [];
   for (const t of (teachers ?? []) as {

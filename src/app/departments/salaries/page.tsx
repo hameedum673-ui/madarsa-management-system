@@ -40,45 +40,69 @@ export default async function SalariesPage({
     : currentMonthInKarachi();
 
   const supabase = await createClient();
-  const lang = await getMyLanguage();
-  // حصہ 4 کی درستگی — تنخواہیں مدرسے کے مالک کے لیے ہیں (سپر ایڈمن ہونا ضروری نہیں)
-  if (!(await isMadrasaOwner(supabase))) {
+  // رفتار: زبان، مالک کی جانچ اور اپنی شناخت ایک ساتھ پوچھیں
+  const [lang, owner, mine] = await Promise.all([
+    getMyLanguage(),
+    // حصہ 4 کی درستگی — تنخواہیں مدرسے کے مالک کے لیے ہیں (سپر ایڈمن ہونا ضروری نہیں)
+    isMadrasaOwner(supabase),
+    getMyMadrasa(supabase),
+  ]);
+  if (!owner) {
     redirect("/");
   }
-  const mine = await getMyMadrasa(supabase);
   if (!mine) redirect("/login");
 
-  const persons = await getSalaryPersons(supabase, mine.madrasaId);
-
-  const { data: paymentsData, error } = await fetchAllRows(() =>
+  // رفتار: پہلے ساری ادائیگیاں (سارے مہینے، سارے خانے) منگوائی جاتی
+  // تھیں، حالانکہ صفحے کو صرف اس مہینے کی فعال ادائیگیاں اور تاریخ
+  // کے تازہ 20 ریکارڈ چاہئیں۔ اب دونوں الگ الگ تنگ سوالوں میں آتے
+  // ہیں — ترتیب وہی پرانی (payment_date پھر created_at، نئی پہلے)
+  // تاکہ عدد اور قطاریں بالکل وہی رہیں۔ اشخاص اور پیشگی بھی ساتھ ہی۔
+  const paymentCols =
+    "id, person_type, person_id, salary_month, payment_date, amount, advance_deduction, payment_method, expense_id, status";
+  const [persons, monthRes, historyRes, advRes] = await Promise.all([
+    getSalaryPersons(supabase, mine.madrasaId),
+    fetchAllRows(() =>
+      supabase
+        .from("salary_payments")
+        .select(paymentCols)
+        .eq("salary_month", month)
+        .eq("status", "active")
+        .order("payment_date", { ascending: false })
+        .order("created_at", { ascending: false }),
+    ),
     supabase
       .from("salary_payments")
-      .select("*")
+      .select(paymentCols)
       .order("payment_date", { ascending: false })
-      .order("created_at", { ascending: false }),
-  );
+      .order("created_at", { ascending: false })
+      .limit(20),
+    fetchAllRows(() =>
+      supabase
+        .from("salary_advances")
+        .select("person_type, person_id, amount, deducted_amount")
+        .eq("madrasa_id", mine.madrasaId)
+        .eq("status", "active"),
+    ),
+  ]);
+  const error = monthRes.error ?? historyRes.error;
   const tableMissing =
     (error as { code?: string } | null)?.code === "42P01";
-  const payments = (paymentsData ?? []) as SalaryPayment[];
+  const payments = (historyRes.data ?? []) as SalaryPayment[];
 
-  // اس مہینے کی فعال ادائیگیاں — فی شخص
+  // اس مہینے کی فعال ادائیگیاں — فی شخص (ترتیب پرانی والی ہی ہے)
   const paidThisMonth = new Map<string, SalaryPayment>();
-  for (const p of payments) {
-    if (p.salary_month === month && p.status === "active") {
-      paidThisMonth.set(`${p.person_type}:${p.person_id}`, p);
-    }
+  for (const p of (monthRes.data ?? []) as SalaryPayment[]) {
+    paidThisMonth.set(`${p.person_type}:${p.person_id}`, p);
   }
 
-  // جڑے ہوئے واؤچروں کے نمبر
+  // جڑے ہوئے واؤچروں کے نمبر — صرف دکھائی جانے والی 20 قطاروں کے
   const expenseIds = [...new Set(payments.map((p) => p.expense_id).filter(Boolean))];
   const voucherByExpenseId = new Map<string, string>();
   if (expenseIds.length > 0) {
-    const { data: expenseRows } = await fetchAllRows(() =>
-      supabase
-        .from("expenses")
-        .select("id, voucher_number")
-        .in("id", expenseIds as string[]),
-    );
+    const { data: expenseRows } = await supabase
+      .from("expenses")
+      .select("id, voucher_number")
+      .in("id", expenseIds as string[]);
     for (const e of (expenseRows ?? []) as {
       id: string;
       voucher_number: string;
@@ -101,13 +125,7 @@ export default async function SalariesPage({
     (sum, p) => sum + ((p.amount ?? 0) - (p.advance_deduction ?? 0)),
     0,
   );
-  const { data: advRows } = await fetchAllRows(() =>
-    supabase
-      .from("salary_advances")
-      .select("person_type, person_id, amount, deducted_amount")
-      .eq("madrasa_id", mine.madrasaId)
-      .eq("status", "active"),
-  );
+  const advRows = advRes.data;
   const advanceByPerson = new Map<string, number>();
   for (const a of (advRows ?? []) as {
     person_type: string;
@@ -371,7 +389,7 @@ export default async function SalariesPage({
                     </tr>
                   </thead>
                   <tbody>
-                    {payments.slice(0, 20).map((p) => (
+                    {payments.map((p) => (
                       <tr key={p.id}>
                         <td>
                           <Link href={`/departments/salaries/${p.id}`}>

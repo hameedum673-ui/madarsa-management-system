@@ -151,6 +151,37 @@ export default async function DashboardPage() {
         return { present: 0, marked: 0 };
       }
       if (allowedSections.size < 2) {
+        // رفتار: صرف بنین کی اجازت ہو تو گنتی والے سوال کافی ہیں —
+        // شعبہ خالی والی قطار بنات مانی جاتی ہے، اس لیے بنین کی گنتی
+        // میں وہ شامل نہیں ہوتیں، بالکل پرانے حساب کی طرح۔ سوال ناکام
+        // ہو تو نیچے پرانا رستہ قطاریں پڑھ کر گن لے گا۔
+        if (allowedSections.has("banin")) {
+          const [presentRes, markedRes] = await Promise.all([
+            supabase
+              .from("student_attendance")
+              .select("id, students!inner(section)", {
+                count: "exact",
+                head: true,
+              })
+              .eq("date", today)
+              .eq("status", "present")
+              .eq("students.section", "banin"),
+            supabase
+              .from("student_attendance")
+              .select("id, students!inner(section)", {
+                count: "exact",
+                head: true,
+              })
+              .eq("date", today)
+              .eq("students.section", "banin"),
+          ]);
+          if (!presentRes.error && !markedRes.error) {
+            return {
+              present: presentRes.count ?? 0,
+              marked: markedRes.count ?? 0,
+            };
+          }
+        }
         // محدود صارف — آج کی حاضری کی قطاریں پڑھ کر شعبے کے حساب سے گنیں
         const { data: attRows } = await fetchAllRows(() =>
           supabase
@@ -206,51 +237,42 @@ export default async function DashboardPage() {
     }
   })();
 
-  const madrasaAddressP = (async (): Promise<string | null> => {
-    if (!mine) return null;
-    try {
-      const { data: profile } = await supabase
-        .from("madrasa_profile")
-        .select("address")
-        .eq("madrasa_id", mine.madrasaId)
-        .single();
-      return (profile?.address as string | undefined) ?? null;
-    } catch {
-      return null;
-    }
-  })();
-
-  // مرحلہ 98 — مدرسے کا لوگو (الگ سوال، تاکہ migration 051 نہ چلی ہو
-  // تو صرف لوگو خالی رہے، پتہ/نام ویسے ہی ملیں)
-  const madrasaLogoUrlP = (async (): Promise<string | null> => {
-    if (!mine) return null;
+  // رفتار: پتہ، لوگو اور ہجری درستگی ایک ہی سوال میں (پہلے اسی میز
+  // سے تین الگ سوال پوچھے جاتے تھے)۔ کوئی خانہ نہ بنا ہو (پرانی
+  // migration) تو صرف پتے والا پرانا سوال چلے گا — جواب وہی رہے گا۔
+  const madrasaProfileP = (async (): Promise<{
+    address: string | null;
+    logoUrl: string | null;
+    hijriOffset: number;
+  }> => {
+    const empty = { address: null, logoUrl: null, hijriOffset: 0 };
+    if (!mine) return empty;
     try {
       const { data: profile, error } = await supabase
         .from("madrasa_profile")
-        .select("logo_url")
+        .select("address, logo_url, hijri_offset")
         .eq("madrasa_id", mine.madrasaId)
         .maybeSingle();
-      if (error || !profile) return null;
-      return (profile.logo_url as string | undefined) ?? null;
-    } catch {
-      return null;
-    }
-  })();
-
-  // ہجری تاریخ کی درستگی (migration 066) — نہ چلی ہو تو 0 (حسابی تاریخ)
-  const hijriOffsetP = (async (): Promise<number> => {
-    if (!mine) return 0;
-    try {
-      const { data: profile, error } = await supabase
-        .from("madrasa_profile")
-        .select("hijri_offset")
-        .eq("madrasa_id", mine.madrasaId)
-        .maybeSingle();
-      if (error || !profile) return 0;
+      if (error) {
+        const { data: addrOnly } = await supabase
+          .from("madrasa_profile")
+          .select("address")
+          .eq("madrasa_id", mine.madrasaId)
+          .maybeSingle();
+        return {
+          ...empty,
+          address: (addrOnly?.address as string | undefined) ?? null,
+        };
+      }
+      if (!profile) return empty;
       const v = profile.hijri_offset as number | null;
-      return v === -1 || v === 1 ? v : 0;
+      return {
+        address: (profile.address as string | undefined) ?? null,
+        logoUrl: (profile.logo_url as string | undefined) ?? null,
+        hijriOffset: v === -1 || v === 1 ? v : 0,
+      };
     } catch {
-      return 0;
+      return empty;
     }
   })();
 
@@ -352,44 +374,36 @@ export default async function DashboardPage() {
   })();
 
   // مرحلہ 32 — گھنٹی کے لیے تازہ فعال اطلاعات (زیادہ سے زیادہ 5)
-  const noticesP = (async (): Promise<
-    { id: string; title: string; kind: string; notice_date: string }[]
-  > => {
-    if (!mine) return [];
+  // رفتار: فہرست اور کل گنتی ایک ہی سوال میں (count: "exact")
+  const noticesP = (async (): Promise<{
+    rows: { id: string; title: string; kind: string; notice_date: string }[];
+    count: number;
+  }> => {
+    if (!mine) return { rows: [], count: 0 };
     try {
-      const { data: noticeRows } = await supabase
+      const { data: noticeRows, count } = await supabase
         .from("notices")
-        .select("id, title, kind, notice_date")
+        .select("id, title, kind, notice_date", { count: "exact" })
         .eq("status", "active")
         .order("notice_date", { ascending: false })
         .order("created_at", { ascending: false })
         .limit(5);
-      return ((noticeRows ?? []) as {
-        id: string;
-        title: string;
-        kind: string;
-        notice_date: string;
-      }[]).map((n) => ({
-        id: n.id,
-        title: n.title,
-        kind: n.kind,
-        notice_date: n.notice_date,
-      }));
+      return {
+        rows: ((noticeRows ?? []) as {
+          id: string;
+          title: string;
+          kind: string;
+          notice_date: string;
+        }[]).map((n) => ({
+          id: n.id,
+          title: n.title,
+          kind: n.kind,
+          notice_date: n.notice_date,
+        })),
+        count: count ?? 0,
+      };
     } catch {
-      return [];
-    }
-  })();
-
-  const noticesCountP = (async () => {
-    if (!mine) return 0;
-    try {
-      const { count: noticeCount } = await supabase
-        .from("notices")
-        .select("id", { count: "exact", head: true })
-        .eq("status", "active");
-      return noticeCount ?? 0;
-    } catch {
-      return 0;
+      return { rows: [], count: 0 };
     }
   })();
 
@@ -400,31 +414,30 @@ export default async function DashboardPage() {
     counts,
     attendanceRaw,
     madrasaName,
-    madrasaAddress,
-    madrasaLogoUrl,
-    hijriOffset,
+    madrasaProfile,
     myProfile,
     isOwner,
     backupDates,
     deniedRows,
-    recentNotices,
-    activeNoticesCount,
+    notices,
   ] = await Promise.all([
     langP,
     themeP,
     countsP,
     attendanceP,
     madrasaNameP,
-    madrasaAddressP,
-    madrasaLogoUrlP,
-    hijriOffsetP,
+    madrasaProfileP,
     myProfileP,
     isOwnerP,
     backupP,
     deniedP,
     noticesP,
-    noticesCountP,
   ]);
+  const madrasaAddress = madrasaProfile.address;
+  const madrasaLogoUrl = madrasaProfile.logoUrl;
+  const hijriOffset = madrasaProfile.hijriOffset;
+  const recentNotices = notices.rows;
+  const activeNoticesCount = notices.count;
 
   // مرحلہ 97 — گنتیاں: RPC سے ملیں تو وہی، ورنہ پرانا رستہ (9 سوال)۔
   // دونوں کا جواب ایک جیسا ہے — عدد بالکل ویسے ہی رہیں گے۔

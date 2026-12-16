@@ -11,6 +11,10 @@ import BackButton from "@/components/BackButton";
 import AutoFilterForm from "@/components/AutoFilterForm";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/fetchAll";
+import {
+  parseExpensesTotal,
+  sumExpenseAmounts,
+} from "@/lib/expensesTotals";
 import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
 import { getMyAllowedSections, getMySectionFilter } from "@/lib/permissions";
@@ -49,9 +53,13 @@ export default async function ExpensesPage({
     rawMonth === "all" ? "all" : isValidMonth(rawMonth) ? rawMonth : currentMonthInKarachi();
 
   const supabase = await createClient();
-  const lang = await getMyLanguage();
-  // مرحلہ 62 — اجازت والے شعبے + چنا ہوا شعبہ (بنین / بنات / سب)
-  const allowedSections = await getMyAllowedSections(supabase);
+  // رفتار: زبان، اجازت والے شعبے اور اپنی شناخت ایک ساتھ پوچھیں
+  const [lang, allowedSections, mine] = await Promise.all([
+    getMyLanguage(),
+    // مرحلہ 62 — اجازت والے شعبے + چنا ہوا شعبہ (بنین / بنات / سب)
+    getMyAllowedSections(supabase),
+    getMyMadrasa(supabase),
+  ]);
   const section = getMySectionFilter(allowedSections, params.section);
   const sectionEq =
     section !== "all"
@@ -65,7 +73,10 @@ export default async function ExpensesPage({
 
   let query = supabase
     .from("expenses")
-    .select("*", { count: "exact" })
+    .select(
+      "id, voucher_number, title, category, section, amount, expense_date, payment_method, status",
+      { count: "exact" },
+    )
     .order("expense_date", { ascending: false })
     .order("voucher_number", { ascending: false });
   if (month !== "all") {
@@ -75,28 +86,54 @@ export default async function ExpensesPage({
   }
   if (sectionEq) query = query.eq("section", sectionEq);
   query = query.range(from, to);
-  const { data, error, count } = await query;
+  // رفتار (SQL 084): کل خرچ ایک عدد میں ڈیٹا بیس سے — فہرست کے ساتھ
+  // ہی شروع کر دیں۔ RPC نہ چلے (SQL 084 ابھی نہیں چلی) یا شکل ٹھیک
+  // نہ ہو تو نیچے پرانا رستہ ساری قطاریں منگوا کر وہی عدد بنائے گا۔
+  const totalP: Promise<number | null> = (async () => {
+    try {
+      const { data: rpcData, error: rpcError } = await supabase.rpc(
+        "get_expenses_total",
+        {
+          p_month: month === "all" ? null : month,
+          p_section: sectionEq,
+        },
+      );
+      if (rpcError) return null;
+      return parseExpensesTotal(rpcData);
+    } catch {
+      return null;
+    }
+  })();
+  const [{ data, error, count }, rpcTotal] = await Promise.all([
+    query,
+    totalP,
+  ]);
 
   const expenses = (data ?? []) as Expense[];
   const tableMissing =
     (error as { code?: string } | null)?.code === "42P01";
   const pages = pageCount(count);
   // مرحلہ 59 — کل خرچ — پوری فلٹر شدہ فہرست سے (صرف اس صفحے سے نہیں)
-  const { data: totalData } = await fetchAllRows(() => {
-    let totalQuery = supabase
-      .from("expenses")
-      .select("amount")
-      .eq("status", "active");
-    if (month !== "all") {
-      totalQuery = totalQuery
-        .gte("expense_date", `${month}-01`)
-        .lt("expense_date", nextMonthStart(month));
-    }
-    if (sectionEq) totalQuery = totalQuery.eq("section", sectionEq);
-    return totalQuery;
-  });
+  let totalSpent = rpcTotal;
+  if (totalSpent === null) {
+    const { data: totalData } = await fetchAllRows(() => {
+      let totalQuery = supabase
+        .from("expenses")
+        .select("amount")
+        .eq("status", "active");
+      if (month !== "all") {
+        totalQuery = totalQuery
+          .gte("expense_date", `${month}-01`)
+          .lt("expense_date", nextMonthStart(month));
+      }
+      if (sectionEq) totalQuery = totalQuery.eq("section", sectionEq);
+      return totalQuery;
+    });
+    totalSpent = sumExpenseAmounts(
+      totalData as { amount: number | null }[] | null,
+    );
+  }
   // منسلک واؤچر (تنخواہ/پیشگی/وظائف/طلبہ اخراجات) — فہرست میں نوٹ آئے گا
-  const mine = await getMyMadrasa(supabase);
   const linkedSources = mine
     ? await linkedVoucherSources(
         supabase,
@@ -104,10 +141,6 @@ export default async function ExpensesPage({
         expenses.filter((e) => e.status === "active").map((e) => e.id),
       )
     : new Map();
-  const totalSpent = (totalData ?? []).reduce(
-    (sum, r) => sum + ((r as { amount: number }).amount ?? 0),
-    0,
-  );
 
   return (
     <div className="module-view open">

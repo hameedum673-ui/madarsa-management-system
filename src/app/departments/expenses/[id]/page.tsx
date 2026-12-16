@@ -32,13 +32,14 @@ export default async function ExpenseDetailPage({
 }) {
   const { id } = await params;
   const supabase = await createClient();
-  const lang = await getMyLanguage();
-
-  const { data, error } = await supabase
-    .from("expenses")
-    .select("*")
-    .eq("id", id)
-    .single();
+  // رفتار: زبان، واؤچر، اجازت والے شعبے اور اپنی شناخت ایک ساتھ
+  // پوچھیں — جانچوں کی ترتیب نیچے وہی پرانی ہے
+  const [lang, { data, error }, allowedSections, mine] = await Promise.all([
+    getMyLanguage(),
+    supabase.from("expenses").select("*").eq("id", id).single(),
+    getMyAllowedSections(supabase),
+    getMyMadrasa(supabase),
+  ]);
 
   if ((error as { code?: string } | null)?.code === "42P01") {
     return (
@@ -61,28 +62,29 @@ export default async function ExpenseDetailPage({
 
   const expense = data as Expense;
   // مرحلہ 62 — شعبہ بند ہو تو تفصیل نہیں کھلتی
-  const allowedSections = await getMyAllowedSections(supabase);
   if (!allowedSections.has((expense.section ?? "banat") as SectionId)) {
     notFound();
   }
-  const mine = await getMyMadrasa(supabase);
+  // رفتار: نام، منسلک واؤچر، پتہ اور رسید معلومات ایک ساتھ پوچھیں
+  const [madrasaRes, linked, madrasaAddress, receiptInfo] =
+    await Promise.all([
+      mine
+        ? supabase
+            .from("madrasas")
+            .select("name")
+            .eq("id", mine.madrasaId)
+            .single()
+        : Promise.resolve({ data: null }),
+      // منسلک واؤچر ہو تو منسوخی کا بٹن نہیں، اصل صفحے کا نوٹ آئے گا
+      expense.status === "active" && mine
+        ? linkedVoucherSource(supabase, mine.madrasaId, expense.id)
+        : Promise.resolve(null),
+      // مدرسے کا پتہ اپنے عمومی ریکارڈ سے — نہ ہو تو null
+      getMyMadrasaAddress(supabase),
+      getMyMadrasaReceiptInfo(supabase),
+    ]);
   let madrasaName = t(lang, "app.name");
-  if (mine) {
-    const { data: madrasa } = await supabase
-      .from("madrasas")
-      .select("name")
-      .eq("id", mine.madrasaId)
-      .single();
-    if (madrasa?.name) madrasaName = madrasa.name as string;
-  }
-  // منسلک واؤچر ہو تو منسوخی کا بٹن نہیں، اصل صفحے کا نوٹ آئے گا
-  const linked =
-    expense.status === "active" && mine
-      ? await linkedVoucherSource(supabase, mine.madrasaId, expense.id)
-      : null;
-  // مدرسے کا پتہ اپنے عمومی ریکارڈ سے — نہ ہو تو null
-  const madrasaAddress = await getMyMadrasaAddress(supabase);
-  const receiptInfo = await getMyMadrasaReceiptInfo(supabase);
+  if (madrasaRes.data?.name) madrasaName = madrasaRes.data.name as string;
 
   // مرحلہ 40 — تصویر کے لیے وہی قطاریں جو صفحے پر ہیں
   const imageRows: [string, string][] = [
