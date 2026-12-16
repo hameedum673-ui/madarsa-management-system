@@ -39,6 +39,9 @@ const LANGUAGE_ICON_SVG =
 // تھیم 3 — دن/رات کے بٹن کا چاند والا آئکن
 const THEME_ICON_SVG =
   '<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+// پورے نظام میں تلاش کا بٹن (16-12-2026)
+const SEARCH_ICON_SVG =
+  '<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>';
 
 export default function TopBar({
   madrasaName,
@@ -182,6 +185,17 @@ export default function TopBar({
         <div className="hijri">{hijri}</div>
       </div>
       <div className="topbar-actions">
+      <div className="menu-wrap">
+        <Link
+          className="icon-btn"
+          href="/search"
+          aria-label={t(lang, "topbar.search")}
+          title={t(lang, "topbar.search")}
+          onClick={closeMenus}
+        >
+          <span dangerouslySetInnerHTML={{ __html: SEARCH_ICON_SVG }} />
+        </Link>
+      </div>
       <div className="menu-wrap">
         <button
           className="icon-btn"
