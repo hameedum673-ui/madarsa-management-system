@@ -27,6 +27,8 @@ export default function ExpenseForm({
   const router = useRouter();
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  // پہلے سے بجلی منتخب — تنخواہ غلطی سے نہ چن جائے
+  const [category, setCategory] = useState<string>("electricity");
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -65,7 +67,13 @@ export default function ExpenseForm({
 
         <label className="field">
           <span className="field-label">{t(lang, "expense.form.category")}</span>
-          <select className="field-input" name="category" required>
+          <select
+            className="field-input"
+            name="category"
+            required
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+          >
             {MANUAL_EXPENSE_CATEGORIES.map((c) => (
               <option key={c} value={c}>
                 {t(lang, `exp.cat.${c}`)}
@@ -111,6 +119,10 @@ export default function ExpenseForm({
           </select>
         </label>
       </div>
+
+      {category === "salary" ? (
+        <p className="form-error">{t(lang, "expense.form.salary_warn")}</p>
+      ) : null}
 
       <label className="field">
         <span className="field-label">{t(lang, "expense.form.section")}</span>

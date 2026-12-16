@@ -29,11 +29,12 @@ export const EXPENSE_CATEGORIES: ExpenseCategory[] = [
   "other",
 ];
 
-/** دستی خرچ کی مدیں — "تنخواہ" نہیں: تنخواہ کا واؤچر تنخواہ دیتے
- * وقت خود بنتا ہے، دستی اندراج سے دوہرا حساب ہو جاتا تھا۔
- * پرانے تنخواہ واؤچر ویسے ہی دکھتے رہیں گے (مد اور نام موجود ہیں)۔ */
+/** دستی خرچ کی مدیں — "تنخواہ" سمیت (حمید کا فیصلہ 16-12-2026):
+ * کچھ صارف پورے مہینے کی تنخواہ ایک ساتھ یہیں ڈالتے ہیں۔
+ * فارم میں تنبیہ آتی ہے کہ تنخواہ والے صفحے سے دی ہو تو یہاں
+ * نہ ڈالیں، ورنہ دوہرا حساب ہوگا۔ */
 export const MANUAL_EXPENSE_CATEGORIES: ExpenseCategory[] =
-  EXPENSE_CATEGORIES.filter((c) => c !== "salary");
+  EXPENSE_CATEGORIES;
 
 export const EXPENSE_CATEGORY_LABELS: Record<ExpenseCategory, string> = {
   salary: "تنخواہ",
