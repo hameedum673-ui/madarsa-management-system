@@ -1,12 +1,12 @@
 /**
- * مرحلہ 83 — خودکار بیک اپ (Vercel cron — روزانہ صبح 2 بجے UTC)
- * صرف Vercel کرون بلا سکتا ہے: Authorization: Bearer <CRON_SECRET>
- * (Vercel خود یہ ہیڈر بھیجتا ہے)۔ بغیر درست ہیڈر کے 401۔
+ * مرحلہ 83 — خودکار بیک اپ (روزانہ صبح 2 بجے UTC، صبح 7 بجے پاکستان)
+ * Cloudflare پر Supabase pg_cron بلاتا ہے (migration 082)؛ پرانے
+ * Vercel پر اس کا اپنا کرون تھا۔ دونوں یہ ہیڈر بھیجتے ہیں:
+ * Authorization: Bearer <CRON_SECRET>۔ بغیر درست ہیڈر کے 401۔
  * ڈیٹا service-role چابی سے پڑھا جاتا ہے (RLS سے بالاتر) — یہ چابی
- * صرف Vercel کے env میں ہوتی ہے، کوڈ میں کبھی نہیں۔
+ * صرف ہوسٹنگ کے رن ٹائم سیکرٹ میں ہوتی ہے، کوڈ میں کبھی نہیں۔
  * صرف منظور شدہ مالک والے مدرسے — مہمان (ڈیمو) اور خالی یتیم مدرسے نہیں۔
  * ہر مدرسے کی ناکامی دوسرے کو نہیں روکتی۔
- * نوٹ: Vercel میں env لگنے کے بعد دوبارہ ڈیپلائی ضروری ہے۔
  */
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
