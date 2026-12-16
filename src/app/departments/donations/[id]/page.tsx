@@ -45,7 +45,7 @@ export default async function DonationDetailPage({
       <div className="module-view open">
         <div className="page-card">
           <div className="page-head">
-            <BackButton href="/departments/donations" />
+            <BackButton href="/departments/income/funds/new" />
             <h2>{t(lang, "donations.detail_title")}</h2>
           </div>
           <p className="empty-state">{t(lang, "donations.table_missing")}</p>
@@ -116,7 +116,7 @@ export default async function DonationDetailPage({
     <div className="module-view open">
       <div className="page-card">
         <div className="page-head no-print">
-          <BackButton href="/departments/donations" />
+          <BackButton href="/departments/income/funds/new" />
           <h2>{t(lang, "donations.detail_title")}</h2>
           <span className="page-count">{donation.receipt_number}</span>
         </div>

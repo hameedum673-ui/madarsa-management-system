@@ -45,7 +45,7 @@ export default async function ZakatDetailPage({
       <div className="module-view open">
         <div className="page-card">
           <div className="page-head">
-            <BackButton href="/departments/zakat" />
+            <BackButton href="/departments/income/funds/new" />
             <h2>{t(lang, "zakat.detail_title")}</h2>
           </div>
           <p className="empty-state">{t(lang, "zakat.table_missing")}</p>
@@ -116,7 +116,7 @@ export default async function ZakatDetailPage({
     <div className="module-view open">
       <div className="page-card">
         <div className="page-head no-print">
-          <BackButton href="/departments/zakat" />
+          <BackButton href="/departments/income/funds/new" />
           <h2>{t(lang, "zakat.detail_title")}</h2>
           <span className="page-count">{record.receipt_number}</span>
         </div>
