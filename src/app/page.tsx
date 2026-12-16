@@ -467,6 +467,14 @@ export default async function DashboardPage() {
   const classesBanin = allowedSections.has("banin") ? classesBaninRaw : 0;
   const classesBanat = allowedSections.has("banat") ? classesBanatRaw : 0;
 
+  // شعبہ محدود ہو تو کل گنتی بھی صرف اجازت والے شعبے کی ہو
+  // (RPC کل دونوں شعبوں کا دیتا ہے؛ پرانا رستہ پہلے ہی محدود تھا)
+  if (allowedSections.size < 2) {
+    totalStudents = studentsBanin + studentsBanat;
+    totalTeachers = teachersBanin + teachersBanat;
+    classesCountRaw = classesBanin + classesBanat;
+  }
+
   const attendanceToday: {
     present: number;
     total: number;
@@ -554,7 +562,8 @@ export default async function DashboardPage() {
           <a href="/departments/backup">{t(lang, "topbar.backup_open")}</a>
         </p>
       ) : null}
-      {/* حصہ 4 — کارڈ صرف کھلے گروپ کے حساب سے */}
+      {/* چاروں اعداد ہر منظور شدہ صارف کو دکھیں — صرف گنتی ہے،
+          ماڈیول بند ہونے سے کارڈ غائب نہیں ہوگا (16-12-2026) */}
       <StatsRow
         studentsCount={totalStudents}
         teachersCount={totalTeachers}
@@ -566,13 +575,6 @@ export default async function DashboardPage() {
         classesBanin={classesBanin}
         classesBanat={classesBanat}
         attendanceToday={attendanceToday}
-        showStudents={!deniedModules.includes("students")}
-        showTeachers={!deniedModules.includes("teachers")}
-        showClasses={!deniedModules.includes("classes")}
-        showAttendance={
-          !deniedModules.includes("att-students") ||
-          !deniedModules.includes("att-teachers")
-        }
         lang={lang}
       />
       {/* حصہ 4 کی درستگی — مالک کو بھی صارفین/تنخواہوں کے بٹن دکھیں */}
