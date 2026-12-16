@@ -21,18 +21,18 @@ import {
   currentMonthInKarachi,
   formatMonthUrdu,
   isValidMonth,
-  PAYMENT_METHODS,
-  type PaymentMethod,
 } from "@/lib/fees";
 import {
   EXPENSE_CATEGORIES,
   type ExpenseCategory,
 } from "@/lib/expenses";
-import {
-  DONATION_KINDS,
-  type DonationKind,
-} from "@/lib/donations";
 import { getBalanceBefore, isMonthClosed } from "@/lib/monthClosing";
+import {
+  legacyFinanceReport,
+  parseFinanceReport,
+  sectionParam,
+  type FinanceReport,
+} from "@/lib/reportTotals";
 import {
   getMyMadrasa,
   getMyMadrasaName,
@@ -61,9 +61,10 @@ export default async function MonthlyPage({
   const month = isValidMonth(rawMonth) ? rawMonth : currentMonthInKarachi();
 
   const supabase = await createClient();
-  const lang = await getMyLanguage();
   // پرنٹ والے سرنامے کے لیے مدرسے کا نام + اجازت والے شعبے — ایک ساتھ
-  const [madrasaNameRaw, allowedSections, madrasaAddress] = await Promise.all([
+  const [lang, madrasaNameRaw, allowedSections, madrasaAddress] =
+    await Promise.all([
+    getMyLanguage(),
     getMyMadrasaName(supabase),
     getMyAllowedSections(supabase),
     getMyMadrasaAddress(supabase),
@@ -74,209 +75,209 @@ export default async function MonthlyPage({
   const effectiveSections =
     section === "all" ? allowedSections : new Set<SectionId>([section]);
 
-  // رفتار درستی 13-12-2026: دسوں سوال ایک ساتھ — پہلے ایک کے بعد
-  // ایک پوچھے جاتے تھے، اسی لیے یہ صفحہ سست تھا۔ حساب ویسا ہی ہے۔
-  const [
-    { data: feesData, error: feesError },
-    { data: expensesData, error: expensesError },
-    { data: donationsData, error: donationsError },
-    { data: zakatData },
-    { data: ushrData },
-    { data: voidedFeesData },
-    { data: voidedExpensesData },
-    { data: voidedDonationsData },
-    { data: voidedZakatData },
-    { data: voidedUshrData },
-  ] = await Promise.all([
-    fetchAllRows(() =>
-      supabase
-        .from("fee_payments")
-        .select("amount, payment_method, students(section)")
-        .eq("fee_month", month)
-        .eq("status", "active"),
-    ),
-    fetchAllRows(() =>
-      supabase
-        .from("expenses")
-        .select("amount, category, section")
-        .gte("expense_date", `${month}-01`)
-        .lt("expense_date", nextMonthStart(month))
-        .eq("status", "active"),
-    ),
-    fetchAllRows(() =>
-      supabase
-        .from("donations")
-        .select("amount, kind, section")
-        .gte("donation_date", `${month}-01`)
-        .lt("donation_date", nextMonthStart(month))
-        .eq("status", "active"),
-    ),
-    fetchAllRows(() =>
-      supabase
-        .from("zakat_records")
-        .select("kind, amount, section")
-        .gte("record_date", `${month}-01`)
-        .lt("record_date", nextMonthStart(month))
-        .eq("status", "active"),
-    ),
-    fetchAllRows(() =>
-      supabase
-        .from("ushr_records")
-        .select("kind, amount, section")
-        .gte("record_date", `${month}-01`)
-        .lt("record_date", nextMonthStart(month))
-        .eq("status", "active"),
-    ),
-    fetchAllRows(() =>
-      supabase
-        .from("fee_payments")
-        .select("receipt_number, students(section)")
-        .eq("fee_month", month)
-        .eq("status", "voided"),
-    ),
-    fetchAllRows(() =>
-      supabase
-        .from("expenses")
-        .select("voucher_number, section")
-        .gte("expense_date", `${month}-01`)
-        .lt("expense_date", nextMonthStart(month))
-        .eq("status", "voided"),
-    ),
-    fetchAllRows(() =>
-      supabase
-        .from("donations")
-        .select("receipt_number, section")
-        .gte("donation_date", `${month}-01`)
-        .lt("donation_date", nextMonthStart(month))
-        .eq("status", "voided"),
-    ),
-    fetchAllRows(() =>
-      supabase
-        .from("zakat_records")
-        .select("receipt_number, section")
-        .gte("record_date", `${month}-01`)
-        .lt("record_date", nextMonthStart(month))
-        .eq("status", "voided"),
-    ),
-    fetchAllRows(() =>
-      supabase
-        .from("ushr_records")
-        .select("receipt_number, section")
-        .gte("record_date", `${month}-01`)
-        .lt("record_date", nextMonthStart(month))
-        .eq("status", "voided"),
-    ),
-  ]);
-
-  const fees = ((feesData ?? []) as unknown as {
-    amount: number;
-    payment_method: PaymentMethod;
-    students: { section: string } | null;
-  }[]).filter((f) =>
-    effectiveSections.has((f.students?.section ?? "banat") as SectionId),
-  );
-  const expenses = ((expensesData ?? []) as {
-    amount: number;
-    category: ExpenseCategory;
-    section: string;
-  }[]).filter((e) =>
-    effectiveSections.has((e.section ?? "banat") as SectionId),
-  );
-  const donations = ((donationsData ?? []) as {
-    amount: number;
-    kind: DonationKind;
-    section: string;
-  }[]).filter((d) =>
-    effectiveSections.has((d.section ?? "banat") as SectionId),
-  );
-  const zakatRows = ((zakatData ?? []) as {
-    kind: string;
-    amount: number;
-    section: string;
-  }[]).filter((r) =>
-    effectiveSections.has((r.section ?? "banat") as SectionId),
-  );
-  const ushrRows = ((ushrData ?? []) as {
-    kind: string;
-    amount: number;
-    section: string;
-  }[]).filter((r) =>
-    effectiveSections.has((r.section ?? "banat") as SectionId),
-  );
-  const voidedFees = ((voidedFeesData ?? []) as unknown as {
-    receipt_number: string;
-    students: { section: string } | null;
-  }[]).filter((f) =>
-    effectiveSections.has((f.students?.section ?? "banat") as SectionId),
-  );
-  const voidedExpenses = ((voidedExpensesData ?? []) as {
-    voucher_number: string;
-    section: string;
-  }[]).filter((e) =>
-    effectiveSections.has((e.section ?? "banat") as SectionId),
-  );
-  const voidedDonations = ((voidedDonationsData ?? []) as {
-    receipt_number: string;
-    section: string;
-  }[]).filter((d) =>
-    effectiveSections.has((d.section ?? "banat") as SectionId),
-  );
-  const voidedZakat = ((voidedZakatData ?? []) as {
-    receipt_number: string;
-    section: string;
-  }[]).filter((r) =>
-    effectiveSections.has((r.section ?? "banat") as SectionId),
-  );
-  const voidedUshr = ((voidedUshrData ?? []) as {
-    receipt_number: string;
-    section: string;
-  }[]).filter((r) =>
-    effectiveSections.has((r.section ?? "banat") as SectionId),
-  );
-  const voidedNumbers = [
-    ...voidedFees.map((f) => f.receipt_number),
-    ...voidedExpenses.map((e) => e.voucher_number),
-    ...voidedDonations.map((d) => d.receipt_number),
-    ...voidedZakat.map((r) => r.receipt_number),
-    ...voidedUshr.map((r) => r.receipt_number),
-  ].filter(Boolean);
-  // مرحلہ 49 — تقسیم ختم: صرف "وصولی" گنی جاتی ہے
-  const netOf = (rows: { kind: string; amount: number }[]) =>
-    rows
-      .filter((r) => r.kind === "received")
-      .reduce((sum, r) => sum + (r.amount ?? 0), 0);
-
-  const tableMissing =
-    (feesError as { code?: string } | null)?.code === "42P01" ||
-    (expensesError as { code?: string } | null)?.code === "42P01" ||
-    (donationsError as { code?: string } | null)?.code === "42P01";
+  // رفتار (SQL 085): مالی خلاصہ ایک سوال میں — RPC نہ چلے (SQL ابھی
+  // نہیں چلی) یا شکل ٹھیک نہ ہو تو پرانا رستہ ساری قطاریں منگوا کر
+  // وہی عدد بنائے گا۔ فیس fee_month سے، باقی تاریخ سے (پرانا اصول)۔
+  const financeP: Promise<FinanceReport | null> = (async () => {
+    try {
+      const { data, error } = await supabase.rpc("get_finance_report", {
+        p_from: `${month}-01`,
+        p_to: nextMonthStart(month),
+        p_fee_by: "fee_month",
+        p_section: sectionParam(effectiveSections),
+        p_voided: true,
+        p_by_month: false,
+      });
+      if (error) return null;
+      return parseFinanceReport(data);
+    } catch {
+      return null;
+    }
+  })();
 
   // مرحلہ 39 — اس مہینے کی بندش + پچھلا بقیہ (میز نہ ہو تو کھلا مانا جاتا ہے)
   const mine = await getMyMadrasa(supabase);
-  let monthClosed = false;
-  let openingBalance = 0;
-  if (mine) {
-    [monthClosed, openingBalance] = await Promise.all([
-      isMonthClosed(supabase, mine.madrasaId, month),
-      getBalanceBefore(supabase, month, effectiveSections),
+  const [financeRpc, monthClosed, openingBalance] = await Promise.all([
+    financeP,
+    mine ? isMonthClosed(supabase, mine.madrasaId, month) : false,
+    mine ? getBalanceBefore(supabase, month, effectiveSections) : 0,
+  ]);
+
+  let finance = financeRpc;
+  let tableMissing = false;
+  if (!finance) {
+    // پرانا رستہ — دسوں سوال ایک ساتھ، حساب ویسا ہی ہے
+    const [
+      { data: feesData, error: feesError },
+      { data: expensesData, error: expensesError },
+      { data: donationsData, error: donationsError },
+      { data: zakatData },
+      { data: ushrData },
+      { data: voidedFeesData },
+      { data: voidedExpensesData },
+      { data: voidedDonationsData },
+      { data: voidedZakatData },
+      { data: voidedUshrData },
+    ] = await Promise.all([
+      fetchAllRows(() =>
+        supabase
+          .from("fee_payments")
+          .select("amount, students(section)")
+          .eq("fee_month", month)
+          .eq("status", "active"),
+      ),
+      fetchAllRows(() =>
+        supabase
+          .from("expenses")
+          .select("amount, category, section")
+          .gte("expense_date", `${month}-01`)
+          .lt("expense_date", nextMonthStart(month))
+          .eq("status", "active"),
+      ),
+      fetchAllRows(() =>
+        supabase
+          .from("donations")
+          .select("amount, section")
+          .gte("donation_date", `${month}-01`)
+          .lt("donation_date", nextMonthStart(month))
+          .eq("status", "active"),
+      ),
+      fetchAllRows(() =>
+        supabase
+          .from("zakat_records")
+          .select("kind, amount, section")
+          .gte("record_date", `${month}-01`)
+          .lt("record_date", nextMonthStart(month))
+          .eq("status", "active"),
+      ),
+      fetchAllRows(() =>
+        supabase
+          .from("ushr_records")
+          .select("kind, amount, section")
+          .gte("record_date", `${month}-01`)
+          .lt("record_date", nextMonthStart(month))
+          .eq("status", "active"),
+      ),
+      fetchAllRows(() =>
+        supabase
+          .from("fee_payments")
+          .select("receipt_number, students(section)")
+          .eq("fee_month", month)
+          .eq("status", "voided"),
+      ),
+      fetchAllRows(() =>
+        supabase
+          .from("expenses")
+          .select("voucher_number, section")
+          .gte("expense_date", `${month}-01`)
+          .lt("expense_date", nextMonthStart(month))
+          .eq("status", "voided"),
+      ),
+      fetchAllRows(() =>
+        supabase
+          .from("donations")
+          .select("receipt_number, section")
+          .gte("donation_date", `${month}-01`)
+          .lt("donation_date", nextMonthStart(month))
+          .eq("status", "voided"),
+      ),
+      fetchAllRows(() =>
+        supabase
+          .from("zakat_records")
+          .select("receipt_number, section")
+          .gte("record_date", `${month}-01`)
+          .lt("record_date", nextMonthStart(month))
+          .eq("status", "voided"),
+      ),
+      fetchAllRows(() =>
+        supabase
+          .from("ushr_records")
+          .select("receipt_number, section")
+          .gte("record_date", `${month}-01`)
+          .lt("record_date", nextMonthStart(month))
+          .eq("status", "voided"),
+      ),
     ]);
+    const inSection = (section: string | null | undefined) =>
+      effectiveSections.has((section ?? "banat") as SectionId);
+    const fees = ((feesData ?? []) as unknown as {
+      amount: number;
+      students: { section: string } | null;
+    }[]).filter((f) => inSection(f.students?.section));
+    const expenses = ((expensesData ?? []) as {
+      amount: number;
+      category: ExpenseCategory;
+      section: string;
+    }[]).filter((e) => inSection(e.section));
+    const donations = ((donationsData ?? []) as {
+      amount: number;
+      section: string;
+    }[]).filter((d) => inSection(d.section));
+    const zakatRows = ((zakatData ?? []) as {
+      kind: string;
+      amount: number;
+      section: string;
+    }[]).filter((r) => inSection(r.section));
+    const ushrRows = ((ushrData ?? []) as {
+      kind: string;
+      amount: number;
+      section: string;
+    }[]).filter((r) => inSection(r.section));
+    const voidedNumbers = [
+      ...((voidedFeesData ?? []) as unknown as {
+        receipt_number: string;
+        students: { section: string } | null;
+      }[])
+        .filter((f) => inSection(f.students?.section))
+        .map((f) => f.receipt_number),
+      ...((voidedExpensesData ?? []) as {
+        voucher_number: string;
+        section: string;
+      }[])
+        .filter((e) => inSection(e.section))
+        .map((e) => e.voucher_number),
+      ...((voidedDonationsData ?? []) as {
+        receipt_number: string;
+        section: string;
+      }[])
+        .filter((d) => inSection(d.section))
+        .map((d) => d.receipt_number),
+      ...((voidedZakatData ?? []) as {
+        receipt_number: string;
+        section: string;
+      }[])
+        .filter((r) => inSection(r.section))
+        .map((r) => r.receipt_number),
+      ...((voidedUshrData ?? []) as {
+        receipt_number: string;
+        section: string;
+      }[])
+        .filter((r) => inSection(r.section))
+        .map((r) => r.receipt_number),
+    ];
+    tableMissing =
+      (feesError as { code?: string } | null)?.code === "42P01" ||
+      (expensesError as { code?: string } | null)?.code === "42P01" ||
+      (donationsError as { code?: string } | null)?.code === "42P01";
+    finance = legacyFinanceReport({
+      fees,
+      donations,
+      zakat: zakatRows,
+      ushr: ushrRows,
+      expenses,
+      voidedNumbers,
+    });
   }
 
-  const feesTotal = fees.reduce((sum, f) => sum + (f.amount ?? 0), 0);
-  const donationsTotal = donations.reduce(
-    (sum, d) => sum + (d.amount ?? 0),
-    0,
-  );
-  const zakatNet = netOf(zakatRows);
-  const ushrNet = netOf(ushrRows);
+  const feesTotal = finance.feesTotal;
+  const donationsTotal = finance.donationsTotal;
+  const zakatNet = finance.zakatReceived;
+  const ushrNet = finance.ushrReceived;
   const incomeTotal = feesTotal + donationsTotal + zakatNet + ushrNet;
-  const expensesTotal = expenses.reduce((sum, e) => sum + (e.amount ?? 0), 0);
+  const expensesTotal = finance.expensesTotal;
   const balance = incomeTotal - expensesTotal;
-
-  const byCategory = new Map<ExpenseCategory, number>();
-  for (const e of expenses) {
-    byCategory.set(e.category, (byCategory.get(e.category) ?? 0) + e.amount);
-  }
+  const voidedNumbers = finance.voidedNumbers;
+  const byCategory = finance.byCategory;
   const categoryRows = EXPENSE_CATEGORIES.filter(
     (c) => (byCategory.get(c) ?? 0) > 0,
   ).sort((a, b) => (byCategory.get(b) ?? 0) - (byCategory.get(a) ?? 0));
@@ -365,7 +366,7 @@ export default async function MonthlyPage({
                 <span>
                   {t(lang, "common.money", { n: urduNumber(feesTotal) })}
                   {" — "}
-                  {t(lang, "monthly.fees_receipts", { n: urduNumber(fees.length) })}
+                  {t(lang, "monthly.fees_receipts", { n: urduNumber(finance.feesCount) })}
                 </span>
               </div>
               <div className="row">
@@ -373,7 +374,7 @@ export default async function MonthlyPage({
                 <span>
                   {t(lang, "common.money", { n: urduNumber(donationsTotal) })}
                   {" — "}
-                  {t(lang, "monthly.donations_count", { n: urduNumber(donations.length) })}
+                  {t(lang, "monthly.donations_count", { n: urduNumber(finance.donationsCount) })}
                 </span>
               </div>
               <div className="row">
@@ -393,7 +394,7 @@ export default async function MonthlyPage({
                 <span>
                   {t(lang, "common.money", { n: urduNumber(expensesTotal) })}
                   {" — "}
-                  {t(lang, "monthly.expenses_count", { n: urduNumber(expenses.length) })}
+                  {t(lang, "monthly.expenses_count", { n: urduNumber(finance.expensesCount) })}
                 </span>
               </div>
               <div className="row">

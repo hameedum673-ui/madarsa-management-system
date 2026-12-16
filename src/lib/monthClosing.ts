@@ -8,6 +8,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { SectionId } from "@/lib/students";
 import { fetchAllRows } from "@/lib/fetchAll";
+import { sectionParam } from "@/lib/reportTotals";
 
 /** بند مہینے پر دکھائی جانے والی اردو غلطی */
 export const CLOSED_MONTH_ERROR =
@@ -76,6 +77,28 @@ export async function getBalanceBefore(
   // مرحلہ 54 — دی جائے تو فیس صرف انہی شعبوں کی گنی جاتی ہے
   allowedSections?: Set<SectionId>,
 ): Promise<number> {
+  // رفتار (SQL 085): ابتدائی بقیہ ایک سوال میں — RPC نہ چلے (SQL
+  // ابھی نہیں چلی) تو نیچے پرانا رستہ ساری پرانی قطاریں منگوائے گا۔
+  // شعبے نہ دیے گئے ہوں تو پرانا رستہ ہی چلے گا (اصول ویسا ہی رہے)۔
+  if (allowedSections) {
+    try {
+      const { data, error } = await supabase.rpc("get_balance_before", {
+        p_month: month,
+        p_section: sectionParam(allowedSections),
+      });
+      if (!error) {
+        const n =
+          typeof data === "number"
+            ? data
+            : typeof data === "string" && data.trim() !== ""
+              ? Number(data)
+              : NaN;
+        if (Number.isFinite(n)) return n;
+      }
+    } catch {
+      /* پرانا رستہ نیچے ہے */
+    }
+  }
   try {
     // رفتار درستی 13-12-2026: پانچوں سوال ایک ساتھ
     const [

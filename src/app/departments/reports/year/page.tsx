@@ -13,6 +13,7 @@ import { fetchAllRows } from "@/lib/fetchAll";
 import { getMyAllowedSections, getMySectionFilter } from "@/lib/permissions";
 import { getMyMadrasa, getMyMadrasaName, getMyMadrasaAddress } from "@/lib/students";
 import { buildYearSummary, getAllAcademicYears } from "@/lib/academicYears";
+import { parseYearCounts, yearSummaryFromCounts } from "@/lib/reportTotals";
 import { SECTION_IDS, type SectionId } from "@/lib/students";
 import YearReportFilters from "./YearReportFilters";
 import { getMyLanguage } from "@/lib/language";
@@ -25,14 +26,15 @@ export default async function YearReportPage({
   searchParams: Promise<{ year?: string; section?: string }>;
 }) {
   const supabase = await createClient();
-  const [allowedSections, lang, madrasaNameRaw, madrasaAddress] = await Promise.all([
-    getMyAllowedSections(supabase),
-    getMyLanguage(),
-    getMyMadrasaName(supabase),
-    getMyMadrasaAddress(supabase),
-  ]);
+  const [allowedSections, lang, madrasaNameRaw, madrasaAddress, mine] =
+    await Promise.all([
+      getMyAllowedSections(supabase),
+      getMyLanguage(),
+      getMyMadrasaName(supabase),
+      getMyMadrasaAddress(supabase),
+      getMyMadrasa(supabase),
+    ]);
   const madrasaName = madrasaNameRaw ?? t(lang, "app.name");
-  const mine = await getMyMadrasa(supabase);
   const years = mine
     ? await getAllAcademicYears(supabase, mine.madrasaId)
     : [];
@@ -64,33 +66,63 @@ export default async function YearReportPage({
     );
   }
 
-  // گنتی سارے اندراجوں سے — حصوں میں لیں (fetchAllRows)
-  const { data: enrData } = await fetchAllRows(() => {
-    let enrQuery = supabase
-      .from("enrollments")
-      .select("class_name, department, section, status")
-      .eq("madrasa_id", mine.madrasaId)
-      .eq("academic_year_id", year.id);
-    if (section !== "all") {
-      enrQuery = enrQuery.eq("section", section);
+  // رفتار (SQL 085): گنتیاں ایک سوال میں — RPC نہ چلے (SQL ابھی
+  // نہیں چلی) یا شکل ٹھیک نہ ہو تو پرانا رستہ سارے اندراج منگوائے گا۔
+  // حصے کا فلٹر پرانا والا ہی ہے: چنا ہوا حصہ، ورنہ اجازت والا ایک
+  // حصہ، ورنہ دونوں۔
+  const rpcSection =
+    section !== "all"
+      ? section
+      : allowedSections.size < 2
+        ? ([...allowedSections][0] ?? "__none__")
+        : null;
+  let summary = null as ReturnType<typeof buildYearSummary> | null;
+  try {
+    const { data, error } = await supabase.rpc("get_year_report_counts", {
+      p_year_id: year.id,
+      p_section: rpcSection,
+    });
+    if (!error) {
+      const counts = parseYearCounts(data);
+      if (counts) {
+        summary = yearSummaryFromCounts(
+          counts,
+          t(lang, "att.report.no_class"),
+        );
+      }
     }
-    if (allowedSections.size < 2) {
-      enrQuery = enrQuery.eq(
-        "section",
-        [...allowedSections][0] ?? "__none__",
-      );
-    }
-    return enrQuery;
-  });
-  const summary = buildYearSummary(
-    (enrData ?? []) as {
-      class_name: string | null;
-      department: string;
-      section: string;
-      status: string;
-    }[],
-    t(lang, "att.report.no_class"),
-  );
+  } catch {
+    summary = null;
+  }
+  if (!summary) {
+    // پرانا رستہ — گنتی سارے اندراجوں سے، حصوں میں لیں (fetchAllRows)
+    const { data: enrData } = await fetchAllRows(() => {
+      let enrQuery = supabase
+        .from("enrollments")
+        .select("class_name, department, section, status")
+        .eq("madrasa_id", mine.madrasaId)
+        .eq("academic_year_id", year.id);
+      if (section !== "all") {
+        enrQuery = enrQuery.eq("section", section);
+      }
+      if (allowedSections.size < 2) {
+        enrQuery = enrQuery.eq(
+          "section",
+          [...allowedSections][0] ?? "__none__",
+        );
+      }
+      return enrQuery;
+    });
+    summary = buildYearSummary(
+      (enrData ?? []) as {
+        class_name: string | null;
+        department: string;
+        section: string;
+        status: string;
+      }[],
+      t(lang, "att.report.no_class"),
+    );
+  }
 
   return (
     <div className="module-view open">

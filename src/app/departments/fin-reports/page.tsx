@@ -23,22 +23,21 @@ import {
   getMySectionFilter,
 } from "@/lib/permissions";
 import { todayInKarachi } from "@/lib/attendance";
-import {
-  currentMonthInKarachi,
-  PAYMENT_METHODS,
-  type PaymentMethod,
-} from "@/lib/fees";
+import { currentMonthInKarachi } from "@/lib/fees";
 import {
   EXPENSE_CATEGORIES,
   type ExpenseCategory,
 } from "@/lib/expenses";
-import {
-  DONATION_KINDS,
-  type DonationKind,
-} from "@/lib/donations";
 import { t } from "@/i18n/dictionary";
 import { getMyLanguage } from "@/lib/language";
 import { urduDateFromDate, urduNumber } from "@/lib/urduFormat";
+import {
+  legacyFinanceReport,
+  nextDay,
+  parseFinanceReport,
+  sectionParam,
+  type FinanceReport,
+} from "@/lib/reportTotals";
 
 function formatDate(value: string | null): string {
   if (!value) return "—";
@@ -57,7 +56,6 @@ export default async function FinReportsPage({
   searchParams: Promise<{ from?: string; to?: string; section?: string }>;
 }) {
   const params = await searchParams;
-  const lang = await getMyLanguage();
   const today = todayInKarachi();
   const defaultFrom = `${currentMonthInKarachi()}-01`;
   const rawFrom = params.from ?? defaultFrom;
@@ -67,7 +65,9 @@ export default async function FinReportsPage({
 
   const supabase = await createClient();
   // پرنٹ والے سرنامے کے لیے مدرسے کا نام + اجازت والے شعبے — ایک ساتھ
-  const [madrasaNameRaw, allowedSections, madrasaAddress] = await Promise.all([
+  const [lang, madrasaNameRaw, allowedSections, madrasaAddress] =
+    await Promise.all([
+    getMyLanguage(),
     getMyMadrasaName(supabase),
     getMyAllowedSections(supabase),
     getMyMadrasaAddress(supabase),
@@ -78,119 +78,127 @@ export default async function FinReportsPage({
   const effectiveSections =
     section === "all" ? allowedSections : new Set<SectionId>([section]);
 
-  // رفتار درستی 13-12-2026: پانچوں سوال ایک ساتھ
-  const [
-    { data: feesData, error: feesError },
-    { data: expensesData, error: expensesError },
-    { data: donationsData, error: donationsError },
-    { data: zakatData, error: zakatError },
-    { data: ushrData },
-  ] = await Promise.all([
-    fetchAllRows(() =>
-      supabase
-        .from("fee_payments")
-        .select("amount, payment_method, students(section)")
-        .gte("payment_date", from)
-        .lte("payment_date", to)
-        .eq("status", "active"),
-    ),
-    fetchAllRows(() =>
-      supabase
-        .from("expenses")
-        .select("amount, category, section")
-        .gte("expense_date", from)
-        .lte("expense_date", to)
-        .eq("status", "active"),
-    ),
-    fetchAllRows(() =>
-      supabase
-        .from("donations")
-        .select("amount, kind, section")
-        .gte("donation_date", from)
-        .lte("donation_date", to)
-        .eq("status", "active"),
-    ),
-    fetchAllRows(() =>
-      supabase
-        .from("zakat_records")
-        .select("amount, kind, section")
-        .gte("record_date", from)
-        .lte("record_date", to)
-        .eq("status", "active"),
-    ),
-    fetchAllRows(() =>
-      supabase
-        .from("ushr_records")
-        .select("amount, kind, section")
-        .gte("record_date", from)
-        .lte("record_date", to)
-        .eq("status", "active"),
-    ),
-  ]);
+  // رفتار (SQL 085): مالی خلاصہ ایک سوال میں — RPC نہ چلے (SQL ابھی
+  // نہیں چلی) یا شکل ٹھیک نہ ہو تو پرانا رستہ ساری قطاریں منگوا کر
+  // وہی عدد بنائے گا۔ اس صفحے پر فیس ادائیگی کی تاریخ سے گنی جاتی
+  // ہے (payment_date) — پرانا اصول ویسا ہی ہے؛ آخری تاریخ شامل رکھنے
+  // کے لیے RPC کو اگلا دن دیا جاتا ہے۔
+  let finance: FinanceReport | null = null;
+  let tableMissing = false;
+  try {
+    const { data, error } = await supabase.rpc("get_finance_report", {
+      p_from: from,
+      p_to: nextDay(to),
+      p_fee_by: "payment_date",
+      p_section: sectionParam(effectiveSections),
+      p_voided: false,
+      p_by_month: false,
+    });
+    if (!error) finance = parseFinanceReport(data);
+  } catch {
+    finance = null;
+  }
+  if (!finance) {
+    // پرانا رستہ — پانچوں سوال ایک ساتھ، حساب ویسا ہی ہے
+    const [
+      { data: feesData, error: feesError },
+      { data: expensesData, error: expensesError },
+      { data: donationsData, error: donationsError },
+      { data: zakatData, error: zakatError },
+      { data: ushrData },
+    ] = await Promise.all([
+      fetchAllRows(() =>
+        supabase
+          .from("fee_payments")
+          .select("amount, students(section)")
+          .gte("payment_date", from)
+          .lte("payment_date", to)
+          .eq("status", "active"),
+      ),
+      fetchAllRows(() =>
+        supabase
+          .from("expenses")
+          .select("amount, category, section")
+          .gte("expense_date", from)
+          .lte("expense_date", to)
+          .eq("status", "active"),
+      ),
+      fetchAllRows(() =>
+        supabase
+          .from("donations")
+          .select("amount, section")
+          .gte("donation_date", from)
+          .lte("donation_date", to)
+          .eq("status", "active"),
+      ),
+      fetchAllRows(() =>
+        supabase
+          .from("zakat_records")
+          .select("amount, kind, section")
+          .gte("record_date", from)
+          .lte("record_date", to)
+          .eq("status", "active"),
+      ),
+      fetchAllRows(() =>
+        supabase
+          .from("ushr_records")
+          .select("amount, kind, section")
+          .gte("record_date", from)
+          .lte("record_date", to)
+          .eq("status", "active"),
+      ),
+    ]);
+    const inSection = (section: string | null | undefined) =>
+      effectiveSections.has((section ?? "banat") as SectionId);
+    const fees = ((feesData ?? []) as unknown as {
+      amount: number;
+      students: { section: string } | null;
+    }[]).filter((f) => inSection(f.students?.section));
+    const expenses = ((expensesData ?? []) as {
+      amount: number;
+      category: ExpenseCategory;
+      section: string;
+    }[]).filter((e) => inSection(e.section));
+    const donations = ((donationsData ?? []) as {
+      amount: number;
+      section: string;
+    }[]).filter((d) => inSection(d.section));
+    const zakat = ((zakatData ?? []) as {
+      amount: number;
+      kind: string;
+      section: string;
+    }[]).filter((r) => inSection(r.section));
+    const ushr = ((ushrData ?? []) as {
+      amount: number;
+      kind: string;
+      section: string;
+    }[]).filter((r) => inSection(r.section));
+    tableMissing =
+      (feesError as { code?: string } | null)?.code === "42P01" ||
+      (expensesError as { code?: string } | null)?.code === "42P01" ||
+      (donationsError as { code?: string } | null)?.code === "42P01" ||
+      (zakatError as { code?: string } | null)?.code === "42P01";
+    finance = legacyFinanceReport({
+      fees,
+      donations,
+      zakat,
+      ushr,
+      expenses,
+      voidedNumbers: [],
+    });
+  }
 
-  const fees = ((feesData ?? []) as unknown as {
-    amount: number;
-    payment_method: PaymentMethod;
-    students: { section: string } | null;
-  }[]).filter((f) =>
-    effectiveSections.has((f.students?.section ?? "banat") as SectionId),
-  );
-  const expenses = ((expensesData ?? []) as {
-    amount: number;
-    category: ExpenseCategory;
-    section: string;
-  }[]).filter((e) =>
-    effectiveSections.has((e.section ?? "banat") as SectionId),
-  );
-  const donations = ((donationsData ?? []) as {
-    amount: number;
-    kind: DonationKind;
-    section: string;
-  }[]).filter((d) =>
-    effectiveSections.has((d.section ?? "banat") as SectionId),
-  );
-  const zakat = ((zakatData ?? []) as {
-    amount: number;
-    kind: "received" | "distributed";
-    section: string;
-  }[]).filter((r) =>
-    effectiveSections.has((r.section ?? "banat") as SectionId),
-  );
-  const ushr = ((ushrData ?? []) as {
-    amount: number;
-    kind: "received" | "distributed";
-    section: string;
-  }[]).filter((r) =>
-    effectiveSections.has((r.section ?? "banat") as SectionId),
-  );
-
-  const tableMissing =
-    (feesError as { code?: string } | null)?.code === "42P01" ||
-    (expensesError as { code?: string } | null)?.code === "42P01" ||
-    (donationsError as { code?: string } | null)?.code === "42P01" ||
-    (zakatError as { code?: string } | null)?.code === "42P01";
-
-  const feesTotal = fees.reduce((sum, f) => sum + (f.amount ?? 0), 0);
-  const donationsTotal = donations.reduce(
-    (sum, d) => sum + (d.amount ?? 0),
-    0,
-  );
+  const feesTotal = finance.feesTotal;
+  const donationsTotal = finance.donationsTotal;
   // مرحلہ 49 — تقسیم ختم: صرف "وصولی" گنی جاتی ہے
-  const zakatReceived = zakat
-    .filter((z) => z.kind === "received")
-    .reduce((sum, z) => sum + (z.amount ?? 0), 0);
-  const ushrReceived = ushr
-    .filter((u) => u.kind === "received")
-    .reduce((sum, u) => sum + (u.amount ?? 0), 0);
+  const zakatReceived = finance.zakatReceived;
+  const ushrReceived = finance.ushrReceived;
   const incomeTotal =
     feesTotal + donationsTotal + zakatReceived + ushrReceived;
-  const expensesTotal = expenses.reduce((sum, e) => sum + (e.amount ?? 0), 0);
+  const expensesTotal = finance.expensesTotal;
   const balance = incomeTotal - expensesTotal;
 
-  const byCategory = new Map<ExpenseCategory, number>();
-  for (const e of expenses) {
-    byCategory.set(e.category, (byCategory.get(e.category) ?? 0) + e.amount);
-  }
+  const byCategory = finance.byCategory;
   const categoryRows = EXPENSE_CATEGORIES.filter(
     (c) => (byCategory.get(c) ?? 0) > 0,
   ).sort((a, b) => (byCategory.get(b) ?? 0) - (byCategory.get(a) ?? 0));
@@ -280,7 +288,7 @@ export default async function FinReportsPage({
                     n: urduNumber(feesTotal),
                   })}
                   {" — "}
-                  {urduNumber(fees.length)}{" "}
+                  {urduNumber(finance.feesCount)}{" "}
                   {t(lang, "finreports.receipts")}
                 </span>
               </div>
@@ -291,7 +299,7 @@ export default async function FinReportsPage({
                     n: urduNumber(donationsTotal),
                   })}
                   {" — "}
-                  {urduNumber(donations.length)}{" "}
+                  {urduNumber(finance.donationsCount)}{" "}
                   {t(lang, "finreports.donations")}
                 </span>
               </div>
@@ -326,7 +334,7 @@ export default async function FinReportsPage({
                     n: urduNumber(expensesTotal),
                   })}
                   {" — "}
-                  {urduNumber(expenses.length)}{" "}
+                  {urduNumber(finance.expensesCount)}{" "}
                   {t(lang, "finreports.expenses")}
                 </span>
               </div>
