@@ -66,6 +66,11 @@ export interface FinanceMonthTotals {
   expenses: number;
 }
 
+/** رپورٹس صفحے پر تازہ ترین امتحان — اس سے زیادہ نہیں دکھتے (1102) */
+export const REPORT_EXAMS_LIMIT = 10;
+/** منسوخ نمبر دکھانے کی حد — کل گنتی الگ آتی ہے (1102) */
+export const VOIDED_NUMBERS_LIMIT = 50;
+
 export interface FinanceReport {
   feesTotal: number;
   feesCount: number;
@@ -77,8 +82,10 @@ export interface FinanceReport {
   expensesCount: number;
   /** خرچ کی مد وار رقم (صرف وہ مدیں جن میں خرچ ہوا) */
   byCategory: Map<string, number>;
-  /** منسوخ رسید/واؤچر نمبر (ترتیب: فیس، اخراجات، عطیات، زکوٰۃ، عشر) */
+  /** منسوخ رسید/واؤچر نمبر، پہلے 50 (ترتیب: فیس، اخراجات، عطیات، زکوٰۃ، عشر) */
   voidedNumbers: string[];
+  /** منسوخ نمبروں کی کل گنتی (دکھائے گئے 50 سے زیادہ ہو سکتے ہیں) */
+  voidedTotal: number;
   /** مہینہ وار مجموعے، کلید "2026-12" (صرف سالانہ صفحے کے لیے) */
   byMonth: Map<string, FinanceMonthTotals>;
 }
@@ -116,10 +123,17 @@ export function parseFinanceReport(data: unknown): FinanceReport | null {
     if (total === undefined) return null;
     byCategory.set(row.category, total);
   }
+  // صرف پہلے 50 رکھیں — باقی صرف گنے جاتے ہیں، صفحے پر نہیں آتے
   const voidedNumbers: string[] = [];
+  let voidedTotal = 0;
   for (const n of data.voided_numbers) {
-    if (typeof n !== "string") return null;
-    if (n) voidedNumbers.push(n);
+    if (typeof n !== "string") {
+      if (voidedNumbers.length < VOIDED_NUMBERS_LIMIT) return null;
+      continue;
+    }
+    if (!n) continue;
+    voidedTotal += 1;
+    if (voidedNumbers.length < VOIDED_NUMBERS_LIMIT) voidedNumbers.push(n);
   }
   const byMonth = new Map<string, FinanceMonthTotals>();
   for (const row of data.by_month) {
@@ -151,6 +165,7 @@ export function parseFinanceReport(data: unknown): FinanceReport | null {
     expensesCount,
     byCategory,
     voidedNumbers,
+    voidedTotal,
     byMonth,
   };
 }
@@ -222,7 +237,10 @@ export function legacyFinanceReport(rows: FinanceLegacyRows): FinanceReport {
     expensesTotal: sum(rows.expenses),
     expensesCount: rows.expenses.length,
     byCategory,
-    voidedNumbers: rows.voidedNumbers.filter(Boolean),
+    voidedNumbers: rows.voidedNumbers
+      .filter(Boolean)
+      .slice(0, VOIDED_NUMBERS_LIMIT),
+    voidedTotal: rows.voidedNumbers.filter(Boolean).length,
     byMonth,
   };
 }
@@ -248,12 +266,15 @@ export interface ReportsSummary {
   staffActive: number;
   attStudents: AttendanceCounts;
   attTeachers: AttendanceCounts;
+  /** تازہ ترین امتحان، زیادہ سے زیادہ 10 */
   exams: {
     id: string;
     name: string;
     exam_date: string;
     participants: number;
   }[];
+  /** امتحانوں کی کل گنتی (دکھائے گئے 10 سے زیادہ ہو سکتے ہیں) */
+  examsTotal: number;
   noticesActive: number;
   documentsTotal: number;
   documentsExpired: number;
@@ -295,8 +316,11 @@ export function strengthFromCounts(
   for (const dept of departmentOrder) {
     const classes = byDept.get(dept);
     if (!classes || classes.size === 0) continue;
+    // سادہ موازنہ — localeCompare کا Intl کولیشن 10ms حد میں بھاری ہے
     const deptRows = [...classes.values()]
-      .sort((a, b) => a.className.localeCompare(b.className, "ur"))
+      .sort((a, b) =>
+        a.className < b.className ? -1 : a.className > b.className ? 1 : 0,
+      )
       .map((r) => ({ department: dept, ...r }));
     departments.push({
       department: dept,
@@ -390,8 +414,9 @@ export function parseReportsSummary(
       count,
     });
   }
+  // صرف تازہ ترین 10 جانچ کر رکھیں — باقی صرف گنتی میں آتے ہیں
   const exams: ReportsSummary["exams"] = [];
-  for (const row of data.exams) {
+  for (const row of data.exams.slice(0, REPORT_EXAMS_LIMIT)) {
     if (
       !isRecord(row) ||
       typeof row.id !== "string" ||
@@ -420,6 +445,7 @@ export function parseReportsSummary(
     attStudents,
     attTeachers,
     exams,
+    examsTotal: data.exams.length,
     noticesActive,
     documentsTotal,
     documentsExpired,
@@ -445,6 +471,8 @@ export interface ReportsLegacyRows {
   documents: { status: string; expiry_date: string | null }[];
   schedule: FeeScheduleEntry[];
   paidStudentIds: Set<string>;
+  /** امتحانوں کی کل گنتی — قطاریں صرف تازہ ترین 10 ہوں تو یہ دیں */
+  examsTotal?: number;
   today: string;
   departmentOrder: readonly string[];
 }
@@ -501,12 +529,13 @@ export function legacyReportsSummary(
     staffActive: countStatus(rows.staff, "active"),
     attStudents: attendance(rows.attStudents),
     attTeachers: attendance(rows.attTeachers),
-    exams: rows.exams.map((e) => ({
+    exams: rows.exams.slice(0, REPORT_EXAMS_LIMIT).map((e) => ({
       id: e.id,
       name: e.name,
       exam_date: e.exam_date,
       participants: participantsByExam.get(e.id)?.size ?? 0,
     })),
+    examsTotal: rows.examsTotal ?? rows.exams.length,
     noticesActive: countStatus(rows.notices, "active"),
     documentsTotal: rows.documents.length,
     documentsExpired: rows.documents.filter(

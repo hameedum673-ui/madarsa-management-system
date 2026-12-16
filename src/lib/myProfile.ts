@@ -31,11 +31,21 @@ export const getMyProfile = cache(async (): Promise<MyProfile | null> => {
       data: { user },
     } = await supabase.auth.getUser();
     if (!user) return null;
-    const { data } = await supabase
+    let { data, error } = await supabase
       .from("profiles")
       .select("madrasa_id, role, language")
       .eq("id", user.id)
       .maybeSingle();
+    if (error) {
+      // language والا خانہ نہ ہو (پرانی migration) تو اس کے بغیر لیں —
+      // مدرسہ اور کردار پھر بھی مل جائیں، شناخت نہ رکے۔
+      const retry = await supabase
+        .from("profiles")
+        .select("madrasa_id, role")
+        .eq("id", user.id)
+        .maybeSingle();
+      data = retry.data as typeof data;
+    }
     const p = data as {
       madrasa_id?: string | null;
       role?: string | null;

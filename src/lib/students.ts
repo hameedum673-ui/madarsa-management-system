@@ -101,14 +101,22 @@ export const getMyMadrasa = cache(
  * کال کرنے والا پتہ کی لائن چھپا دے، کسی اور کا پتہ کبھی نہ دکھائے۔
  */
 export const getMyMadrasaAddress = cache(
-  async (supabase: ServerClient): Promise<string | null> => {
+  async (
+    supabase: ServerClient,
+    // معلوم مدرسہ شناخت دی جائے تو شناخت والا سوال دوبارہ نہیں لگتا؛
+    // null کا مطلب ہے معلوم ہے کہ مدرسہ نہیں — تب بھی سوال نہیں۔
+    knownMadrasaId?: string | null,
+  ): Promise<string | null> => {
     try {
-      const mine = await getMyMadrasa(supabase);
-      if (!mine) return null;
+      const madrasaId =
+        knownMadrasaId !== undefined
+          ? knownMadrasaId
+          : (await getMyMadrasa(supabase))?.madrasaId;
+      if (!madrasaId) return null;
       const { data, error } = await supabase
         .from("madrasa_profile")
         .select("address")
-        .eq("madrasa_id", mine.madrasaId)
+        .eq("madrasa_id", madrasaId)
         .maybeSingle();
       if (error || !data) return null;
       const address = (data.address as string | undefined)?.trim();
@@ -124,14 +132,20 @@ export const getMyMadrasaAddress = cache(
  * نام نہ ملے تو null — کال کرنے والا نظام کا نام دکھا دے۔
  */
 export const getMyMadrasaName = cache(
-  async (supabase: ServerClient): Promise<string | null> => {
+  async (
+    supabase: ServerClient,
+    knownMadrasaId?: string | null,
+  ): Promise<string | null> => {
     try {
-      const mine = await getMyMadrasa(supabase);
-      if (!mine) return null;
+      const madrasaId =
+        knownMadrasaId !== undefined
+          ? knownMadrasaId
+          : (await getMyMadrasa(supabase))?.madrasaId;
+      if (!madrasaId) return null;
       const { data, error } = await supabase
         .from("madrasas")
         .select("name")
-        .eq("id", mine.madrasaId)
+        .eq("id", madrasaId)
         .maybeSingle();
       if (error || !data) return null;
       const name = (data.name as string | undefined)?.trim();

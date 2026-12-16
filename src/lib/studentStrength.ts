@@ -60,8 +60,9 @@ export function studentStrength(
   for (const dept of departmentOrder) {
     const classes = byDept.get(dept);
     if (!classes || classes.size === 0) continue;
+    // سادہ موازنہ — localeCompare کا Intl کولیشن 10ms حد میں بھاری ہے
     const rows = [...classes.values()].sort((a, b) =>
-      a.className.localeCompare(b.className, "ur"),
+      a.className < b.className ? -1 : a.className > b.className ? 1 : 0,
     );
     departments.push({
       department: dept,

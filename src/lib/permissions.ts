@@ -9,6 +9,7 @@ import { cache } from "react";
 import { GROUPS } from "@/data/departments";
 import { SECTION_IDS, type SectionId } from "@/lib/students";
 import { isAppAdmin, isMadrasaOwner } from "@/lib/approval";
+import { getMyProfile } from "@/lib/myProfile";
 import type { createClient } from "@/lib/supabase/server";
 
 type ServerClient = Awaited<ReturnType<typeof createClient>>;
@@ -46,15 +47,25 @@ const getMyAllowedSectionsCached = cache(
   async (supabase: ServerClient): Promise<Set<SectionId>> => {
     const all = new Set<SectionId>(SECTION_IDS);
     try {
-      if (await isAppAdmin(supabase)) return all;
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user?.email) return all;
+      // کردار + ای میل ایک ہی شناخت والے سوال سے (getMyProfile) —
+      // isAppAdmin اور auth والا الگ چکر نہیں لگتا۔ اصول وہی ہے:
+      // super_admin یا ای میل نہ ہو تو دونوں شعبے۔
+      const profile = await getMyProfile();
+      if (profile?.role === "super_admin") return all;
+      let email = profile?.email ?? null;
+      if (!profile) {
+        // شناخت والا سوال ناکام ہو تو پرانا رستہ — ای میل auth سے،
+        // تاکہ بند شعبہ غلطی کی حالت میں بھی کھل نہ جائے۔
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+        email = user?.email ?? null;
+      }
+      if (!email) return all;
       const { data, error } = await supabase
         .from("user_sections")
         .select("section, allowed")
-        .eq("user_email", user.email.toLowerCase());
+        .eq("user_email", email.toLowerCase());
       if (error) {
         // جانچ ناکام — مالک کو دونوں، باقی کو کوئی شعبہ نہیں
         return (await isMadrasaOwner(supabase))

@@ -12,19 +12,14 @@ import AutoFilterForm from "@/components/AutoFilterForm";
 import PrintButton from "@/components/PrintButton";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/fetchAll";
-import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
 import {
   SECTION_IDS,
   SECTION_LABELS,
-  getMyMadrasaName,
-  getMyMadrasaAddress,
   type SectionId,
 } from "@/lib/students";
-import {
-  getMyAllowedSections,
-  getMySectionFilter,
-} from "@/lib/permissions";
+import { getMySectionFilter } from "@/lib/permissions";
+import { getReportIdentity } from "@/lib/reportIdentity";
 import { formatMonthUrdu } from "@/lib/fees";
 import {
   EXPENSE_CATEGORIES,
@@ -67,14 +62,9 @@ export default async function YearlyPage({
   const year = isValidYear(rawYear) ? rawYear : currentYearInKarachi();
 
   const supabase = await createClient();
-  // پرنٹ والے سرنامے کے لیے مدرسے کا نام + اجازت والے شعبے — ایک ساتھ
-  const [lang, madrasaNameRaw, allowedSections, madrasaAddress] =
-    await Promise.all([
-    getMyLanguage(),
-    getMyMadrasaName(supabase),
-    getMyAllowedSections(supabase),
-    getMyMadrasaAddress(supabase),
-  ]);
+  // شناخت ایک بار — زبان، نام، اجازت والے شعبے، پتہ (1102 درستی)
+  const { lang, madrasaNameRaw, allowedSections, madrasaAddress } =
+    await getReportIdentity(supabase);
   const madrasaName = madrasaNameRaw ?? t(lang, "app.name");
   // مرحلہ 55 — چنا ہوا شعبہ (بنین / بنات / سب)
   const section = getMySectionFilter(allowedSections, params.section);
@@ -455,6 +445,14 @@ export default async function YearlyPage({
               <>
                 <h3 className="form-section-title">{t(lang, "monthly.voided_title")}</h3>
                 <p className="sub">{voidedNumbers.join("، ")}</p>
+                {finance.voidedTotal > voidedNumbers.length && (
+                  <p className="sub">
+                    {t(lang, "common.list_capped", {
+                      total: finance.voidedTotal,
+                      shown: voidedNumbers.length,
+                    })}
+                  </p>
+                )}
                 <p className="sub">{t(lang, "monthly.voided_note")}</p>
               </>
             )}

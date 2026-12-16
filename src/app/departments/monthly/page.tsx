@@ -11,12 +11,9 @@ import AutoFilterForm from "@/components/AutoFilterForm";
 import PrintButton from "@/components/PrintButton";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/fetchAll";
-import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
-import {
-  getMyAllowedSections,
-  getMySectionFilter,
-} from "@/lib/permissions";
+import { getMySectionFilter } from "@/lib/permissions";
+import { getReportIdentity } from "@/lib/reportIdentity";
 import {
   currentMonthInKarachi,
   formatMonthUrdu,
@@ -34,9 +31,6 @@ import {
   type FinanceReport,
 } from "@/lib/reportTotals";
 import {
-  getMyMadrasa,
-  getMyMadrasaName,
-  getMyMadrasaAddress,
   SECTION_IDS,
   SECTION_LABELS,
   type SectionId,
@@ -61,14 +55,9 @@ export default async function MonthlyPage({
   const month = isValidMonth(rawMonth) ? rawMonth : currentMonthInKarachi();
 
   const supabase = await createClient();
-  // پرنٹ والے سرنامے کے لیے مدرسے کا نام + اجازت والے شعبے — ایک ساتھ
-  const [lang, madrasaNameRaw, allowedSections, madrasaAddress] =
-    await Promise.all([
-    getMyLanguage(),
-    getMyMadrasaName(supabase),
-    getMyAllowedSections(supabase),
-    getMyMadrasaAddress(supabase),
-  ]);
+  // شناخت ایک بار — زبان، نام، اجازت والے شعبے، پتہ (1102 درستی)
+  const { lang, madrasaNameRaw, allowedSections, madrasaAddress, madrasaId } =
+    await getReportIdentity(supabase);
   const madrasaName = madrasaNameRaw ?? t(lang, "app.name");
   // مرحلہ 55 — چنا ہوا شعبہ (بنین / بنات / سب)
   const section = getMySectionFilter(allowedSections, params.section);
@@ -96,11 +85,12 @@ export default async function MonthlyPage({
   })();
 
   // مرحلہ 39 — اس مہینے کی بندش + پچھلا بقیہ (میز نہ ہو تو کھلا مانا جاتا ہے)
-  const mine = await getMyMadrasa(supabase);
+  // مالی RPC اور بقیے والا RPC الگ الگ ہیں — ایک ناکام ہو تو پرانا
+  // رستہ صرف اسی حصے کا چلتا ہے، دوسرے کا نہیں۔
   const [financeRpc, monthClosed, openingBalance] = await Promise.all([
     financeP,
-    mine ? isMonthClosed(supabase, mine.madrasaId, month) : false,
-    mine ? getBalanceBefore(supabase, month, effectiveSections) : 0,
+    madrasaId ? isMonthClosed(supabase, madrasaId, month) : false,
+    madrasaId ? getBalanceBefore(supabase, month, effectiveSections) : 0,
   ]);
 
   let finance = financeRpc;
@@ -413,6 +403,14 @@ export default async function MonthlyPage({
               <>
                 <h3 className="form-section-title">{t(lang, "monthly.voided_title")}</h3>
                 <p className="sub">{voidedNumbers.join("، ")}</p>
+                {finance.voidedTotal > voidedNumbers.length && (
+                  <p className="sub">
+                    {t(lang, "common.list_capped", {
+                      total: finance.voidedTotal,
+                      shown: voidedNumbers.length,
+                    })}
+                  </p>
+                )}
                 <p className="sub">{t(lang, "monthly.voided_note")}</p>
               </>
             )}
