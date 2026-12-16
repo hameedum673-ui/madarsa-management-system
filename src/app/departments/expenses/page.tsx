@@ -14,7 +14,8 @@ import { fetchAllRows } from "@/lib/fetchAll";
 import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
 import { getMyAllowedSections, getMySectionFilter } from "@/lib/permissions";
-import { SECTION_IDS, type SectionId } from "@/lib/students";
+import { SECTION_IDS, getMyMadrasa, type SectionId } from "@/lib/students";
+import { linkedVoucherSources } from "@/lib/linkedVoucher";
 import { parsePage, pageRange, pageCount } from "@/lib/pagination";
 import Pagination from "@/components/Pagination";
 import {
@@ -94,6 +95,15 @@ export default async function ExpensesPage({
     if (sectionEq) totalQuery = totalQuery.eq("section", sectionEq);
     return totalQuery;
   });
+  // منسلک واؤچر (تنخواہ/پیشگی/وظائف/طلبہ اخراجات) — فہرست میں نوٹ آئے گا
+  const mine = await getMyMadrasa(supabase);
+  const linkedSources = mine
+    ? await linkedVoucherSources(
+        supabase,
+        mine.madrasaId,
+        expenses.filter((e) => e.status === "active").map((e) => e.id),
+      )
+    : new Map();
   const totalSpent = (totalData ?? []).reduce(
     (sum, r) => sum + ((r as { amount: number }).amount ?? 0),
     0,
@@ -177,6 +187,11 @@ export default async function ExpensesPage({
                       <Link href={`/departments/expenses/${e.id}`}>
                         {e.title}
                       </Link>
+                      {linkedSources.has(e.id) ? (
+                        <div className="sub">
+                          {t(lang, `exp.linked.${linkedSources.get(e.id)}`)}
+                        </div>
+                      ) : null}
                     </td>
                     <td>{t(lang, `exp.cat.${e.category}`)}</td>
                     <td>{t(lang, `section.${(e.section ?? "banat") as SectionId}`)}</td>

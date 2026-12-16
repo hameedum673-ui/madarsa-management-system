@@ -18,6 +18,7 @@ import SaveSlipImageButton, {
 } from "@/components/SaveSlipImageButton";
 import { expenseVoucherMessage, whatsappShareLink } from "@/lib/whatsapp";
 import { urduDateFromDate, urduNumber } from "@/lib/urduFormat";
+import { linkedVoucherSource } from "@/lib/linkedVoucher";
 
 function formatDate(value: string | null): string {
   if (!value) return "—";
@@ -74,6 +75,11 @@ export default async function ExpenseDetailPage({
       .single();
     if (madrasa?.name) madrasaName = madrasa.name as string;
   }
+  // منسلک واؤچر ہو تو منسوخی کا بٹن نہیں، اصل صفحے کا نوٹ آئے گا
+  const linked =
+    expense.status === "active" && mine
+      ? await linkedVoucherSource(supabase, mine.madrasaId, expense.id)
+      : null;
   // مدرسے کا پتہ اپنے عمومی ریکارڈ سے — نہ ہو تو null
   const madrasaAddress = await getMyMadrasaAddress(supabase);
   const receiptInfo = await getMyMadrasaReceiptInfo(supabase);
@@ -210,8 +216,13 @@ export default async function ExpenseDetailPage({
               {t(lang, "schedule.whatsapp_send")}
             </a>
           ) : null}
-          {expense.status === "active" ? <VoidButton id={expense.id} lang={lang} /> : null}
+          {expense.status === "active" && !linked ? (
+            <VoidButton id={expense.id} lang={lang} />
+          ) : null}
         </div>
+        {linked ? (
+          <p className="sub no-print">{t(lang, `exp.linked.${linked}`)}</p>
+        ) : null}
       </div>
     </div>
   );

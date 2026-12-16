@@ -21,6 +21,7 @@ import {
   type ExpenseCategory,
 } from "@/lib/expenses";
 import { parseNumber } from "@/lib/parseNumber";
+import { linkedVoucherSource } from "@/lib/linkedVoucher";
 
 type ActionResult = { ok: true; id?: string } | { error: string };
 
@@ -205,6 +206,13 @@ export async function voidExpense(
     ))
   ) {
     return { error: t(lang, "common.closed_month") };
+  }
+
+  // منسلک واؤچر (تنخواہ/پیشگی/وظائف/طلبہ اخراجات) یہاں سے منسوخ نہیں ہوتا —
+  // منسوخی صرف اصل صفحے سے، ورنہ بیلنس بگڑ جاتا ہے
+  if (row) {
+    const linked = await linkedVoucherSource(supabase, mine.madrasaId, id);
+    if (linked) return { error: t(lang, `exp.linked.${linked}`) };
   }
 
   const { data, error } = await supabase
