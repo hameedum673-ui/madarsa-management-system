@@ -24,6 +24,7 @@ import { isAppAdmin } from "@/lib/approval";
 import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
 import { urduNumber } from "@/lib/urduFormat";
+import { parseDonorSummary } from "@/lib/listTotals";
 
 interface RawRecord {
   person_name?: string;
@@ -39,11 +40,19 @@ export default async function DonorsSummaryPage({
   searchParams: Promise<{ period?: string }>;
 }) {
   const supabase = await createClient();
-  const lang = await getMyLanguage();
   const params = await searchParams;
   const period = params.period === "year" ? "year" : "all";
 
-  const admin = await isAppAdmin(supabase);
+  // رفتار: زبان، ایڈمن، مدرسہ، شعبے، نام اور پتہ ایک ساتھ
+  const [lang, admin, mine, allowedSections, madrasaNameRaw, madrasaAddress] =
+    await Promise.all([
+      getMyLanguage(),
+      isAppAdmin(supabase),
+      getMyMadrasa(supabase),
+      getMyAllowedSections(supabase),
+      getMyMadrasaName(supabase),
+      getMyMadrasaAddress(supabase),
+    ]);
   let zakatAllowed = true;
   let ushrAllowed = true;
   let donationsAllowed = true;
@@ -59,19 +68,28 @@ export default async function DonorsSummaryPage({
   }
   if (!zakatAllowed && !ushrAllowed && !donationsAllowed) redirect("/");
 
-  const [mine, allowedSections, madrasaNameRaw, madrasaAddress] =
-    await Promise.all([
-      getMyMadrasa(supabase),
-      getMyAllowedSections(supabase),
-      getMyMadrasaName(supabase),
-      getMyMadrasaAddress(supabase),
-    ]);
   const madrasaName = madrasaNameRaw ?? t(lang, "app.name");
   const year =
     period === "year" && mine
       ? await getCurrentAcademicYear(supabase, mine.madrasaId)
       : null;
 
+  // رفتار (086): عطیہ دہندگان کا خلاصہ ایک سوال میں — سارے اندراج
+  // نہیں آتے۔ نہ چلے تو نیچے پرانا رستہ چلے گا۔
+  const donorRpc = mine
+    ? await supabase.rpc("get_donor_summary", {
+        p_from: year ? year.start_date : null,
+        p_to: year ? year.end_date : null,
+      })
+    : null;
+  const donorSummary =
+    donorRpc && !donorRpc.error ? parseDonorSummary(donorRpc.data) : null;
+
+  let rows: ReturnType<typeof summarizeDonors>["rows"];
+  let totals: ReturnType<typeof summarizeDonors>["totals"];
+  if (donorSummary) {
+    ({ rows, totals } = donorSummary);
+  } else {
   const fetchHead = (
     table: string,
     nameColumn: string,
@@ -125,7 +143,8 @@ export default async function DonorsSummaryPage({
       amount: Number(r.amount ?? 0),
     })),
   ];
-  const { rows, totals } = summarizeDonors(records);
+  ({ rows, totals } = summarizeDonors(records));
+  }
 
   const money = (n: number) =>
     n === 0 ? "—" : t(lang, "common.money", { n: urduNumber(n) });

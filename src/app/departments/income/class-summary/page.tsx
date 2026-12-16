@@ -25,6 +25,10 @@ import { getMyLanguage } from "@/lib/language";
 import { whatsappShareLink } from "@/lib/whatsapp";
 import { t } from "@/i18n/dictionary";
 import { urduNumber } from "@/lib/urduFormat";
+import {
+  finishClassFeeSummary,
+  parseClassFeeSummary,
+} from "@/lib/listTotals";
 
 interface SummaryStudent {
   id: string;
@@ -54,6 +58,20 @@ export default async function ClassFeeSummaryPage({
       getMyMadrasaAddress(supabase),
     ]);
   const madrasaName = madrasaNameRaw ?? t(lang, "app.name");
+
+  // رفتار (086): جماعت وار خلاصہ ایک سوال میں — سارے طلبہ/ادائیگیاں
+  // نہیں آتیں۔ نہ چلے تو نیچے پرانا رستہ چلے گا۔
+  const summaryRpc = mine
+    ? await supabase.rpc("get_class_fee_summary", { p_month: month })
+    : null;
+  const summaryRows = summaryRpc && !summaryRpc.error
+    ? parseClassFeeSummary(summaryRpc.data)
+    : null;
+  let rows: ReturnType<typeof summarizeClassFees>["rows"];
+  let totals: ReturnType<typeof summarizeClassFees>["totals"];
+  if (summaryRows) {
+    ({ rows, totals } = finishClassFeeSummary(summaryRows));
+  } else {
 
   const buildStudentsQuery = (columns: string) =>
     supabase
@@ -104,7 +122,7 @@ export default async function ClassFeeSummaryPage({
     );
   }
 
-  const { rows, totals } = summarizeClassFees(
+  ({ rows, totals } = summarizeClassFees(
     students.map((s) => ({
       id: s.id,
       department: s.department,
@@ -118,7 +136,8 @@ export default async function ClassFeeSummaryPage({
       ),
     })),
     collectedByStudent,
-  );
+  ));
+  }
 
   const money = (n: number) =>
     t(lang, "common.money", { n: urduNumber(n) });

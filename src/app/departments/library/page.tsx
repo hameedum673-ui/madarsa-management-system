@@ -36,7 +36,7 @@ export default async function LibraryPage({
 
   let query = supabase
     .from("library_books")
-    .select("*", { count: "exact" })
+    .select("id, title, author, category, quantity, shelf, status", { count: "exact" })
     .order("title", { ascending: true })
     .order("created_at", { ascending: false });
   if (q) {

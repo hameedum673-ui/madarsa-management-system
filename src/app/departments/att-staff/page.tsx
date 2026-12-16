@@ -50,7 +50,8 @@ export default async function StaffAttendancePage({
       ? (rawSection as SectionId)
       : "all";
 
-  const { data: staffData, error: staffError } = await fetchAllRows(() => {
+  // رفتار: عملہ اور حاضری ایک ساتھ
+  const staffPromise = fetchAllRows(() => {
     let staffQuery = supabase
       .from("staff")
       .select("id, name, father_name, department, section, position")
@@ -71,12 +72,18 @@ export default async function StaffAttendancePage({
     return staffQuery;
   });
 
-  const { data: attData, error: attError } = await fetchAllRows(() =>
-    supabase
-      .from("staff_attendance")
-      .select("staff_id, status")
-      .eq("date", date),
-  );
+  const [
+    { data: staffData, error: staffError },
+    { data: attData, error: attError },
+  ] = await Promise.all([
+    staffPromise,
+    fetchAllRows(() =>
+      supabase
+        .from("staff_attendance")
+        .select("staff_id, status")
+        .eq("date", date),
+    ),
+  ]);
 
   const tableMissing =
     (staffError as { code?: string } | null)?.code === "42P01" ||

@@ -8,7 +8,6 @@ import Link from "next/link";
 import BackButton from "@/components/BackButton";
 import AutoFilterForm from "@/components/AutoFilterForm";
 import { createClient } from "@/lib/supabase/server";
-import { fetchAllRows } from "@/lib/fetchAll";
 import { parsePage, pageRange, pageCount } from "@/lib/pagination";
 import Pagination from "@/components/Pagination";
 import {
@@ -45,7 +44,7 @@ export default async function DocumentsPage({
 
   let query = supabase
     .from("documents")
-    .select("*", { count: "exact" })
+    .select("id, title, doc_type, expiry_date, status", { count: "exact" })
     .order("created_at", { ascending: false });
   if (typeValid && type !== "all") {
     query = query.eq("doc_type", type);
@@ -63,14 +62,19 @@ export default async function DocumentsPage({
   // مرحلہ 41 — کن دستاویزات کے ساتھ فائل لگی ہے (میز نہ ہو تو کوئی نشان نہیں)
   const docsWithFiles = new Set<string>();
   try {
-    const { data: filesData } = await fetchAllRows(() =>
-      supabase
+    // رفتار: صرف اس صفحے کی دستاویزات کی فائلیں دیکھیں (پہلے ساری)
+    if (documents.length > 0) {
+      const { data: filesData } = await supabase
         .from("document_files")
         .select("document_id")
-        .eq("status", "active"),
-    );
-    for (const r of (filesData ?? []) as { document_id: string }[]) {
-      docsWithFiles.add(r.document_id);
+        .eq("status", "active")
+        .in(
+          "document_id",
+          documents.map((d) => d.id),
+        );
+      for (const r of (filesData ?? []) as { document_id: string }[]) {
+        docsWithFiles.add(r.document_id);
+      }
     }
   } catch {
     /* میز نہ ہو تو کوئی نشان نہیں دکھایا جاتا */

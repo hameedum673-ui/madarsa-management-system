@@ -48,7 +48,7 @@ export default async function ExamDetailPage({
   const langP = getMyLanguage();
   const { data: examData, error: examError } = await supabase
     .from("exams")
-    .select("*")
+    .select("id, madrasa_id, name, exam_date, department, section, exam_type, class_name, subjects")
     .eq("id", id)
     .single();
 
@@ -56,28 +56,33 @@ export default async function ExamDetailPage({
     notFound();
   }
 
-  const exam = examData as Exam;
-  const lang = await langP;
-  // مرحلہ 61 — پرنٹ والی شیٹ کے سرنامے کے لیے مدرسے کا نام
-  const { data: madrasaData } = await supabase
-    .from("madrasas")
-    .select("name")
-    .eq("id", exam.madrasa_id)
-    .single();
+  const exam = examData as unknown as Exam;
+  // رفتار: نام، پتہ، شعبے کی اجازت اور زبان ایک ساتھ
+  const [lang, { data: madrasaData }, madrasaAddress, allowedSections] =
+    await Promise.all([
+      langP,
+      // مرحلہ 61 — پرنٹ والی شیٹ کے سرنامے کے لیے مدرسے کا نام
+      supabase
+        .from("madrasas")
+        .select("name")
+        .eq("id", exam.madrasa_id)
+        .single(),
+      getMyMadrasaAddress(supabase),
+      // مرحلہ 54 — بند شعبے کا امتحان نہیں کھلے گا (پرانا امتحان ہو تو
+      // شعبہ خالی ہو سکتا ہے — اس صورت میں یہ جانچ نہیں لگتی)
+      getMyAllowedSections(supabase),
+    ]);
   const madrasaName =
     (madrasaData as { name: string } | null)?.name ??
     t(lang, "app.name");
-  const madrasaAddress = await getMyMadrasaAddress(supabase);
-  // مرحلہ 54 — بند شعبے کا امتحان نہیں کھلے گا (پرانا امتحان ہو تو
-  // شعبہ خالی ہو سکتا ہے — اس صورت میں یہ جانچ نہیں لگتی)
-  const allowedSections = await getMyAllowedSections(supabase);
   if (exam.section && !allowedSections.has(exam.section)) notFound();
   const subjects = exam.subjects ?? [];
   const totalPossible = subjects.length * 100;
 
   // اس امتحان کی طالبات
   // سارے طلبہ اور سارے نمبر حصوں میں — پوزیشن/اوسط 1000 پر نہ رکیں
-  const { data: studentData } = await fetchAllRows(() => {
+  // رفتار: طلبہ اور نمبر ایک ساتھ؛ نمبروں کے صرف تین کالم
+  const studentsPromise = fetchAllRows(() => {
     let studentQuery = supabase
       .from("students")
       .select("id, name, father_name, registration_number, class_name")
@@ -93,19 +98,21 @@ export default async function ExamDetailPage({
     }
     return studentQuery;
   });
+  // درج شدہ نمبر
+  const [{ data: studentData }, { data: resultData }] = await Promise.all([
+    studentsPromise,
+    fetchAllRows(() =>
+      supabase
+        .from("exam_results")
+        .select("student_id, subject, marks_obtained")
+        .eq("madrasa_id", exam.madrasa_id)
+        .eq("exam_id", exam.id),
+    ),
+  ]);
   const students = (studentData ?? []) as Pick<
     Student,
     "id" | "name" | "father_name" | "registration_number" | "class_name"
   >[];
-
-  // درج شدہ نمبر
-  const { data: resultData } = await fetchAllRows(() =>
-    supabase
-      .from("exam_results")
-      .select("*")
-      .eq("madrasa_id", exam.madrasa_id)
-      .eq("exam_id", exam.id),
-  );
   const results = (resultData ?? []) as ExamResult[];
 
   // خانوں میں پہلے سے درج نمبر بھرنے کے لیے

@@ -11,6 +11,10 @@ import { fetchAllRows } from "@/lib/fetchAll";
 import { getMyAllowedSections } from "@/lib/permissions";
 import { getMyMadrasa, getMyMadrasaAddress, type Student } from "@/lib/students";
 import { summarizeExamResults, type Exam, type ExamResult } from "@/lib/exams";
+import {
+  parseExamTotals,
+  summariesFromTotals,
+} from "@/lib/listTotals";
 import { getMyLanguage } from "@/lib/language";
 import { whatsappShareLink } from "@/lib/whatsapp";
 import { t } from "@/i18n/dictionary";
@@ -26,17 +30,21 @@ export default async function MeritPage({
 
   const { data, error } = await supabase
     .from("exams")
-    .select("*")
+    .select("id, madrasa_id, name, exam_date, department, section, exam_type, class_name, subjects")
     .eq("id", id)
     .single();
   if (error || !data) notFound();
-  const exam = data as Exam;
+  const exam = data as unknown as Exam;
 
-  const allowedSections = await getMyAllowedSections(supabase);
+  // رفتار: شعبے کی اجازت، مدرسہ اور پتہ ایک ساتھ
+  const [allowedSections, mine, madrasaAddress] = await Promise.all([
+    getMyAllowedSections(supabase),
+    getMyMadrasa(supabase),
+    getMyMadrasaAddress(supabase),
+  ]);
   if (exam.section && !allowedSections.has(exam.section)) notFound();
 
   let madrasaName = t(lang, "app.name");
-  const mine = await getMyMadrasa(supabase);
   if (mine) {
     const { data: madrasa } = await supabase
       .from("madrasas")
@@ -45,10 +53,27 @@ export default async function MeritPage({
       .single();
     if (madrasa?.name) madrasaName = madrasa.name as string;
   }
-  const madrasaAddress = await getMyMadrasaAddress(supabase);
 
   const totalPossible = (exam.subjects ?? []).length * 100;
 
+  // رفتار (086): کل نمبر فی طالب علم ایک سوال میں — مضمون وار ساری
+  // قطاریں نہیں آتیں۔ نہ چلے تو نیچے پرانا رستہ چلے گا۔
+  const totalsRpc = await supabase.rpc("get_exam_totals", {
+    p_exam_id: exam.id,
+  });
+  const totalRows = totalsRpc.error
+    ? null
+    : parseExamTotals(totalsRpc.data);
+
+  let students: Pick<
+    Student,
+    "id" | "name" | "father_name" | "registration_number" | "class_name"
+  >[];
+  let summaries: ReturnType<typeof summarizeExamResults>;
+  if (totalRows) {
+    students = totalRows;
+    summaries = summariesFromTotals(totalRows, totalPossible);
+  } else {
   // سارے طلبہ اور سارے نمبر حصوں میں — پوزیشن/اوسط 1000 پر نہ رکیں
   const { data: studentData } = await fetchAllRows(() => {
     let studentQuery = supabase
@@ -65,7 +90,7 @@ export default async function MeritPage({
     }
     return studentQuery;
   });
-  const students = (studentData ?? []) as Pick<
+  students = (studentData ?? []) as Pick<
     Student,
     "id" | "name" | "father_name" | "registration_number" | "class_name"
   >[];
@@ -73,17 +98,18 @@ export default async function MeritPage({
   const { data: resultData } = await fetchAllRows(() =>
     supabase
       .from("exam_results")
-      .select("*")
+      .select("student_id, subject, marks_obtained")
       .eq("madrasa_id", exam.madrasa_id)
       .eq("exam_id", exam.id),
   );
   const results = (resultData ?? []) as ExamResult[];
 
-  const summaries = summarizeExamResults(
+  summaries = summarizeExamResults(
     students.map((s) => s.id),
     results,
     totalPossible,
   );
+  }
   const ranked = students
     .filter((s) => summaries.has(s.id))
     .sort(

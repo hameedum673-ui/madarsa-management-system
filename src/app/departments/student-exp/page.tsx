@@ -11,6 +11,7 @@ import BackButton from "@/components/BackButton";
 import AutoFilterForm from "@/components/AutoFilterForm";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/fetchAll";
+import { parseListTotal } from "@/lib/listTotals";
 import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
 import { parsePage, pageRange, pageCount } from "@/lib/pagination";
@@ -55,23 +56,26 @@ export default async function StudentExpPage({
   const page = parsePage(params.page);
   const { from, to } = pageRange(page);
 
-  let studentsQuery = supabase
-    .from("students")
-    .select("*")
-    .eq("status", "active")
-    .order("registration_number", { ascending: true });
-  if (allowedSections.size < 2) {
-    studentsQuery = studentsQuery.eq(
-      "section",
-      [...allowedSections][0] ?? "__none__",
-    );
-  }
-  const { data: studentsData } = await studentsQuery;
-  const students = (studentsData ?? []) as Student[];
+  // طالب علم چننے کی فہرست — صرف نام والے کالم، ساری قطاریں حصوں میں
+  // (پہلے ایک سوال تھا جو 1000 پر رک جاتا تھا)
+  const studentsPromise = fetchAllRows(() => {
+    let studentsQuery = supabase
+      .from("students")
+      .select("id, name, father_name")
+      .eq("status", "active")
+      .order("registration_number", { ascending: true });
+    if (allowedSections.size < 2) {
+      studentsQuery = studentsQuery.eq(
+        "section",
+        [...allowedSections][0] ?? "__none__",
+      );
+    }
+    return studentsQuery;
+  });
 
   let query = supabase
     .from("student_expenses")
-    .select("*, students(name, father_name, registration_number, section)", { count: "exact" })
+    .select("id, record_number, category, amount, expense_date, status, students(name, father_name, registration_number, section)", { count: "exact" })
     .order("expense_date", { ascending: false })
     .order("record_number", { ascending: false });
   if (selectedStudent !== "all") {
@@ -86,29 +90,44 @@ export default async function StudentExpPage({
         : null;
   if (sectionEq) query = query.eq("students.section", sectionEq);
   query = query.range(from, to);
-  const { data, error, count } = await query;
+  // رفتار (086): طلبہ فہرست، ریکارڈ اور کل ایک ساتھ — کل RPC سے ایک عدد
+  const [{ data: studentsData }, { data, error, count }, totalRpc] =
+    await Promise.all([
+      studentsPromise,
+      query,
+      supabase.rpc("get_list_total", {
+        p_kind: "student_exp",
+        p_section: sectionEq,
+        p_extra: selectedStudent === "all" ? null : selectedStudent,
+      }),
+    ]);
+  const students = (studentsData ?? []) as Student[];
 
   // مرحلہ 59 — شعبہ اب اوپر ڈیٹا بیس میں ہی فلٹر ہوتا ہے
-  const records = (data ?? []) as StudentExpense[];
+  const records = (data ?? []) as unknown as StudentExpense[];
   const pages = pageCount(count);
   const tableMissing =
     (error as { code?: string } | null)?.code === "42P01";
   // مرحلہ 59 — کل اخراجات — پوری فلٹر شدہ فہرست سے (صرف اس صفحے سے نہیں)
-  const { data: totalData } = await fetchAllRows(() => {
-    let totalQuery = supabase
-      .from("student_expenses")
-      .select("amount, students(section)")
-      .eq("status", "active");
-    if (selectedStudent !== "all") {
-      totalQuery = totalQuery.eq("student_id", selectedStudent);
-    }
-    if (sectionEq) totalQuery = totalQuery.eq("students.section", sectionEq);
-    return totalQuery;
-  });
-  const totalSpent = (totalData ?? []).reduce(
-    (sum, r) => sum + ((r as { amount: number }).amount ?? 0),
-    0,
-  );
+  let totalSpent = totalRpc.error ? null : parseListTotal(totalRpc.data);
+  if (totalSpent === null) {
+    // پرانا رستہ — SQL 086 نہ چلی ہو تو ساری قطاریں حصوں میں
+    const { data: totalData } = await fetchAllRows(() => {
+      let totalQuery = supabase
+        .from("student_expenses")
+        .select("amount, students(section)")
+        .eq("status", "active");
+      if (selectedStudent !== "all") {
+        totalQuery = totalQuery.eq("student_id", selectedStudent);
+      }
+      if (sectionEq) totalQuery = totalQuery.eq("students.section", sectionEq);
+      return totalQuery;
+    });
+    totalSpent = (totalData ?? []).reduce(
+      (sum, r) => sum + ((r as { amount: number }).amount ?? 0),
+      0,
+    );
+  }
   const selectedStudentName =
     students.find((s) => s.id === selectedStudent)?.name ?? "";
 

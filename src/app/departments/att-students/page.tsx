@@ -23,6 +23,10 @@ import {
   type SectionId,
 } from "@/lib/students";
 import { classAttendanceSummary } from "@/lib/classAttendance";
+import {
+  classAttRowsFromCounts,
+  parseClassAttSummary,
+} from "@/lib/listTotals";
 import { classAttendanceMessage, whatsappShareLink } from "@/lib/whatsapp";
 import AttendanceForm, {
   type AttendanceStudent,
@@ -105,17 +109,19 @@ export default async function AttendancePage({
     }
     return summaryQuery;
   };
+  // رفتار (086): جماعت وار خلاصہ RPC سے گنتیوں میں — سارے طلبہ دوبارہ
+  // نہیں آتے۔ نہ چلے تو نیچے پرانا رستہ خلاصے کے طلبہ منگواتا ہے۔
   const [
     { data: studentsData, error: studentsError },
     { data: attData, error: attError },
-    { data: summaryStudents },
+    summaryRpc,
     madrasaName,
   ] = await Promise.all([
     fetchAllRows(makeStudentsQuery),
     fetchAllRows(() =>
       supabase.from("student_attendance").select("student_id, status").eq("date", date),
     ),
-    fetchAllRows(makeSummaryQuery),
+    supabase.rpc("get_class_attendance_summary", { p_date: date }),
     getMyMadrasaName(supabase),
   ]);
 
@@ -132,10 +138,20 @@ export default async function AttendancePage({
     existing[r.student_id] = r.status;
   }
 
-  const summaryRows = classAttendanceSummary(
-    (summaryStudents ?? []) as { id: string; department: string; section: string; class_name: string | null }[],
-    existing,
-  );
+  const summaryCounts = summaryRpc.error
+    ? null
+    : parseClassAttSummary(summaryRpc.data);
+  const summaryRows = summaryCounts
+    ? classAttRowsFromCounts(summaryCounts)
+    : classAttendanceSummary(
+        ((await fetchAllRows(makeSummaryQuery)).data ?? []) as {
+          id: string;
+          department: string;
+          section: string;
+          class_name: string | null;
+        }[],
+        existing,
+      );
   const rowLabel = (r: (typeof summaryRows)[number]) =>
     `${DEPARTMENT_LABELS[r.department as DepartmentId] ?? r.department} — ${r.className || "—"} (${SECTION_LABELS[r.section as SectionId] ?? r.section})`;
 

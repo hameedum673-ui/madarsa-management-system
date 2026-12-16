@@ -9,6 +9,7 @@ import BackButton from "@/components/BackButton";
 import AutoFilterForm from "@/components/AutoFilterForm";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/fetchAll";
+import { parseListTotal } from "@/lib/listTotals";
 import { getMyAllowedSections, getMySectionFilter } from "@/lib/permissions";
 import { SECTION_IDS } from "@/lib/students";
 import { getMyLanguage } from "@/lib/language";
@@ -40,30 +41,41 @@ export default async function WelfarePage({
   const { from, to } = pageRange(page);
   let query = supabase
     .from("welfare_records")
-    .select("*, students(name, father_name, registration_number, section)", { count: "exact" });
+    .select("id, record_number, kind, amount, record_date, status, students(name, father_name, registration_number, section)", { count: "exact" });
   if (sectionEq) query = query.eq("students.section", sectionEq);
-  const { data, error, count } = await query
-    .order("record_date", { ascending: false })
-    .order("record_number", { ascending: false })
-    .range(from, to);
+  // رفتار (086): فہرست اور کل ایک ساتھ — کل RPC سے ایک عدد
+  const [{ data, error, count }, totalRpc] = await Promise.all([
+    query
+      .order("record_date", { ascending: false })
+      .order("record_number", { ascending: false })
+      .range(from, to),
+    supabase.rpc("get_list_total", {
+      p_kind: "welfare",
+      p_section: sectionEq,
+    }),
+  ]);
 
-  const records = (data ?? []) as WelfareRecord[];
+  const records = (data ?? []) as unknown as WelfareRecord[];
   const tableMissing =
     (error as { code?: string } | null)?.code === "42P01";
   const pages = pageCount(count);
   // مرحلہ 59 — کل معاونت — پوری فہرست سے (صرف اس صفحے سے نہیں)
-  const { data: totalData } = await fetchAllRows(() => {
-    let totalQuery = supabase
-      .from("welfare_records")
-      .select("amount, students(section)")
-      .eq("status", "active");
-    if (sectionEq) totalQuery = totalQuery.eq("students.section", sectionEq);
-    return totalQuery;
-  });
-  const totalAid = (totalData ?? []).reduce(
-    (sum, r) => sum + ((r as { amount: number }).amount ?? 0),
-    0,
-  );
+  let totalAid = totalRpc.error ? null : parseListTotal(totalRpc.data);
+  if (totalAid === null) {
+    // پرانا رستہ — SQL 086 نہ چلی ہو تو ساری قطاریں حصوں میں
+    const { data: totalData } = await fetchAllRows(() => {
+      let totalQuery = supabase
+        .from("welfare_records")
+        .select("amount, students(section)")
+        .eq("status", "active");
+      if (sectionEq) totalQuery = totalQuery.eq("students.section", sectionEq);
+      return totalQuery;
+    });
+    totalAid = (totalData ?? []).reduce(
+      (sum, r) => sum + ((r as { amount: number }).amount ?? 0),
+      0,
+    );
+  }
 
   return (
     <div className="module-view open">

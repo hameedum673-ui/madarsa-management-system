@@ -23,6 +23,7 @@ import { getMyLanguage } from "@/lib/language";
 import { messagePhone, whatsappLink } from "@/lib/whatsapp";
 import { t } from "@/i18n/dictionary";
 import { urduNumber } from "@/lib/urduFormat";
+import { parsePaidByStudent } from "@/lib/listTotals";
 
 interface ChallanStudent {
   id: string;
@@ -50,11 +51,16 @@ export default async function FeeChallanPage({
     : currentMonthInKarachi();
   const classFilter = params.class ?? "all";
 
-  const mine = await getMyMadrasa(supabase);
-  const allowedSections = await getMyAllowedSections(supabase);
-  const madrasaName = (await getMyMadrasaName(supabase)) ?? t(lang, "app.name");
-  const madrasaAddress = await getMyMadrasaAddress(supabase);
-  const receiptInfo = await getMyMadrasaReceiptInfo(supabase);
+  // رفتار: مدرسہ، شعبے، نام، پتہ اور رسید معلومات ایک ساتھ
+  const [mine, allowedSections, madrasaNameRaw, madrasaAddress, receiptInfo] =
+    await Promise.all([
+      getMyMadrasa(supabase),
+      getMyAllowedSections(supabase),
+      getMyMadrasaName(supabase),
+      getMyMadrasaAddress(supabase),
+      getMyMadrasaReceiptInfo(supabase),
+    ]);
+  const madrasaName = madrasaNameRaw ?? t(lang, "app.name");
 
   const buildStudentsQuery = (columns: string) =>
     supabase
@@ -64,8 +70,10 @@ export default async function FeeChallanPage({
       .eq("status", "active")
       .order("class_name", { ascending: true })
       .order("registration_number", { ascending: true });
-  let studentData: unknown[] = [];
-  if (mine) {
+  // رفتار (086): طلبہ، شیڈول اور ادا شدہ نشان ایک ساتھ — ادائیگیاں
+  // فی طالب علم مجموعے میں آتی ہیں، ساری رسیدیں نہیں
+  const fetchStudents = async (): Promise<unknown[]> => {
+    if (!mine) return [];
     let res = await fetchAllRows(() =>
       buildStudentsQuery(
         "id, name, father_name, registration_number, class_name, section, department, guardian_phone, whatsapp_number, fee_discount",
@@ -79,16 +87,22 @@ export default async function FeeChallanPage({
         ),
       );
     }
-    studentData = res.data ?? [];
-  }
+    return res.data ?? [];
+  };
+  const [studentData, { data: scheduleData }, paidRpc] = await Promise.all([
+    fetchStudents(),
+    fetchAllRows(() =>
+      supabase
+        .from("fee_schedule")
+        .select("department, class_name, amount")
+        .eq("status", "active"),
+    ),
+    mine
+      ? supabase.rpc("get_fee_paid_by_student", { p_month: month })
+      : Promise.resolve({ data: null, error: null }),
+  ]);
   const allStudents = ((studentData ?? []) as unknown as ChallanStudent[]).filter((s) =>
     allowedSections.has((s.section ?? "banat") as never),
-  );
-  const { data: scheduleData } = await fetchAllRows(() =>
-    supabase
-      .from("fee_schedule")
-      .select("department, class_name, amount")
-      .eq("status", "active"),
   );
   const scheduleEntries = (scheduleData ?? []) as FeeScheduleEntry[];
   const feeOf = (s: ChallanStudent) =>
@@ -107,19 +121,29 @@ export default async function FeeChallanPage({
       ? withFee
       : withFee.filter((s) => s.class_name === classFilter);
 
-  const { data: paidData } = mine
-    ? await fetchAllRows(() =>
-        supabase
-          .from("fee_payments")
-          .select("student_id")
-          .eq("madrasa_id", mine.madrasaId)
-          .eq("fee_month", month)
-          .eq("status", "active"),
-      )
-    : { data: [] };
-  const paidIds = new Set(
-    ((paidData ?? []) as { student_id: string }[]).map((p) => p.student_id),
-  );
+  const paidMap =
+    mine && !paidRpc.error ? parsePaidByStudent(paidRpc.data) : null;
+  let paidIds: Set<string>;
+  if (!mine) {
+    paidIds = new Set();
+  } else if (paidMap) {
+    paidIds = new Set(paidMap.keys());
+  } else {
+    // پرانا رستہ — SQL 086 نہ چلی ہو تو ساری ادائیگیاں حصوں میں
+    const { data: paidData } = await fetchAllRows(() =>
+      supabase
+        .from("fee_payments")
+        .select("student_id")
+        .eq("madrasa_id", mine.madrasaId)
+        .eq("fee_month", month)
+        .eq("status", "active"),
+    );
+    paidIds = new Set(
+      ((paidData ?? []) as { student_id: string }[]).map(
+        (p) => p.student_id,
+      ),
+    );
+  }
 
   const money = (n: number) =>
     t(lang, "common.money", { n: urduNumber(n) });

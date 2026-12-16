@@ -8,6 +8,7 @@ import AutoFilterForm from "@/components/AutoFilterForm";
 import PrintButton from "@/components/PrintButton";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/fetchAll";
+import { parseLowAttendance } from "@/lib/listTotals";
 import { getMyAllowedSections } from "@/lib/permissions";
 import { todayInKarachi, type AttendanceStatus } from "@/lib/attendance";
 import {
@@ -64,14 +65,39 @@ export default async function LowAttendancePage({
       getMyMadrasaAddress(supabase),
     ]);
 
-  // مہینے کی ساری حاضری حصوں میں — گنتی 1000 پر نہ رکے
-  const { data: attData, error: attError } = await fetchAllRows(() =>
+  // رفتار (086): مہینے کی گنتی فی طالب علم ایک سوال میں۔ نہ چلے تو
+  // نیچے پرانا رستہ (مہینے کی ساری حاضری حصوں میں) چلے گا۔
+  const lowRpc = await supabase.rpc("get_low_attendance", {
+    p_kind: "students",
+    p_from: from,
+    p_to: to,
+  });
+  const lowRows = lowRpc.error ? null : parseLowAttendance(lowRpc.data);
+
+  let students: LowStudent[] = [];
+  let attError: unknown = null;
+  if (lowRows) {
+    students = lowRows
+      .map((s) => ({
+        id: s.id,
+        name: s.name,
+        father_name: s.father_name,
+        class_name: s.class_name,
+        guardian_phone: s.guardian_phone,
+        whatsapp_number: s.whatsapp_number,
+        counts: s.counts,
+      }))
+      .filter((s) => s.counts.total > 0)
+      .sort((a, b) => compareLowAttendance(a.counts, b.counts));
+  } else {
+  const { data: attData, error: legacyAttError } = await fetchAllRows(() =>
     supabase
       .from("student_attendance")
       .select("student_id, status")
       .gte("date", from)
       .lt("date", to),
   );
+  attError = legacyAttError;
 
   const byStudent = new Map<string, AttendanceStatus[]>();
   for (const r of (attData ?? []) as {
@@ -82,7 +108,6 @@ export default async function LowAttendancePage({
     byStudent.get(r.student_id)!.push(r.status);
   }
 
-  let students: LowStudent[] = [];
   if (byStudent.size > 0) {
     const { data } = await fetchAllRows(() => {
       let query = supabase
@@ -101,6 +126,7 @@ export default async function LowAttendancePage({
       .map((s) => ({ ...s, counts: countAttendance(byStudent.get(s.id)!) }))
       .filter((s) => s.counts.total > 0)
       .sort((a, b) => compareLowAttendance(a.counts, b.counts));
+  }
   }
 
   const num = (n: number) => urduNumber(n);

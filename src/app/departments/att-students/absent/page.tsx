@@ -7,6 +7,7 @@ import BackButton from "@/components/BackButton";
 import AutoFilterForm from "@/components/AutoFilterForm";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/fetchAll";
+import { parseAbsentStudents } from "@/lib/listTotals";
 import { getMyAllowedSections } from "@/lib/permissions";
 import {
   isValidPastOrTodayDate,
@@ -49,13 +50,31 @@ export default async function AbsentStudentsPage({
     getMadrasaNameForMessage(supabase),
   ]);
 
-  const { data: attData, error: attError } = await fetchAllRows(() =>
+  // رفتار (086): غیر حاضر طلبہ نام سمیت ایک سوال میں۔ نہ چلے تو
+  // نیچے پرانا رستہ (حاضری پھر طلبہ) چلے گا۔
+  const absentRpc = await supabase.rpc("get_absent_students", {
+    p_date: date,
+  });
+  const absentRows = absentRpc.error
+    ? null
+    : parseAbsentStudents(absentRpc.data);
+
+  let students: AbsentStudent[] = [];
+  let attError: unknown = null;
+  if (absentRows) {
+    students = absentRows.map((s) => ({
+      ...s,
+      status: s.status as AttendanceStatus,
+    }));
+  } else {
+  const { data: attData, error: legacyAttError } = await fetchAllRows(() =>
     supabase
       .from("student_attendance")
       .select("student_id, status")
       .eq("date", date)
       .in("status", ["absent", "leave", "sick"]),
   );
+  attError = legacyAttError;
 
   const attRows = (attData ?? []) as {
     student_id: string;
@@ -63,7 +82,6 @@ export default async function AbsentStudentsPage({
   }[];
   const statusById = new Map(attRows.map((r) => [r.student_id, r.status]));
 
-  let students: AbsentStudent[] = [];
   if (attRows.length > 0) {
     const { data } = await fetchAllRows(() => {
       let query = supabase
@@ -86,6 +104,7 @@ export default async function AbsentStudentsPage({
       ...s,
       status: statusById.get(s.id) ?? "absent",
     }));
+  }
   }
 
   // جماعت کے حساب سے گروپ

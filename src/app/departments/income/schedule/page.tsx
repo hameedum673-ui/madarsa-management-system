@@ -44,6 +44,10 @@ import {
   whatsappLink,
 } from "@/lib/whatsapp";
 import { urduNumber } from "@/lib/urduFormat";
+import {
+  legacyPaidByStudent,
+  parsePaidByStudent,
+} from "@/lib/listTotals";
 
 function money(value: number, lang: Lang): string {
   return t(lang, "common.money", { n: urduNumber(value) });
@@ -68,9 +72,14 @@ export default async function FeeSchedulePage({
       : currentMonthInKarachi();
 
   const supabase = await createClient();
-  const lang = await getMyLanguage();
-  // مرحلہ 54 — اجازت والے شعبے (بنین / بنات)
-  const allowedSections = await getMyAllowedSections(supabase);
+  // رفتار: زبان، شعبے، جماعتیں اور نام ایک ساتھ
+  const [lang, allowedSections, classes, madrasaName] = await Promise.all([
+    getMyLanguage(),
+    // مرحلہ 54 — اجازت والے شعبے (بنین / بنات)
+    getMyAllowedSections(supabase),
+    getActiveClasses(supabase),
+    getMadrasaNameForMessage(supabase),
+  ]);
   // مرحلہ 55 — چنا ہوا شعبہ (بنین / بنات / سب)
   const section = getMySectionFilter(allowedSections, sp.section);
   const effectiveSections =
@@ -82,7 +91,7 @@ export default async function FeeSchedulePage({
       ? (rawDepartment as DepartmentId)
       : "all";
 
-  const { data: scheduleData, error: scheduleError } = await fetchAllRows(
+  const schedulePromise = fetchAllRows(
     () => {
       let scheduleQuery = supabase
         .from("fee_schedule")
@@ -96,17 +105,8 @@ export default async function FeeSchedulePage({
     },
   );
 
-  const tableMissing =
-    (scheduleError as { code?: string } | null)?.code === "42P01";
-
-  const schedule = (scheduleData ?? []) as FeeScheduleRow[];
-  const scheduleEntries: FeeScheduleEntry[] = schedule.map((s) => ({
-    department: s.department,
-    class_name: s.class_name,
-    amount: s.amount,
-  }));
-
-  const classes = await getActiveClasses(supabase);
+  const tableMissingOf = (err: unknown) =>
+    (err as { code?: string } | null)?.code === "42P01";
 
   const buildStudentsQuery = (columns: string) => {
     let q = supabase
@@ -122,19 +122,40 @@ export default async function FeeSchedulePage({
     if (department !== "all") q = q.eq("department", department);
     return q;
   };
-  let studentsRes = await fetchAllRows(() =>
-    buildStudentsQuery(
-      "id, name, father_name, registration_number, department, class_name, guardian_phone, whatsapp_number, fee_discount",
-    ),
-  );
-  if (studentsRes.error) {
-    // SQL 079 نہ چلی ہو تو رعایت کے بغیر فہرست لے لیں
-    studentsRes = await fetchAllRows(() =>
+  // رفتار (086): شیڈول، طلبہ اور ادا شدہ فیس ایک ساتھ — ادائیگیاں
+  // فی طالب علم مجموعے میں، ساری رسیدیں نہیں آتیں
+  const fetchStudents = async () => {
+    let res = await fetchAllRows(() =>
       buildStudentsQuery(
-        "id, name, father_name, registration_number, department, class_name, guardian_phone, whatsapp_number",
+        "id, name, father_name, registration_number, department, class_name, guardian_phone, whatsapp_number, fee_discount",
       ),
     );
-  }
+    if (res.error) {
+      // SQL 079 نہ چلی ہو تو رعایت کے بغیر فہرست لے لیں
+      res = await fetchAllRows(() =>
+        buildStudentsQuery(
+          "id, name, father_name, registration_number, department, class_name, guardian_phone, whatsapp_number",
+        ),
+      );
+    }
+    return res;
+  };
+  const [
+    { data: scheduleData, error: scheduleError },
+    studentsRes,
+    paidRpc,
+  ] = await Promise.all([
+    schedulePromise,
+    fetchStudents(),
+    supabase.rpc("get_fee_paid_by_student", { p_month: month }),
+  ]);
+  const tableMissing = tableMissingOf(scheduleError);
+  const schedule = (scheduleData ?? []) as FeeScheduleRow[];
+  const scheduleEntries: FeeScheduleEntry[] = schedule.map((s) => ({
+    department: s.department,
+    class_name: s.class_name,
+    amount: s.amount,
+  }));
   const { data: studentsData } = studentsRes;
   const students = (studentsData ?? []) as unknown as Pick<
     Student,
@@ -149,23 +170,20 @@ export default async function FeeSchedulePage({
     | "fee_discount"
   >[];
 
-  const madrasaName = await getMadrasaNameForMessage(supabase);
-
-  const { data: paymentsData } = await fetchAllRows(() =>
-    supabase
-      .from("fee_payments")
-      .select("student_id, amount")
-      .eq("fee_month", month)
-      .eq("status", "active"),
-  );
-  const paidByStudent = new Map<string, number>();
-  for (const p of (paymentsData ?? []) as {
-    student_id: string;
-    amount: number;
-  }[]) {
-    paidByStudent.set(
-      p.student_id,
-      (paidByStudent.get(p.student_id) ?? 0) + p.amount,
+  let paidByStudent = paidRpc.error
+    ? null
+    : parsePaidByStudent(paidRpc.data);
+  if (paidByStudent === null) {
+    // پرانا رستہ — SQL 086 نہ چلی ہو تو ساری ادائیگیاں حصوں میں
+    const { data: paymentsData } = await fetchAllRows(() =>
+      supabase
+        .from("fee_payments")
+        .select("student_id, amount")
+        .eq("fee_month", month)
+        .eq("status", "active"),
+    );
+    paidByStudent = legacyPaidByStudent(
+      (paymentsData ?? []) as { student_id: string; amount: number }[],
     );
   }
 

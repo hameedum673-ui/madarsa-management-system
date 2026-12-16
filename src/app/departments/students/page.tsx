@@ -26,6 +26,7 @@ import { getMyLanguage } from "@/lib/language";
 import { studentStatusLabel, t } from "@/i18n/dictionary";
 import { urduDateFromDate, urduNumber } from "@/lib/urduFormat";
 import { normalizeDigits } from "@/lib/parseNumber";
+import { parseStudentsYearPage } from "@/lib/listTotals";
 
 function formatDate(value: string | null): string {
   if (!value) return "—";
@@ -45,15 +46,17 @@ export default async function StudentsPage({
   // مرحلہ 51 — شعبے کا فلٹر (پہلے سے "سب")
   const supabase = await createClient();
   const langP = getMyLanguage();
+  // رفتار: اجازت، شعبے، جماعتیں اور زبان ایک ساتھ
   // CSV درآمد کا بٹن صرف مالک / ایڈمن کو دکھے
-  const [admin, owner] = await Promise.all([
+  const [admin, owner, allowedSections, classes, lang] = await Promise.all([
     isAppAdmin(supabase),
     isMadrasaOwner(supabase),
+    // مرحلہ 54 — اجازت والے شعبے (بنین / بنات)
+    getMyAllowedSections(supabase),
+    getActiveClasses(supabase),
+    langP,
   ]);
   const canImport = admin || owner;
-  // مرحلہ 54 — اجازت والے شعبے (بنین / بنات)
-  const allowedSections = await getMyAllowedSections(supabase);
-  const lang = await langP;
   const rawSection = sp.section ?? "all";
   const section: SectionId | "all" =
     (SECTION_IDS as string[]).includes(rawSection) &&
@@ -67,7 +70,6 @@ export default async function StudentsPage({
       ? (rawDepartment as DepartmentId)
       : "all";
   // جماعت وار فہرست — جماعت کا فلٹر (فعال جماعتوں سے جانچ، ورنہ "سب")
-  const classes = await getActiveClasses(supabase);
   const rawClass = (sp.class ?? "all").trim();
   const className: string | "all" =
     rawClass !== "all" && classes.some((c) => c.name === rawClass)
@@ -103,7 +105,40 @@ export default async function StudentsPage({
   // سال چنا ہو تو جماعت کا کالم اس سال کی جماعت دکھاتا ہے
   const yearClassById = new Map<string, string | null>();
 
+  // رفتار (086): سال والا صفحہ RPC سے — صرف ایک صفحے کی قطاریں + گنتی۔
+  // نہ چلے تو نیچے پرانا رستہ (سارے اندراج + شناختوں کی فہرست) چلے گا۔
+  let yearRpcDone = false;
   if (yearId !== "all" && madrasaId) {
+    const rpc = await supabase.rpc("get_students_year_page", {
+      p_year_id: yearId,
+      p_section: section === "all" ? null : section,
+      p_department: department === "all" ? null : department,
+      p_class: className === "all" ? null : className,
+      p_allowed_section:
+        allowedSections.size < 2
+          ? ([...allowedSections][0] ?? "__none__")
+          : null,
+      p_search: safeQ || null,
+      p_limit: to - from + 1,
+      p_offset: from,
+    });
+    const parsed = rpc.error ? null : parseStudentsYearPage(rpc.data);
+    if (parsed) {
+      yearRpcDone = true;
+      students = parsed.rows as unknown as Student[];
+      count = parsed.count;
+      for (const r of parsed.rows) {
+        yearClassById.set(
+          r.id as string,
+          (r.year_class as string | null) ?? null,
+        );
+      }
+    }
+  }
+
+  if (yearRpcDone) {
+    // RPC سے آ گیا — نیچے والا پرانا رستہ نہیں چلے گا
+  } else if (yearId !== "all" && madrasaId) {
     // اس سال کی قطاریں — شعبہ/حصہ/جماعت اس سال کے ریکارڈ سے
     let enrQuery = supabase
       .from("enrollments")
@@ -134,7 +169,7 @@ export default async function StudentsPage({
       } else {
         let sq = supabase
           .from("students")
-          .select("*", { count: "exact" })
+          .select("id, registration_number, name, father_name, department, section, class_name, admission_type, admission_date, status, photo_path", { count: "exact" })
           .in("id", ids)
           .order("created_at", { ascending: false });
         if (safeQ) {
@@ -153,7 +188,7 @@ export default async function StudentsPage({
     // "سب" — آج کا طریقہ ویسا ہی
     let query = supabase
       .from("students")
-      .select("*", { count: "exact" })
+      .select("id, registration_number, name, father_name, department, section, class_name, admission_type, admission_date, status, photo_path", { count: "exact" })
       .order("created_at", { ascending: false });
     if (safeQ) {
       query = query.or(

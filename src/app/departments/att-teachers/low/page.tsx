@@ -8,6 +8,7 @@ import AutoFilterForm from "@/components/AutoFilterForm";
 import PrintButton from "@/components/PrintButton";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/fetchAll";
+import { parseLowAttendance } from "@/lib/listTotals";
 import { getMyAllowedSections } from "@/lib/permissions";
 import { todayInKarachi, type AttendanceStatus } from "@/lib/attendance";
 import {
@@ -51,6 +52,38 @@ export default async function LowTeacherAttendancePage({
       getMyMadrasaName(supabase),
       getMyMadrasaAddress(supabase),
     ]);
+
+  // رفتار (086): مہینے کی گنتی فی شخص ایک ایک سوال میں۔ نہ چلے تو
+  // نیچے پرانا رستہ (مہینے کی ساری حاضری حصوں میں) چلے گا۔
+  const [teacherRpc, staffRpc] = await Promise.all([
+    supabase.rpc("get_low_attendance", {
+      p_kind: "teachers",
+      p_from: from,
+      p_to: to,
+    }),
+    supabase.rpc("get_low_attendance", {
+      p_kind: "staff",
+      p_from: from,
+      p_to: to,
+    }),
+  ]);
+  const teacherRows = teacherRpc.error
+    ? null
+    : parseLowAttendance(teacherRpc.data);
+  const staffRows = staffRpc.error
+    ? null
+    : parseLowAttendance(staffRpc.data);
+
+  let people: LowPerson[] = [];
+  let loadError: unknown = null;
+  if (teacherRows && staffRows) {
+    people = [
+      ...teacherRows.map((p) => ({ ...p, kind: "teacher" as const })),
+      ...staffRows.map((p) => ({ ...p, kind: "staff" as const })),
+    ]
+      .filter((p) => p.counts.total > 0)
+      .sort((a, b) => compareLowAttendance(a.counts, b.counts));
+  } else {
 
   const [teacherAtt, staffAtt] = await Promise.all([
     fetchAllRows(() =>
@@ -114,12 +147,13 @@ export default async function LowTeacherAttendancePage({
     fetchPeople("teachers", byTeacher, "teacher"),
     fetchPeople("staff", byStaff, "staff"),
   ]);
-  const people = [...teachers, ...staff]
+  people = [...teachers, ...staff]
     .filter((p) => p.counts.total > 0)
     .sort((a, b) => compareLowAttendance(a.counts, b.counts));
+  loadError = teacherAtt.error && staffAtt.error;
+  }
 
   const num = (n: number) => urduNumber(n);
-  const loadError = teacherAtt.error && staffAtt.error;
 
   return (
     <div className="module-view open">

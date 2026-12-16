@@ -37,6 +37,10 @@ import {
   whatsappLink,
 } from "@/lib/whatsapp";
 import { urduDateFromDate, urduDecimal, urduNumber } from "@/lib/urduFormat";
+import {
+  gradeForPct,
+  parseStudentAcademic,
+} from "@/lib/listTotals";
 
 function formatDate(value: string | null): string {
   if (!value) return "—";
@@ -54,44 +58,31 @@ export default async function AcademicRecordPage({
 
   const { data: studentData, error: studentError } = await supabase
     .from("students")
-    .select("*")
+    .select(
+      "id, name, father_name, registration_number, department, section, class_name, admission_date, guardian_name, guardian_phone, whatsapp_number, status",
+    )
     .eq("id", id)
     .single();
   if (studentError || !studentData) {
     notFound();
   }
-  const student = studentData as Student;
+  const student = studentData as unknown as Student;
   // مرحلہ 54 — بند شعبے کا ریکارڈ نہیں کھلے گا
   const allowedSections = await getMyAllowedSections(supabase);
   if (!allowedSections.has(student.section)) notFound();
 
   // ساری معلومات ایک ساتھ — صفحہ تیز کھلے (14-12-2026)
+  // رفتار (086): حاضری گنتی + امتحان وار نتیجہ/پوزیشن ایک سوال میں —
+  // سارے طلبہ اور سارے نتائج نہیں آتے۔ نہ چلے تو پرانا رستہ نیچے ہے۔
   const isHifz = student.department === "hifz";
   const [
-    attRes,
-    examsRes,
-    allStudentsRes,
-    resultsRes,
+    academicRpc,
     madrasaName,
     admissionRes,
     hifzRes,
     hifzTeachersRes,
   ] = await Promise.all([
-    fetchAllRows(() =>
-      supabase.from("student_attendance").select("status").eq("student_id", id),
-    ),
-    fetchAllRows(() =>
-      supabase
-        .from("exams")
-        .select("id, name, exam_date, department, class_name, subjects, exam_type")
-        .order("exam_date", { ascending: false }),
-    ),
-    fetchAllRows(() =>
-      supabase.from("students").select("id"),
-    ),
-    fetchAllRows(() =>
-      supabase.from("exam_results").select("exam_id, student_id, marks_obtained"),
-    ),
+    supabase.rpc("get_student_academic", { p_student_id: id }),
     getMadrasaNameForMessage(supabase),
     supabase
       .from("admissions")
@@ -118,38 +109,108 @@ export default async function AcademicRecordPage({
       : Promise.resolve({ data: null, error: null }),
   ]);
 
-  const attendance = (attRes.data ?? []) as Pick<AttendanceRecord, "status">[];
-  const attCount: Record<AttendanceStatus, number> = {
-    present: 0,
-    absent: 0,
-    leave: 0,
-    sick: 0,
-  };
-  for (const a of attendance) {
-    attCount[a.status] = (attCount[a.status] ?? 0) + 1;
+  const academic = academicRpc.error
+    ? null
+    : parseStudentAcademic(academicRpc.data);
+
+  let attCount: Record<AttendanceStatus, number>;
+  let attTotal: number;
+  let examRows: {
+    exam: Pick<Exam, "id" | "name" | "exam_date" | "exam_type">;
+    mine:
+      | {
+          totalObtained: number;
+          totalPossible: number;
+          percentage: number;
+          grade: string;
+          position: number | null;
+        }
+      | undefined;
+  }[];
+  if (academic) {
+    attCount = {
+      present: academic.attendance.present,
+      absent: academic.attendance.absent,
+      leave: academic.attendance.leave,
+      sick: academic.attendance.sick,
+    };
+    attTotal = academic.attendance.total;
+    examRows = academic.exams.map((e) => {
+      const totalPossible = e.subjects_count * 100;
+      const percentage =
+        totalPossible > 0 ? (e.total / totalPossible) * 100 : 0;
+      return {
+        exam: {
+          id: e.id,
+          name: e.name,
+          exam_date: e.exam_date,
+          exam_type: e.exam_type,
+        },
+        mine: {
+          totalObtained: e.total,
+          totalPossible,
+          percentage,
+          grade: gradeForPct(percentage),
+          position: e.position,
+        },
+      };
+    });
+  } else {
+    // پرانا رستہ — SQL 086 نہ چلی ہو تو ساری معلومات حصوں میں
+    const [attRes, examsRes, allStudentsRes, resultsRes] =
+      await Promise.all([
+        fetchAllRows(() =>
+          supabase
+            .from("student_attendance")
+            .select("status")
+            .eq("student_id", id),
+        ),
+        fetchAllRows(() =>
+          supabase
+            .from("exams")
+            .select(
+              "id, name, exam_date, department, class_name, subjects, exam_type",
+            )
+            .order("exam_date", { ascending: false }),
+        ),
+        fetchAllRows(() => supabase.from("students").select("id")),
+        fetchAllRows(() =>
+          supabase
+            .from("exam_results")
+            .select("exam_id, student_id, marks_obtained"),
+        ),
+      ]);
+    const attendance = (attRes.data ?? []) as Pick<
+      AttendanceRecord,
+      "status"
+    >[];
+    attCount = { present: 0, absent: 0, leave: 0, sick: 0 };
+    for (const a of attendance) {
+      attCount[a.status] = (attCount[a.status] ?? 0) + 1;
+    }
+    attTotal = attendance.length;
+
+    const exams = (examsRes.data ?? []) as Exam[];
+    const allStudentIds = (
+      (allStudentsRes.data ?? []) as { id: string }[]
+    ).map((s) => s.id);
+    const allResults = (resultsRes.data ?? []) as ExamResult[];
+
+    examRows = exams
+      .map((exam) => {
+        const examResults = allResults.filter((r) => r.exam_id === exam.id);
+        const summaries = summarizeExamResults(
+          allStudentIds,
+          examResults,
+          exam.subjects.length * 100,
+        );
+        const mine = summaries.get(student.id);
+        return { exam, mine };
+      })
+      .filter((row) => row.mine);
   }
-  const attTotal = attendance.length;
   const attPercentage =
     attTotal > 0 ? (attCount.present / attTotal) * 100 : null;
-
-  const exams = (examsRes.data ?? []) as Exam[];
-  const allStudentIds = ((allStudentsRes.data ?? []) as { id: string }[]).map(
-    (s) => s.id,
-  );
-  const allResults = (resultsRes.data ?? []) as ExamResult[];
-
-  const examRows = exams
-    .map((exam) => {
-      const examResults = allResults.filter((r) => r.exam_id === exam.id);
-      const summaries = summarizeExamResults(
-        allStudentIds,
-        examResults,
-        exam.subjects.length * 100,
-      );
-      const mine = summaries.get(student.id);
-      return { exam, mine };
-    })
-    .filter((row) => row.mine);
 
   const admission = admissionRes.data as {
     admission_date: string;

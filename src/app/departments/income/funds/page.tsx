@@ -20,6 +20,7 @@ import { FUND_CATEGORIES, type FundCategory } from "@/lib/funds";
 import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
 import { urduDateFromDate, urduNumber } from "@/lib/urduFormat";
+import { parseFundsPage } from "@/lib/listTotals";
 
 function formatDate(value: string | null): string {
   if (!value) return "—";
@@ -91,6 +92,46 @@ export default async function FundsPage({
 
   const rows: FundRow[] = [];
   let tableMissing = false;
+
+  // مرحلہ 58 — صفحہ بندی (کل پوری فہرست سے؛ فی صفحہ قطاریں پہلے جتنی)
+  const page = parsePage(params.page);
+  const { from, to } = pageRange(page);
+
+  // رفتار (086): ایک صفحے کی قطاریں + مد وار کل + گنتی ایک سوال میں —
+  // تینوں میزوں کی ساری قطاریں نہیں آتیں۔ نہ چلے تو پرانا رستہ۔
+  const fundsRpc = await supabase.rpc("get_funds_page", {
+    p_fund: fund,
+    p_section: sectionEq,
+    p_limit: to - from,
+    p_offset: from,
+  });
+  const fundsPage = fundsRpc.error ? null : parseFundsPage(fundsRpc.data);
+
+  let totals: { fund: FundCategory; total: number }[];
+  let rowsCount: number;
+  let pageRows: FundRow[];
+  if (fundsPage) {
+    pageRows = fundsPage.rows.map((r) => ({
+      ...r,
+      fund: r.fund as FundCategory,
+      detailHref:
+        r.fund === "zakat"
+          ? `/departments/zakat/${r.id}`
+          : r.fund === "ushr"
+            ? `/departments/ushr/${r.id}`
+            : `/departments/donations/${r.id}`,
+    }));
+    rowsCount = fundsPage.count;
+    totals = [];
+    if (zakatAllowed)
+      totals.push({ fund: "zakat", total: fundsPage.totals.zakat });
+    if (ushrAllowed)
+      totals.push({ fund: "ushr", total: fundsPage.totals.ushr });
+    if (donationsAllowed) {
+      totals.push({ fund: "sadaqah", total: fundsPage.totals.sadaqah });
+      totals.push({ fund: "other", total: fundsPage.totals.other });
+    }
+  } else {
 
   // رفتار درستی 13-12-2026: تینوں فنڈوں کے سوال ایک ساتھ شروع
   // ساری قطاریں حصوں میں — فہرست اور مجموعہ 1000 پر نہ رکیں
@@ -241,7 +282,7 @@ export default async function FundsPage({
         f === "zakat" || f === "ushr" ? r.kind === "received" : true,
       )
       .reduce((sum, r) => sum + (r.amount ?? 0), 0);
-  const totals: { fund: FundCategory; total: number }[] = [];
+  totals = [];
   if (zakatAllowed) totals.push({ fund: "zakat", total: totalOf("zakat") });
   if (ushrAllowed) totals.push({ fund: "ushr", total: totalOf("ushr") });
   if (donationsAllowed) {
@@ -249,16 +290,16 @@ export default async function FundsPage({
     totals.push({ fund: "other", total: totalOf("other") });
   }
 
+  rowsCount = rows.length;
+  pageRows = rows.slice(from, to);
+  }
+
   const visibleFunds: FundCategory[] = [];
   if (zakatAllowed) visibleFunds.push("zakat");
   if (ushrAllowed) visibleFunds.push("ushr");
   if (donationsAllowed) visibleFunds.push("sadaqah", "other");
 
-  // مرحلہ 58 — صفحہ بندی (ہر صفحے پر 20 ریکارڈ؛ کل پوری فہرست سے)
-  const page = parsePage(params.page);
-  const { from, to } = pageRange(page);
-  const pages = pageCount(rows.length);
-  const pageRows = rows.slice(from, to);
+  const pages = pageCount(rowsCount);
 
   return (
     <div className="module-view open">
@@ -318,7 +359,7 @@ export default async function FundsPage({
           <p className="empty-state">
 {t(lang, "funds.table_missing")}
           </p>
-        ) : rows.length === 0 ? (
+        ) : rowsCount === 0 ? (
           <p className="empty-state">{t(lang, "funds.empty")}</p>
         ) : (
           <div className="tbl-wrap">

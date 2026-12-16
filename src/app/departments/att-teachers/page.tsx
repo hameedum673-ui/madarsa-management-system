@@ -56,7 +56,8 @@ export default async function TeacherAttendancePage({
       : "all";
 
 
-  const { data: teachersData, error: teachersError } = await fetchAllRows(
+  // رفتار: اساتذہ اور حاضری ایک ساتھ
+  const teachersPromise = fetchAllRows(
     () => {
       let teachersQuery = supabase
         .from("teachers")
@@ -79,12 +80,18 @@ export default async function TeacherAttendancePage({
     },
   );
 
-  const { data: attData, error: attError } = await fetchAllRows(() =>
-    supabase
-      .from("teacher_attendance")
-      .select("teacher_id, status")
-      .eq("date", date),
-  );
+  const [
+    { data: teachersData, error: teachersError },
+    { data: attData, error: attError },
+  ] = await Promise.all([
+    teachersPromise,
+    fetchAllRows(() =>
+      supabase
+        .from("teacher_attendance")
+        .select("teacher_id, status")
+        .eq("date", date),
+    ),
+  ]);
 
   const tableMissing =
     (teachersError as { code?: string } | null)?.code === "42P01" ||

@@ -9,6 +9,7 @@ import BackButton from "@/components/BackButton";
 import AutoFilterForm from "@/components/AutoFilterForm";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/fetchAll";
+import { parseListTotal } from "@/lib/listTotals";
 import { parsePage, pageRange, pageCount } from "@/lib/pagination";
 import Pagination from "@/components/Pagination";
 import { getMyAllowedSections } from "@/lib/permissions";
@@ -78,7 +79,7 @@ export default async function IncomePage({
 
   let query = supabase
     .from("fee_payments")
-    .select("*, students(name, father_name, section, class_name)", { count: "exact" })
+    .select("id, receipt_number, fee_month, amount, payment_date, payment_method, status, students(name, father_name, section, class_name)", { count: "exact" })
     .order("created_at", { ascending: false });
   if (month !== "all") {
     query = query.eq("fee_month", month);
@@ -86,32 +87,46 @@ export default async function IncomePage({
   if (sectionEq) query = query.eq("students.section", sectionEq);
   if (className !== "all") query = query.eq("students.class_name", className);
   query = query.range(from, to);
-  const { data, error, count } = await query;
+  // رفتار (086): فہرست اور کل ایک ساتھ — کل RPC سے ایک عدد
+  const [{ data, error, count }, totalRpc] = await Promise.all([
+    query,
+    supabase.rpc("get_list_total", {
+      p_kind: "fees",
+      p_section: sectionEq,
+      p_month: month === "all" ? null : month,
+      p_class: className === "all" ? null : className,
+    }),
+  ]);
 
   const tableMissing =
     (error as { code?: string } | null)?.code === "42P01";
 
   // مرحلہ 59 — شعبہ اب اوپر ڈیٹا بیس میں ہی فلٹر ہوتا ہے
-  const payments = (data ?? []) as (FeePayment & {
+  const payments = (data ?? []) as unknown as (FeePayment & {
     students: { name: string; father_name: string; section: string; class_name: string | null } | null;
   })[];
   const pages = pageCount(count);
   // مرحلہ 59 — کل وصول شدہ — پوری فلٹر شدہ فہرست سے (صرف اس صفحے سے نہیں)
-  // مجموعہ ساری قطاروں سے — حصوں میں لیں (fetchAllRows)
-  const { data: totalData } = await fetchAllRows(() => {
-    let totalQuery = supabase
-      .from("fee_payments")
-      .select("amount, students(section, class_name)")
-      .eq("status", "active");
-    if (month !== "all") totalQuery = totalQuery.eq("fee_month", month);
-    if (sectionEq) totalQuery = totalQuery.eq("students.section", sectionEq);
-    if (className !== "all") totalQuery = totalQuery.eq("students.class_name", className);
-    return totalQuery;
-  });
-  const totalCollected = (totalData ?? []).reduce(
-    (sum, r) => sum + ((r as { amount: number }).amount ?? 0),
-    0,
-  );
+  let totalCollected = totalRpc.error
+    ? null
+    : parseListTotal(totalRpc.data);
+  if (totalCollected === null) {
+    // پرانا رستہ — SQL 086 نہ چلی ہو تو مجموعہ ساری قطاروں سے حصوں میں
+    const { data: totalData } = await fetchAllRows(() => {
+      let totalQuery = supabase
+        .from("fee_payments")
+        .select("amount, students(section, class_name)")
+        .eq("status", "active");
+      if (month !== "all") totalQuery = totalQuery.eq("fee_month", month);
+      if (sectionEq) totalQuery = totalQuery.eq("students.section", sectionEq);
+      if (className !== "all") totalQuery = totalQuery.eq("students.class_name", className);
+      return totalQuery;
+    });
+    totalCollected = (totalData ?? []).reduce(
+      (sum, r) => sum + ((r as { amount: number }).amount ?? 0),
+      0,
+    );
+  }
 
   return (
     <div className="module-view open">

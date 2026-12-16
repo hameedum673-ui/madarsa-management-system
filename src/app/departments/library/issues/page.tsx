@@ -46,7 +46,7 @@ export default async function LibraryIssuesPage({
 
   let query = supabase
     .from("library_issues")
-    .select("*, library_books(title)", { count: "exact" })
+    .select("id, book_id, borrower_type, borrower_id, issued_at, due_date, returned_at, status, library_books(title)", { count: "exact" })
     .order("issued_at", { ascending: false })
     .order("created_at", { ascending: false });
   if (status === "overdue") {
@@ -58,21 +58,21 @@ export default async function LibraryIssuesPage({
 
   query = query.range(from, to);
   const { data, error, count } = await query;
-  const issues = (data ?? []) as IssueRow[];
+  const issues = (data ?? []) as unknown as IssueRow[];
   const pages = pageCount(count);
   const tableMissing = (error as { code?: string } | null)?.code === "42P01";
 
-  const { count: overdueCount } = tableMissing
-    ? { count: 0 }
-    : await supabase
-        .from("library_issues")
-        .select("id", { count: "exact", head: true })
-        .eq("status", "issued")
-        .lt("due_date", today);
-
-  const names = tableMissing
-    ? new Map()
-    : await resolveBorrowerNames(supabase, issues);
+  // رفتار: مدت گزری گنتی اور لینے والوں کے نام ایک ساتھ
+  const [{ count: overdueCount }, names] = tableMissing
+    ? [{ count: 0 }, new Map()]
+    : await Promise.all([
+        supabase
+          .from("library_issues")
+          .select("id", { count: "exact", head: true })
+          .eq("status", "issued")
+          .lt("due_date", today),
+        resolveBorrowerNames(supabase, issues),
+      ]);
   const lang = await langP;
 
   return (

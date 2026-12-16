@@ -65,7 +65,7 @@ export default async function StaffPage({
 
   let query = supabase
     .from("staff")
-    .select("*", { count: "exact" })
+    .select("id, name, father_name, phone, department, section, position, joining_date, status", { count: "exact" })
     .order("created_at", { ascending: false });
   if (section !== "all") query = query.eq("section", section);
   if (department !== "all") query = query.eq("department", department);

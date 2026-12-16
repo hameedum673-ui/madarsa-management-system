@@ -8,6 +8,10 @@ import BackButton from "@/components/BackButton";
 import AutoFilterForm from "@/components/AutoFilterForm";
 import { createClient } from "@/lib/supabase/server";
 import { fetchAllRows } from "@/lib/fetchAll";
+import {
+  legacyAdmissionsCounts,
+  parseAdmissionsCounts,
+} from "@/lib/listTotals";
 import { parsePage, pageRange, pageCount } from "@/lib/pagination";
 import Pagination from "@/components/Pagination";
 import { getMyAllowedSections } from "@/lib/permissions";
@@ -85,7 +89,7 @@ export default async function AdmissionsPage({
 
   let query = supabase
     .from("admissions")
-    .select("*", { count: "exact" })
+    .select("id, applicant_name, father_name, department, section, class_name, admission_type, status, created_at", { count: "exact" })
     .order("created_at", { ascending: false });
   if (status !== "all") query = query.eq("status", status);
   if (section !== "all") query = query.eq("section", section);
@@ -95,7 +99,11 @@ export default async function AdmissionsPage({
   if (allowedSections.size < 2)
     query = query.eq("section", [...allowedSections][0] ?? "__none__");
   query = query.range(from, to);
-  const { data, error, count } = await query;
+  // رفتار (086): فہرست اور حالت وار گنتی ایک ساتھ — گنتی RPC سے
+  const [{ data, error, count }, countsRpc] = await Promise.all([
+    query,
+    supabase.rpc("get_admissions_counts"),
+  ]);
 
   const admissions = (data ?? []) as Admission[];
   const pages = pageCount(count);
@@ -103,13 +111,17 @@ export default async function AdmissionsPage({
     (error as { code?: string } | null)?.code === "42P01";
 
   // حالت کے حساب سے گنتی (فلٹر سے آزاد — فہرست کے اوپر خلاصہ)
-  const { data: allData } = await fetchAllRows(() =>
-    supabase.from("admissions").select("status"),
-  );
-  const counts = { all: 0, pending: 0, approved: 0, rejected: 0 };
-  for (const row of (allData ?? []) as { status: AdmissionStatus }[]) {
-    counts.all += 1;
-    counts[row.status] += 1;
+  let counts = countsRpc.error
+    ? null
+    : parseAdmissionsCounts(countsRpc.data);
+  if (counts === null) {
+    // پرانا رستہ — SQL 086 نہ چلی ہو تو ساری قطاریں حصوں میں
+    const { data: allData } = await fetchAllRows(() =>
+      supabase.from("admissions").select("status"),
+    );
+    counts = legacyAdmissionsCounts(
+      (allData ?? []) as { status: AdmissionStatus }[],
+    );
   }
 
   return (

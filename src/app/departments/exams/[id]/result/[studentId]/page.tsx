@@ -34,6 +34,10 @@ import ResultCardImageButton, {
   type ResultCardImageData,
 } from "@/components/ResultCardImageButton";
 import { urduDateFromDate, urduNumber } from "@/lib/urduFormat";
+import {
+  gradeForPct,
+  parseExamStudentResult,
+} from "@/lib/listTotals";
 
 function formatDate(value: string | null): string {
   if (!value) return "—";
@@ -63,13 +67,13 @@ export default async function ExamResultPage({
 
   const { data: examData, error: examError } = await supabase
     .from("exams")
-    .select("*")
+    .select("id, madrasa_id, name, exam_date, department, section, exam_type, class_name, subjects")
     .eq("id", id)
     .single();
   if (examError || !examData) {
     notFound();
   }
-  const exam = examData as Exam;
+  const exam = examData as unknown as Exam;
 
   // مرحلہ 54 — بند شعبے کا امتحان نہیں کھلے گا
   const allowedSections = await getMyAllowedSections(supabase);
@@ -111,6 +115,59 @@ export default async function ExamResultPage({
   const subjects = exam.subjects ?? [];
   const totalPossible = subjects.length * 100;
 
+  // رفتار (086): کل، پوزیشن اور اسی طالب علم کے نمبر ایک سوال میں —
+  // سارے طلبہ/نمبر نہیں آتے۔ نہ چلے تو نیچے پرانا رستہ چلے گا۔
+  const [resultRpc, { data: madrasaData }, lang] = await Promise.all([
+    supabase.rpc("get_exam_student_result", {
+      p_exam_id: exam.id,
+      p_student_id: studentId,
+    }),
+    // مدرسے کا نام (تفصیل والے صفحے جیسا)
+    supabase
+      .from("madrasas")
+      .select("name")
+      .eq("id", exam.madrasa_id)
+      .single(),
+    langP,
+  ]);
+  const rpcResult = resultRpc.error
+    ? undefined
+    : parseExamStudentResult(resultRpc.data);
+
+  let results: ExamResult[];
+  let mine:
+    | ReturnType<typeof summarizeExamResults> extends Map<string, infer V>
+      ? V | undefined
+      : never;
+  if (rpcResult !== undefined) {
+    results = rpcResult
+      ? rpcResult.marks.map(
+          (m) =>
+            ({
+              student_id: studentId,
+              subject: m.subject,
+              marks_obtained: m.marks_obtained,
+            }) as ExamResult,
+        )
+      : [];
+    mine = rpcResult
+      ? {
+          studentId,
+          totalObtained: rpcResult.total,
+          totalPossible,
+          percentage:
+            totalPossible > 0
+              ? (rpcResult.total / totalPossible) * 100
+              : 0,
+          grade: gradeForPct(
+            totalPossible > 0
+              ? (rpcResult.total / totalPossible) * 100
+              : 0,
+          ),
+          position: rpcResult.position,
+        }
+      : undefined;
+  } else {
   // پوزیشن کے لیے اس امتحان کی سب طالبات (تفصیل والے صفحے جیسا)
   // سارے طلبہ اور سارے نمبر حصوں میں — پوزیشن/اوسط 1000 پر نہ رکیں
   const { data: allStudentData } = await fetchAllRows(() => {
@@ -135,22 +192,16 @@ export default async function ExamResultPage({
   const { data: resultData } = await fetchAllRows(() =>
     supabase
       .from("exam_results")
-      .select("*")
+      .select("student_id, subject, marks_obtained")
       .eq("madrasa_id", exam.madrasa_id)
       .eq("exam_id", exam.id),
   );
-  const results = (resultData ?? []) as ExamResult[];
+  results = (resultData ?? []) as ExamResult[];
 
   const summaries = summarizeExamResults(studentIds, results, totalPossible);
-  const mine = summaries.get(studentId);
+  mine = summaries.get(studentId);
+  }
 
-  // مدرسے کا نام (تفصیل والے صفحے جیسا)
-  const { data: madrasaData } = await supabase
-    .from("madrasas")
-    .select("name")
-    .eq("id", exam.madrasa_id)
-    .single();
-  const lang = await langP;
   const madrasaName =
     (madrasaData as { name: string } | null)?.name ?? t(lang, "app.name");
 

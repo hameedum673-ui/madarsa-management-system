@@ -74,7 +74,8 @@ export default async function ClassAttendanceReportPage({
       ? rawClass
       : "all";
 
-  const { data: studentsData, error: studentsError } = await fetchAllRows(
+  // رفتار: طلبہ اور حاضری ایک ساتھ
+  const studentsPromise = fetchAllRows(
     () => {
       let studentsQuery = supabase
         .from("students")
@@ -100,12 +101,18 @@ export default async function ClassAttendanceReportPage({
     },
   );
 
-  const { data: attData, error: attError } = await fetchAllRows(() =>
-    supabase
-      .from("student_attendance")
-      .select("student_id, status")
-      .eq("date", date),
-  );
+  const [
+    { data: studentsData, error: studentsError },
+    { data: attData, error: attError },
+  ] = await Promise.all([
+    studentsPromise,
+    fetchAllRows(() =>
+      supabase
+        .from("student_attendance")
+        .select("student_id, status")
+        .eq("date", date),
+    ),
+  ]);
 
   const tableMissing =
     (studentsError as { code?: string } | null)?.code === "42P01" ||
