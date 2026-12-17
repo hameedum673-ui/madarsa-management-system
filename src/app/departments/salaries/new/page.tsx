@@ -12,11 +12,13 @@ import { isMadrasaOwner } from "@/lib/approval";
 import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
 import { currentMonthInKarachi, isValidMonth } from "@/lib/fees";
+import { getSalaryCalendar } from "@/lib/salaryCalendar";
+import { currentHijriMonth, isValidHijriMonth } from "@/lib/hijri";
 
 export default async function NewSalaryPage({
   searchParams,
 }: {
-  searchParams: Promise<{ person?: string; month?: string }>;
+  searchParams: Promise<{ person?: string; month?: string; hmonth?: string }>;
 }) {
   const params = await searchParams;
   const supabase = await createClient();
@@ -56,6 +58,12 @@ export default async function NewSalaryPage({
   const initialMonth = isValidMonth(params.month ?? "")
     ? (params.month as string)
     : currentMonthInKarachi();
+  // مرحلہ 87 — ہجری حالت میں موجودہ ہجری مہینہ پہلے سے بھرا آئے گا
+  const setting = await getSalaryCalendar(supabase, mine.madrasaId);
+  const hijriMode = setting.calendar === "hijri";
+  const initialHijriMonth = isValidHijriMonth(params.hmonth ?? "")
+    ? (params.hmonth as string)
+    : currentHijriMonth(setting.hijriOffset);
 
   return (
     <div className="module-view open">
@@ -74,6 +82,8 @@ export default async function NewSalaryPage({
             persons={persons}
             initialPerson={initialPerson}
             initialMonth={initialMonth}
+            hijriMode={hijriMode}
+            initialHijriMonth={initialHijriMonth}
             lang={lang}
           />
         )}

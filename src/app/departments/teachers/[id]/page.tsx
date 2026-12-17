@@ -123,21 +123,32 @@ export default async function TeacherDetailPage({
     if (showSalaries && mine) {
       const salFirst = await supabase
         .from("salary_payments")
-        .select("salary_month, payment_date, amount, advance_deduction, payment_method, status")
+        .select("salary_month, hijri_month, payment_date, amount, advance_deduction, payment_method, status")
         .eq("madrasa_id", mine.madrasaId)
         .eq("person_type", "teacher")
         .eq("person_id", teacher.id)
         .order("salary_month", { ascending: false });
       let salData = salFirst.data as SalaryHistoryRow[] | null;
       if (salFirst.error) {
-        // SQL 080 سے پہلے — کٹوتی والا کھیت نہیں ہے
-        salData = (await supabase
+        // SQL 087 سے پہلے — ہجری مہینے والا کھیت نہیں ہے
+        const salSecond = await supabase
           .from("salary_payments")
-          .select("salary_month, payment_date, amount, payment_method, status")
+          .select("salary_month, payment_date, amount, advance_deduction, payment_method, status")
           .eq("madrasa_id", mine.madrasaId)
           .eq("person_type", "teacher")
           .eq("person_id", teacher.id)
-          .order("salary_month", { ascending: false })).data as SalaryHistoryRow[] | null;
+          .order("salary_month", { ascending: false });
+        salData = salSecond.data as SalaryHistoryRow[] | null;
+        if (salSecond.error) {
+          // SQL 080 سے پہلے — کٹوتی والا کھیت بھی نہیں ہے
+          salData = (await supabase
+            .from("salary_payments")
+            .select("salary_month, payment_date, amount, payment_method, status")
+            .eq("madrasa_id", mine.madrasaId)
+            .eq("person_type", "teacher")
+            .eq("person_id", teacher.id)
+            .order("salary_month", { ascending: false })).data as SalaryHistoryRow[] | null;
+        }
       }
       salaries = (salData ?? []) as SalaryHistoryRow[];
     }

@@ -17,6 +17,11 @@ import {
 } from "@/lib/salaries";
 import { urduNumber } from "@/lib/urduFormat";
 import { parseNumber } from "@/lib/parseNumber";
+import {
+  HIJRI_MONTHS_AR,
+  HIJRI_MONTHS_UR,
+  shiftHijriMonth,
+} from "@/lib/hijri";
 
 type FormAction = (
   formData: FormData,
@@ -27,12 +32,16 @@ export default function SalaryPaymentForm({
   persons,
   initialPerson,
   initialMonth,
+  hijriMode = false,
+  initialHijriMonth = "",
   lang,
 }: {
   action: FormAction;
   persons: SalaryPerson[];
   initialPerson: string;
   initialMonth: string;
+  hijriMode?: boolean;
+  initialHijriMonth?: string;
   lang: Lang;
 }) {
   const router = useRouter();
@@ -52,6 +61,10 @@ export default function SalaryPaymentForm({
     if (!out) return "0";
     return String(Math.min(out, p?.monthly_salary ?? out));
   });
+  // مرحلہ 87 — ہجری مہینہ (صرف ہجری حالت میں)
+  const [hijriMonth, setHijriMonth] = useState(initialHijriMonth);
+  const hijriYear = hijriMonth.slice(0, 4);
+  const hijriMonthNo = Number(hijriMonth.slice(5, 7)) || 1;
   const selected = persons.find(
     (x) => `${x.type}:${x.id}` === selectedPerson,
   );
@@ -128,16 +141,82 @@ export default function SalaryPaymentForm({
           </select>
         </label>
 
-        <label className="field">
-          <span className="field-label">{t(lang, "salary.form.month")}</span>
-          <input
-            className="field-input"
-            name="salary_month"
-            type="month"
-            required
-            defaultValue={initialMonth}
-          />
-        </label>
+        {hijriMode ? (
+          <>
+            <input type="hidden" name="hijri_month" value={hijriMonth} />
+            <label className="field">
+              <span className="field-label">
+                {t(lang, "salary.form.hijri_month")}
+              </span>
+              <select
+                className="field-input"
+                value={hijriMonthNo}
+                onChange={(e) =>
+                  setHijriMonth(
+                    `${hijriYear}-${String(Number(e.target.value)).padStart(2, "0")}`,
+                  )
+                }
+                required
+              >
+                {(lang === "ar" ? HIJRI_MONTHS_AR : HIJRI_MONTHS_UR).map(
+                  (name, i) => (
+                    <option key={name} value={i + 1}>
+                      {name}
+                    </option>
+                  ),
+                )}
+              </select>
+            </label>
+            <label className="field">
+              <span className="field-label">
+                {t(lang, "salary.form.hijri_year")}
+              </span>
+              <span style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  aria-label="پچھلا مہینہ"
+                  onClick={() => setHijriMonth(shiftHijriMonth(hijriMonth, -1))}
+                >
+                  ‹
+                </button>
+                <input
+                  className="field-input"
+                  type="text"
+                  inputMode="numeric"
+                  dir="ltr"
+                  value={hijriYear}
+                  onChange={(e) => {
+                    const y = e.target.value.replace(/[^0-9]/g, "").slice(0, 4);
+                    setHijriMonth(
+                      `${y}-${String(hijriMonthNo).padStart(2, "0")}`,
+                    );
+                  }}
+                  required
+                />
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  aria-label="اگلا مہینہ"
+                  onClick={() => setHijriMonth(shiftHijriMonth(hijriMonth, 1))}
+                >
+                  ›
+                </button>
+              </span>
+            </label>
+          </>
+        ) : (
+          <label className="field">
+            <span className="field-label">{t(lang, "salary.form.month")}</span>
+            <input
+              className="field-input"
+              name="salary_month"
+              type="month"
+              required
+              defaultValue={initialMonth}
+            />
+          </label>
+        )}
 
         <label className="field">
           <span className="field-label">{t(lang, "fee.form.amount")}</span>

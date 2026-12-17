@@ -149,6 +149,24 @@ export default function ProfileForm({
             </option>
           </select>
         </label>
+
+        <label className="field">
+          <span className="field-label">
+            {t(lang, "general.form.salary_calendar")}
+          </span>
+          <select
+            className="field-input"
+            name="salary_calendar"
+            defaultValue={initial.salary_calendar}
+          >
+            <option value="gregorian">
+              {t(lang, "general.salary_calendar.gregorian")}
+            </option>
+            <option value="hijri">
+              {t(lang, "general.salary_calendar.hijri")}
+            </option>
+          </select>
+        </label>
       </div>
 
       <label className="field">

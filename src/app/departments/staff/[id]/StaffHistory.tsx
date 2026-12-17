@@ -6,6 +6,7 @@
  *    طریقہ، تاریخ، حالت؛ کالعدم (voided) الگ نشان کے ساتھ۔
  */
 import { formatMonthUrdu } from "@/lib/fees";
+import { salaryMonthLabel } from "@/lib/salaries";
 import type { SalaryHistoryRow } from "@/app/departments/teachers/[id]/TeacherHistory";
 import type { TeacherAttendanceHistory } from "@/lib/attendance";
 import { t, type Lang } from "@/i18n/dictionary";
@@ -111,8 +112,8 @@ export default function StaffHistory({
                 </thead>
                 <tbody>
                   {salaries.map((s) => (
-                    <tr key={`${s.salary_month}-${s.payment_date}`}>
-                      <td>{formatMonthUrdu(s.salary_month)}</td>
+                    <tr key={`${s.hijri_month ?? s.salary_month}-${s.payment_date}`}>
+                      <td>{salaryMonthLabel(s, lang === "ar" ? "ar" : "ur")}</td>
                       <td>
                         {t(lang, "common.money", {
                           n: urduNumber((s.amount - (s.advance_deduction ?? 0))),

@@ -48,6 +48,10 @@ export async function updateMadrasaProfile(
     hijriOffsetRaw === "-1" || hijriOffsetRaw === "1"
       ? Number(hijriOffsetRaw)
       : 0;
+  const salaryCalendar =
+    clean(formData.get("salary_calendar"), 20) === "hijri"
+      ? "hijri"
+      : "gregorian";
 
   if (!name) return { error: t(lang, "general.err.name_required") };
   if (phone && !PHONE_RE.test(phone))
@@ -97,9 +101,23 @@ export async function updateMadrasaProfile(
     hijri_offset: hijriOffset,
     updated_at: new Date().toISOString(),
   };
-  const { error: profileError } = await supabase
+  let { error: profileError } = await supabase
     .from("madrasa_profile")
-    .upsert(profileData, { onConflict: "madrasa_id" });
+    .upsert(
+      { ...profileData, salary_calendar: salaryCalendar },
+      { onConflict: "madrasa_id" },
+    );
+  if (
+    profileError &&
+    ((profileError as { code?: string }).code === "PGRST204" ||
+      (profileError as { code?: string }).code === "42703")
+  ) {
+    // SQL 087 نہ چلی ہو تو تنخواہ والے اختیار کے بغیر محفوظ کریں —
+    // عمومی ریکارڈ کا باقی کام نہ رکے (اختیار SQL کے بعد محفوظ ہوگا)
+    ({ error: profileError } = await supabase
+      .from("madrasa_profile")
+      .upsert(profileData, { onConflict: "madrasa_id" }));
+  }
   if (profileError) {
     return { error: t(lang, "general.err.save_failed") };
   }
@@ -116,6 +134,7 @@ export async function updateMadrasaProfile(
   }
 
   revalidatePath("/departments/general");
+  revalidatePath("/departments/salaries");
   revalidatePath("/");
   return { ok: true };
 }

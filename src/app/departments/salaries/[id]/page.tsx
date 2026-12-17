@@ -12,8 +12,7 @@ import { getMyMadrasa, getMyMadrasaAddress, getMyMadrasaReceiptInfo } from "@/li
 import { isMadrasaOwner } from "@/lib/approval";
 import { getMyLanguage } from "@/lib/language";
 import { t } from "@/i18n/dictionary";
-import { formatMonthUrdu } from "@/lib/fees";
-import { type SalaryPayment } from "@/lib/salaries";
+import { salaryMonthLabel, type SalaryPayment } from "@/lib/salaries";
 import VoidButton from "@/app/departments/salaries/[id]/VoidButton";
 import SaveSlipImageButton, {
   type SlipImageData,
@@ -112,7 +111,7 @@ export default async function SalaryDetailPage({
   const imageRows: [string, string][] = [
     [t(lang, "salary.col_person"), personName],
     [t(lang, "col.type"), t(lang, `salary.person.${record.person_type}`)],
-    [t(lang, "salary.col_month"), formatMonthUrdu(record.salary_month)],
+    [t(lang, "salary.col_month"), salaryMonthLabel(record, lang === "ar" ? "ar" : "ur")],
     ...(deduction > 0
       ? ([
           [
@@ -154,7 +153,7 @@ export default async function SalaryDetailPage({
     rows: imageRows,
     signatureUrl: receiptInfo.signatureUrl,
     stampUrl: receiptInfo.stampUrl,
-    filename: `salary-${record.salary_month}.png`,
+    filename: `salary-${record.hijri_month ?? record.salary_month}.png`,
   };
 
   // تنخواہ کا WhatsApp — نمبر درست نہ ہو تو بٹن ہی نہیں آئے گا
@@ -166,7 +165,7 @@ export default async function SalaryDetailPage({
         salaryMessage({
           madrasaName,
           personName,
-          monthUrdu: formatMonthUrdu(record.salary_month),
+          monthUrdu: salaryMonthLabel(record, lang === "ar" ? "ar" : "ur"),
           amount: netAmount,
         }),
       )
@@ -211,7 +210,7 @@ export default async function SalaryDetailPage({
           </div>
           <div className="row">
             <span>{t(lang, "salary.col_month")}</span>
-            <span>{formatMonthUrdu(record.salary_month)}</span>
+            <span>{salaryMonthLabel(record, lang === "ar" ? "ar" : "ur")}</span>
           </div>
           {deduction > 0 ? (
             <>

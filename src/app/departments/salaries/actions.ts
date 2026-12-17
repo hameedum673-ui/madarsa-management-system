@@ -18,14 +18,20 @@ import { todayInKarachi } from "@/lib/attendance";
 import {
   PAYMENT_METHODS,
   currentMonthInKarachi,
-  formatMonthUrdu,
   isValidMonth,
   type PaymentMethod,
 } from "@/lib/fees";
 import {
   SALARY_PERSON_TYPES,
+  salaryMonthLabel,
   type SalaryPersonType,
 } from "@/lib/salaries";
+import {
+  currentHijriMonth,
+  formatHijriMonth,
+  isValidHijriMonth,
+} from "@/lib/hijri";
+import { getSalaryCalendar } from "@/lib/salaryCalendar";
 import {
   allocateDeduction,
   outstandingTotal,
@@ -141,6 +147,8 @@ interface SalaryFields {
   personType: SalaryPersonType;
   personId: string;
   salaryMonth: string;
+  /** مرحلہ 87 — ہجری مہینہ "1447-06"؛ خالی ہو تو عیسوی حساب */
+  hijriMonth: string;
   paymentDate: string;
   amount: number;
   advanceDeduction: number;
@@ -156,6 +164,7 @@ function validateFields(
   const personType = clean(formData.get("person_type"), 20);
   const personId = clean(formData.get("person_id"), 40);
   const salaryMonth = clean(formData.get("salary_month"), 10);
+  const hijriMonth = clean(formData.get("hijri_month"), 10);
   const paymentDate = clean(formData.get("payment_date"), 10);
   const amountRaw = clean(formData.get("amount"), 20);
   const amount = parseNumber(amountRaw);
@@ -167,10 +176,16 @@ function validateFields(
   if (!SALARY_PERSON_TYPES.includes(personType as SalaryPersonType))
     return { error: t(lang, "sal.err.person_invalid") };
   if (!personId) return { error: t(lang, "sal.err.person_required") };
-  if (!isValidMonth(salaryMonth))
-    return { error: t(lang, "sal.err.month_invalid") };
-  if (salaryMonth > currentMonthInKarachi())
-    return { error: t(lang, "sal.err.month_future") };
+  if (hijriMonth) {
+    // ہجری حالت — عیسوی مہینہ ادائیگی کی تاریخ سے بنے گا (نیچے)
+    if (!isValidHijriMonth(hijriMonth))
+      return { error: t(lang, "sal.err.month_invalid") };
+  } else {
+    if (!isValidMonth(salaryMonth))
+      return { error: t(lang, "sal.err.month_invalid") };
+    if (salaryMonth > currentMonthInKarachi())
+      return { error: t(lang, "sal.err.month_future") };
+  }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(paymentDate))
     return { error: t(lang, "exp.err.date_invalid") };
   if (paymentDate > todayInKarachi())
@@ -191,6 +206,7 @@ function validateFields(
       personType: personType as SalaryPersonType,
       personId,
       salaryMonth,
+      hijriMonth,
       paymentDate,
       amount,
       advanceDeduction,
@@ -223,8 +239,25 @@ export async function addSalaryPayment(
   );
   if (!person) return { error: t(lang, "sal.err.person_not_found") };
 
+  // مرحلہ 87 — ہجری حالت: آنے والے ہجری مہینے کی تنخواہ نہیں؛
+  // salary_month میں ادائیگی والا عیسوی مہینہ رہے گا تاکہ اخراجات اور
+  // ماہانہ حساب ویسے ہی چلیں۔ اصل مہینہ hijri_month میں محفوظ ہوگا۔
+  if (f.hijriMonth) {
+    const setting = await getSalaryCalendar(supabase, mine.madrasaId);
+    if (f.hijriMonth > currentHijriMonth(setting.hijriOffset))
+      return { error: t(lang, "sal.err.month_future") };
+    f.salaryMonth = monthOfDate(f.paymentDate);
+  }
+  const monthLabel = salaryMonthLabel(
+    { salary_month: f.salaryMonth, hijri_month: f.hijriMonth || null },
+    lang === "ar" ? "ar" : "ur",
+  );
+
   // مرحلہ 39 — بند مہینے کی تنخواہ نہیں دی جا سکتی
-  if (await isMonthClosed(supabase, mine.madrasaId, f.salaryMonth)) {
+  if (
+    !f.hijriMonth &&
+    (await isMonthClosed(supabase, mine.madrasaId, f.salaryMonth))
+  ) {
     return { error: t(lang, "common.closed_month") };
   }
   if (
@@ -237,21 +270,29 @@ export async function addSalaryPayment(
     return { error: t(lang, "common.closed_month") };
   }
 
-  // ایک شخص کی ایک مہینے کی تنخواہ صرف ایک بار
-  const { data: existing } = await supabase
+  // ایک شخص کی ایک مہینے کی تنخواہ صرف ایک بار — ہجری حالت میں
+  // جانچ ہجری مہینے پر، عیسوی حالت میں عیسوی مہینے پر (پرانے ریکارڈ
+  // کا hijri_month خالی ہوتا ہے، اس لیے وہ اس جانچ میں نہیں آتے)
+  const dupQuery = supabase
     .from("salary_payments")
     .select("id")
     .eq("madrasa_id", mine.madrasaId)
     .eq("person_type", f.personType)
     .eq("person_id", f.personId)
-    .eq("salary_month", f.salaryMonth)
-    .eq("status", "active")
-    .maybeSingle();
+    .eq("status", "active");
+  const { data: existing, error: dupError } = await (
+    f.hijriMonth
+      ? dupQuery.eq("hijri_month", f.hijriMonth)
+      : dupQuery.eq("salary_month", f.salaryMonth).is("hijri_month", null)
+  ).maybeSingle();
+  if (dupError && f.hijriMonth) {
+    const code = (dupError as { code?: string }).code;
+    if (code === "42703" || code === "PGRST204")
+      return { error: t(lang, "sal.err.sql_first") };
+  }
   if (existing) {
     return {
-      error: t(lang, "sal.err.already_paid", {
-        month: formatMonthUrdu(f.salaryMonth),
-      }),
+      error: t(lang, "sal.err.already_paid", { month: monthLabel }),
     };
   }
 
@@ -293,7 +334,7 @@ export async function addSalaryPayment(
     .select("id", { count: "exact", head: true })
     .eq("madrasa_id", mine.madrasaId);
   const voucherNumber = `V-${String((count ?? 0) + 1).padStart(4, "0")}`;
-  const expenseTitle = `تنخواہ — ${person.name} — ${formatMonthUrdu(f.salaryMonth)}`;
+  const expenseTitle = `تنخواہ — ${person.name} — ${monthLabel}`;
   let expenseId: string | null = null;
   if (netAmount > 0) {
     const { data: expense, error: expenseError } = await supabase
@@ -331,6 +372,7 @@ export async function addSalaryPayment(
     person_type: f.personType,
     person_id: f.personId,
     salary_month: f.salaryMonth,
+    ...(f.hijriMonth ? { hijri_month: f.hijriMonth } : {}),
     payment_date: f.paymentDate,
     amount: f.amount,
     payment_method: f.paymentMethod,
@@ -371,11 +413,16 @@ export async function addSalaryPayment(
         .eq("id", expenseId)
       .eq("madrasa_id", mine.madrasaId)
       .eq("status", "active");
-    if ((error as { code?: string } | null)?.code === "23505") {
+    const errCode = (error as { code?: string } | null)?.code;
+    if (
+      f.hijriMonth &&
+      (errCode === "42703" || errCode === "PGRST204")
+    ) {
+      return { error: t(lang, "sal.err.sql_first") };
+    }
+    if (errCode === "23505") {
       return {
-        error: t(lang, "sal.err.already_paid", {
-        month: formatMonthUrdu(f.salaryMonth),
-      }),
+        error: t(lang, "sal.err.already_paid", { month: monthLabel }),
       };
     }
     return { error: t(lang, "funds.err.save_failed") };
@@ -399,6 +446,9 @@ export async function addSalaryPayment(
     person_type: f.personType,
     person_name: person.name,
     salary_month: f.salaryMonth,
+    ...(f.hijriMonth
+      ? { hijri_month: formatHijriMonth(f.hijriMonth) }
+      : {}),
     voucher_number: voucherNumber,
   });
 

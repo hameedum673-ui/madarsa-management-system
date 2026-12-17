@@ -19,7 +19,15 @@ import {
   formatMonthUrdu,
   isValidMonth,
 } from "@/lib/fees";
-import { type SalaryPayment } from "@/lib/salaries";
+import { salaryMonthLabel, type SalaryPayment } from "@/lib/salaries";
+import { getSalaryCalendar } from "@/lib/salaryCalendar";
+import {
+  HIJRI_MONTHS_AR,
+  HIJRI_MONTHS_UR,
+  currentHijriMonth,
+  formatHijriMonth,
+  isValidHijriMonth,
+} from "@/lib/hijri";
 import { getSalaryPersons } from "@/app/departments/salaries/people";
 import { unpaidSalaries } from "@/lib/unpaidSalary";
 import { urduDateFromDate, urduNumber } from "@/lib/urduFormat";
@@ -32,7 +40,7 @@ function formatDate(value: string | null): string {
 export default async function SalariesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ month?: string }>;
+  searchParams: Promise<{ month?: string; hmonth?: string; hm?: string; hy?: string }>;
 }) {
   const params = await searchParams;
   const month = isValidMonth(params.month ?? "")
@@ -57,25 +65,10 @@ export default async function SalariesPage({
   // کے تازہ 20 ریکارڈ چاہئیں۔ اب دونوں الگ الگ تنگ سوالوں میں آتے
   // ہیں — ترتیب وہی پرانی (payment_date پھر created_at، نئی پہلے)
   // تاکہ عدد اور قطاریں بالکل وہی رہیں۔ اشخاص اور پیشگی بھی ساتھ ہی۔
-  const paymentCols =
-    "id, person_type, person_id, salary_month, payment_date, amount, advance_deduction, payment_method, expense_id, status";
-  const [persons, monthRes, historyRes, advRes] = await Promise.all([
+  // مرحلہ 87 — تنخواہ کا مہینہ عیسوی یا ہجری (عمومی ریکارڈ کا اختیار)۔
+  // SQL 087 نہ چلی ہو تو عیسوی ہی رہے گا، صفحہ پہلے جیسا چلے گا۔
+  const [persons, advRes, setting] = await Promise.all([
     getSalaryPersons(supabase, mine.madrasaId),
-    fetchAllRows(() =>
-      supabase
-        .from("salary_payments")
-        .select(paymentCols)
-        .eq("salary_month", month)
-        .eq("status", "active")
-        .order("payment_date", { ascending: false })
-        .order("created_at", { ascending: false }),
-    ),
-    supabase
-      .from("salary_payments")
-      .select(paymentCols)
-      .order("payment_date", { ascending: false })
-      .order("created_at", { ascending: false })
-      .limit(20),
     fetchAllRows(() =>
       supabase
         .from("salary_advances")
@@ -83,15 +76,69 @@ export default async function SalariesPage({
         .eq("madrasa_id", mine.madrasaId)
         .eq("status", "active"),
     ),
+    getSalaryCalendar(supabase, mine.madrasaId),
   ]);
+  const hijriMode = setting.calendar === "hijri";
+  // ہجری مہینہ: لنک سے (hmonth=1447-06) یا فلٹر کے دو خانوں سے (hm + hy)
+  const hmonthFromFilter =
+    params.hy && params.hm
+      ? `${params.hy}-${String(Number(params.hm)).padStart(2, "0")}`
+      : "";
+  const hmonth = isValidHijriMonth(params.hmonth ?? "")
+    ? (params.hmonth as string)
+    : isValidHijriMonth(hmonthFromFilter)
+      ? hmonthFromFilter
+      : currentHijriMonth(setting.hijriOffset);
+  const monthLabel = hijriMode
+    ? formatHijriMonth(hmonth, lang === "ar" ? "ar" : "ur")
+    : formatMonthUrdu(month);
+  const newHref = hijriMode
+    ? `/departments/salaries/new?hmonth=${hmonth}`
+    : `/departments/salaries/new?month=${month}`;
+
+  const paymentCols =
+    "id, person_type, person_id, salary_month, hijri_month, payment_date, amount, advance_deduction, payment_method, expense_id, status";
+  const paymentColsOld =
+    "id, person_type, person_id, salary_month, payment_date, amount, advance_deduction, payment_method, expense_id, status";
+  const runPaymentQueries = (cols: string) =>
+    Promise.all([
+      fetchAllRows(() => {
+        const q = supabase
+          .from("salary_payments")
+          .select(cols)
+          .eq("status", "active");
+        return (hijriMode
+          ? q.eq("hijri_month", hmonth)
+          : q.eq("salary_month", month)
+        )
+          .order("payment_date", { ascending: false })
+          .order("created_at", { ascending: false });
+      }),
+      supabase
+        .from("salary_payments")
+        .select(cols)
+        .order("payment_date", { ascending: false })
+        .order("created_at", { ascending: false })
+        .limit(20),
+    ]);
+  let [monthRes, historyRes] = await runPaymentQueries(paymentCols);
+  const colError = monthRes.error ?? historyRes.error;
+  if (
+    colError &&
+    ((colError as { code?: string }).code === "42703" ||
+      (colError as { code?: string }).code === "PGRST204")
+  ) {
+    // SQL 087 نہ چلی ہو تو پرانے خانوں سے — عیسوی فہرست ویسی ہی آئے گی
+    [monthRes, historyRes] = await runPaymentQueries(paymentColsOld);
+  }
   const error = monthRes.error ?? historyRes.error;
   const tableMissing =
     (error as { code?: string } | null)?.code === "42P01";
-  const payments = (historyRes.data ?? []) as SalaryPayment[];
+  const payments = (historyRes.data ?? []) as unknown as SalaryPayment[];
 
   // اس مہینے کی فعال ادائیگیاں — فی شخص (ترتیب پرانی والی ہی ہے)
   const paidThisMonth = new Map<string, SalaryPayment>();
-  for (const p of (monthRes.data ?? []) as SalaryPayment[]) {
+  for (const p of (monthRes.data ?? []) as unknown as SalaryPayment[]) {
     paidThisMonth.set(`${p.person_type}:${p.person_id}`, p);
   }
 
@@ -162,7 +209,7 @@ export default async function SalariesPage({
           </Link>
           <Link
             className="btn-primary"
-            href={`/departments/salaries/new?month=${month}`}
+            href={newHref}
           >
             {t(lang, "salaries.add")}
           </Link>
@@ -173,7 +220,7 @@ export default async function SalariesPage({
         <div className="detail-rows">
           <div className="row">
             <span>
-              {t(lang, "salaries.total_fixed", { month: formatMonthUrdu(month) })}
+              {t(lang, "salaries.total_fixed", { month: monthLabel })}
             </span>
             <span>
               {t(lang, "common.money", { n: urduNumber(totalFixed) })}
@@ -203,17 +250,53 @@ export default async function SalariesPage({
           </div>
         </div>
 
-        <AutoFilterForm className="att-controls">
-          <label className="field">
-            <span className="field-label">{t(lang, "fees.month")}</span>
-            <input
-              className="field-input"
-              type="month"
-              name="month"
-              defaultValue={month}
-            />
-          </label>
-        </AutoFilterForm>
+        {hijriMode ? (
+          <AutoFilterForm className="att-controls">
+            <label className="field">
+              <span className="field-label">
+                {t(lang, "salary.form.hijri_month")}
+              </span>
+              <select
+                className="field-input"
+                name="hm"
+                defaultValue={String(Number(hmonth.slice(5, 7)))}
+              >
+                {(lang === "ar" ? HIJRI_MONTHS_AR : HIJRI_MONTHS_UR).map(
+                  (name, i) => (
+                    <option key={name} value={i + 1}>
+                      {name}
+                    </option>
+                  ),
+                )}
+              </select>
+            </label>
+            <label className="field">
+              <span className="field-label">
+                {t(lang, "salary.form.hijri_year")}
+              </span>
+              <input
+                className="field-input"
+                type="text"
+                inputMode="numeric"
+                dir="ltr"
+                name="hy"
+                defaultValue={hmonth.slice(0, 4)}
+              />
+            </label>
+          </AutoFilterForm>
+        ) : (
+          <AutoFilterForm className="att-controls">
+            <label className="field">
+              <span className="field-label">{t(lang, "fees.month")}</span>
+              <input
+                className="field-input"
+                type="month"
+                name="month"
+                defaultValue={month}
+              />
+            </label>
+          </AutoFilterForm>
+        )}
         <p className="sub">{t(lang, "salaries.month_hint")}</p>
 
         {tableMissing ? (
@@ -235,7 +318,7 @@ export default async function SalariesPage({
                 <div className="attention-box">
                   <span className="attention-title">
                     {t(lang, "salaries.unpaid_title", {
-                      month: formatMonthUrdu(month),
+                      month: monthLabel,
                       n: unpaid.rows.length,
                     })}
                   </span>
@@ -267,7 +350,7 @@ export default async function SalariesPage({
                             </td>
                             <td>
                               <Link
-                                href={`/departments/salaries/new?person=${r.type}:${r.id}&month=${month}`}
+                                href={hijriMode ? `/departments/salaries/new?person=${r.type}:${r.id}&hmonth=${hmonth}` : `/departments/salaries/new?person=${r.type}:${r.id}&month=${month}`}
                               >
                                 {t(lang, "salaries.pay_link")}
                               </Link>
@@ -293,7 +376,7 @@ export default async function SalariesPage({
             ) : null}
 
             <h3 className="form-section-title">
-              {t(lang, "salaries.month_title", { month: formatMonthUrdu(month) })}
+              {t(lang, "salaries.month_title", { month: monthLabel })}
             </h3>
             <div className="tbl-wrap">
               <table className="tbl">
@@ -349,7 +432,7 @@ export default async function SalariesPage({
                           ) : (
                             <>
                               <Link
-                                href={`/departments/salaries/new?person=${p.type}:${p.id}&month=${month}`}
+                                href={hijriMode ? `/departments/salaries/new?person=${p.type}:${p.id}&hmonth=${hmonth}` : `/departments/salaries/new?person=${p.type}:${p.id}&month=${month}`}
                               >
                                 {t(lang, "salaries.pay_link")}
                               </Link>{" "}
@@ -404,7 +487,7 @@ export default async function SalariesPage({
                               "—"}
                           </Link>
                         </td>
-                        <td>{formatMonthUrdu(p.salary_month)}</td>
+                        <td>{salaryMonthLabel(p, lang === "ar" ? "ar" : "ur")}</td>
                         <td>
                           {urduNumber((p.amount - (p.advance_deduction ?? 0)))}
                         </td>

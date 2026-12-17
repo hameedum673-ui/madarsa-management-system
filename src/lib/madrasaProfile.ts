@@ -15,6 +15,8 @@ export interface MadrasaProfile {
   registration_no: string | null;
   note: string | null;
   hijri_offset: number | null;
+  /** مرحلہ 87 — تنخواہ کا مہینہ عیسوی یا ہجری (SQL 087 سے پہلے نہیں ہوگا) */
+  salary_calendar?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -31,4 +33,5 @@ export interface MadrasaProfileFormValues {
   registration_no: string;
   note: string;
   hijri_offset: number;
+  salary_calendar: "gregorian" | "hijri";
 }

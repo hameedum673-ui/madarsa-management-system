@@ -68,6 +68,8 @@ export default async function GeneralPage() {
       profile?.hijri_offset === -1 || profile?.hijri_offset === 1
         ? profile.hijri_offset
         : 0,
+    salary_calendar:
+      profile?.salary_calendar === "hijri" ? "hijri" : "gregorian",
   };
 
   const lang = await langP;
