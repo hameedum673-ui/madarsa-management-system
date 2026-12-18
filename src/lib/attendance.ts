@@ -152,8 +152,17 @@ export interface TeacherAttendanceMonth {
   total: number;
 }
 
+export interface AttendanceDayTime {
+  date: string;
+  status: AttendanceStatus;
+  check_in: string | null;
+  check_out: string | null;
+}
+
 export interface TeacherAttendanceHistory {
   months: TeacherAttendanceMonth[];
+  /** حالیہ دن (نیا دن پہلے، زیادہ سے زیادہ 31) — وقتِ آمد/روانگی کے ساتھ */
+  recent: AttendanceDayTime[];
   present: number;
   absent: number;
   leave: number;
@@ -164,10 +173,16 @@ export interface TeacherAttendanceHistory {
 }
 
 export function buildTeacherAttendanceHistory(
-  rows: { date: string; status: AttendanceStatus }[],
+  rows: {
+    date: string;
+    status: AttendanceStatus;
+    check_in?: string | null;
+    check_out?: string | null;
+  }[],
 ): TeacherAttendanceHistory {
   const history: TeacherAttendanceHistory = {
     months: [],
+    recent: [],
     present: 0,
     absent: 0,
     leave: 0,
@@ -205,7 +220,63 @@ export function buildTeacherAttendanceHistory(
   history.months = [...byMonth.values()].sort((a, b) =>
     a.month < b.month ? 1 : a.month > b.month ? -1 : 0,
   );
+  history.recent = rows
+    .filter((r) => /^\d{4}-\d{2}-\d{2}$/.test(r.date))
+    .map((r) => ({
+      date: r.date,
+      status: r.status,
+      check_in: r.check_in ?? null,
+      check_out: r.check_out ?? null,
+    }))
+    .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
+    .slice(0, 31);
   history.percentage =
     history.total > 0 ? (history.present / history.total) * 100 : 0;
   return history;
+}
+
+/**
+ * وقتِ آمد / وقتِ روانگی (اساتذہ و عملہ) — اختیاری کھیت۔
+ * شکل ہمیشہ "HH:MM" (24 گھنٹے) محفوظ ہوتی ہے؛ دکھاتے وقت
+ * 12 گھنٹے + صبح/شام بنتا ہے۔ ہلکا حساب، Intl نہیں۔
+ */
+export function normalizeAttendanceTime(
+  value: string | null | undefined,
+): string | null {
+  if (!value) return null;
+  const m = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(value.trim());
+  if (!m) return null;
+  const h = Number(m[1]);
+  const min = Number(m[2]);
+  if (h > 23 || min > 59) return null;
+  return `${String(h).padStart(2, "0")}:${String(min).padStart(2, "0")}`;
+}
+
+/** خالی = درست (اختیاری)؛ بھرا ہو تو شکل درست ہو */
+export function isValidAttendanceTimeInput(value: string): boolean {
+  return value.trim() === "" || normalizeAttendanceTime(value) !== null;
+}
+
+/** دونوں بھرے ہوں تو روانگی آمد سے پہلے نہ ہو */
+export function isAttendanceTimeOrderValid(
+  checkIn: string | null,
+  checkOut: string | null,
+): boolean {
+  if (!checkIn || !checkOut) return true;
+  return checkOut >= checkIn;
+}
+
+/** "07:45" ← "7:45 صبح"؛ "13:30" ← "1:30 شام"؛ خالی ← "—" */
+export function formatAttendanceTime(
+  value: string | null | undefined,
+  lang: "ur" | "ar" = "ur",
+): string {
+  const norm = normalizeAttendanceTime(value);
+  if (!norm) return "—";
+  const h24 = Number(norm.slice(0, 2));
+  const min = norm.slice(3, 5);
+  const suffix =
+    lang === "ar" ? (h24 < 12 ? "صباحًا" : "مساءً") : h24 < 12 ? "صبح" : "شام";
+  const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+  return `${h12}:${min} ${suffix}`;
 }

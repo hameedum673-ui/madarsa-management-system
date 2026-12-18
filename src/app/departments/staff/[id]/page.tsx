@@ -64,6 +64,7 @@ export default async function StaffDetailPage({
   // (تنخواہوں والا صفحہ بھی صرف مالک کا ہے)؛ نہ ملے تو خالی
   let att: TeacherAttendanceHistory = {
     months: [],
+    recent: [],
     present: 0,
     absent: 0,
     leave: 0,
@@ -76,13 +77,28 @@ export default async function StaffDetailPage({
   try {
     const mine = await getMyMadrasa(supabase);
     if (mine) {
-      const { data: attData } = await supabase
+      const attFirst = await supabase
         .from("staff_attendance")
-        .select("date, status")
+        .select("date, status, check_in, check_out")
         .eq("madrasa_id", mine.madrasaId)
         .eq("staff_id", member.id);
+      // SQL 088 سے پہلے — وقت والے کھیت نہیں ہیں
+      const attData = attFirst.error
+        ? (
+            await supabase
+              .from("staff_attendance")
+              .select("date, status")
+              .eq("madrasa_id", mine.madrasaId)
+              .eq("staff_id", member.id)
+          ).data
+        : attFirst.data;
       att = buildTeacherAttendanceHistory(
-        (attData ?? []) as { date: string; status: AttendanceStatus }[],
+        (attData ?? []) as {
+          date: string;
+          status: AttendanceStatus;
+          check_in?: string | null;
+          check_out?: string | null;
+        }[],
       );
     }
     showSalaries = await isMadrasaOwner(supabase);
@@ -121,6 +137,7 @@ export default async function StaffDetailPage({
   } catch {
     att = {
       months: [],
+    recent: [],
       present: 0,
       absent: 0,
       leave: 0,

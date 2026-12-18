@@ -8,7 +8,10 @@
 import { formatMonthUrdu } from "@/lib/fees";
 import { salaryMonthLabel } from "@/lib/salaries";
 import type { SalaryHistoryRow } from "@/app/departments/teachers/[id]/TeacherHistory";
-import type { TeacherAttendanceHistory } from "@/lib/attendance";
+import {
+  formatAttendanceTime,
+  type TeacherAttendanceHistory,
+} from "@/lib/attendance";
 import { t, type Lang } from "@/i18n/dictionary";
 import { urduDateFromDate, urduNumber } from "@/lib/urduFormat";
 
@@ -88,6 +91,45 @@ export default function StaffHistory({
               </tbody>
             </table>
           </div>
+          {att.recent.some((d) => d.check_in || d.check_out) ? (
+            <>
+              <h3 className="form-section-title">
+                {t(lang, "att.time.recent")}
+              </h3>
+              <div className="tbl-wrap">
+                <table className="tbl">
+                  <thead>
+                    <tr>
+                      <th>{t(lang, "att.form.date")}</th>
+                      <th>{t(lang, "col.status")}</th>
+                      <th>{t(lang, "att.time.in")}</th>
+                      <th>{t(lang, "att.time.out")}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {att.recent.map((d) => (
+                      <tr key={d.date}>
+                        <td>{formatDate(d.date)}</td>
+                        <td>{t(lang, `att.status.${d.status}`)}</td>
+                        <td>
+                          {formatAttendanceTime(
+                            d.check_in,
+                            lang === "ar" ? "ar" : "ur",
+                          )}
+                        </td>
+                        <td>
+                          {formatAttendanceTime(
+                            d.check_out,
+                            lang === "ar" ? "ar" : "ur",
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          ) : null}
         </>
       )}
 

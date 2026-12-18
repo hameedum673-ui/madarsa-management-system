@@ -77,12 +77,22 @@ export default async function StaffAttendancePage({
     { data: attData, error: attError },
   ] = await Promise.all([
     staffPromise,
-    fetchAllRows(() =>
-      supabase
-        .from("staff_attendance")
-        .select("staff_id, status")
-        .eq("date", date),
-    ),
+    (async () => {
+      const withTimes = await fetchAllRows(() =>
+        supabase
+          .from("staff_attendance")
+          .select("staff_id, status, check_in, check_out")
+          .eq("date", date),
+      );
+      if (!withTimes.error) return withTimes;
+      // SQL 088 سے پہلے — وقت والے کھیت نہیں ہیں
+      return fetchAllRows(() =>
+        supabase
+          .from("staff_attendance")
+          .select("staff_id, status")
+          .eq("date", date),
+      );
+    })(),
   ]);
 
   const tableMissing =
@@ -91,11 +101,18 @@ export default async function StaffAttendancePage({
 
   const staff = (staffData ?? []) as AttendanceStaff[];
   const existing: Record<string, AttendanceStatus> = {};
+  const existingTimes: Record<string, { in: string; out: string }> = {};
   for (const r of (attData ?? []) as {
     staff_id: string;
     status: AttendanceStatus;
+    check_in?: string | null;
+    check_out?: string | null;
   }[]) {
     existing[r.staff_id] = r.status;
+    existingTimes[r.staff_id] = {
+      in: (r.check_in ?? "").slice(0, 5),
+      out: (r.check_out ?? "").slice(0, 5),
+    };
   }
 
   return (
@@ -120,6 +137,7 @@ export default async function StaffAttendancePage({
             key={`${date}-${department}-${section}`}
             staff={staff}
             existing={existing}
+            existingTimes={existingTimes}
             date={date}
             department={department}
             section={section}

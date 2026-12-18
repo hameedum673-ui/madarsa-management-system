@@ -29,6 +29,7 @@ export interface AttendanceStaff {
 export default function StaffAttendanceForm({
   staff,
   existing,
+  existingTimes,
   date,
   department,
   section,
@@ -37,6 +38,7 @@ export default function StaffAttendanceForm({
 }: {
   staff: AttendanceStaff[];
   existing: Record<string, AttendanceStatus>;
+  existingTimes: Record<string, { in: string; out: string }>;
   date: string;
   department: string;
   section: string;
@@ -48,6 +50,9 @@ export default function StaffAttendanceForm({
   const [marks, setMarks] = useState<Record<string, AttendanceStatus>>(
     existing,
   );
+  const [times, setTimes] = useState<
+    Record<string, { in: string; out: string }>
+  >(existingTimes);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [loading, setLoading] = useState(false);
@@ -88,7 +93,12 @@ export default function StaffAttendanceForm({
     formData.set("date", date);
     formData.set("lang", lang);
     for (const [staffId, status] of Object.entries(marks)) {
-      formData.set(`status_${staffId}`, status);
+      formData.set(`status_${staffId}` , status);
+      if (status === "present") {
+        const tm = times[staffId];
+        if (tm?.in) formData.set(`in_${staffId}` , tm.in);
+        if (tm?.out) formData.set(`out_${staffId}`, tm.out);
+      }
     }
     const res = await saveStaffAttendance(formData);
     setLoading(false);
@@ -222,6 +232,44 @@ export default function StaffAttendanceForm({
                   </button>
                 ))}
               </div>
+              {marks[s.id] === "present" ? (
+                <div className="att-times">
+                  <label className="att-time-field">
+                    <span>{t(lang, "att.time.in")}</span>
+                    <input
+                      type="time"
+                      value={times[s.id]?.in ?? ""}
+                      onChange={(e) => {
+                        setTimes((prev) => ({
+                          ...prev,
+                          [s.id]: {
+                            in: e.target.value,
+                            out: prev[s.id]?.out ?? "",
+                          },
+                        }));
+                        setSuccess("");
+                      }}
+                    />
+                  </label>
+                  <label className="att-time-field">
+                    <span>{t(lang, "att.time.out")}</span>
+                    <input
+                      type="time"
+                      value={times[s.id]?.out ?? ""}
+                      onChange={(e) => {
+                        setTimes((prev) => ({
+                          ...prev,
+                          [s.id]: {
+                            in: prev[s.id]?.in ?? "",
+                            out: e.target.value,
+                          },
+                        }));
+                        setSuccess("");
+                      }}
+                    />
+                  </label>
+                </div>
+              ) : null}
             </div>
           ))}
         </div>

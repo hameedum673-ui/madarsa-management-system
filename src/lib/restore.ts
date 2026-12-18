@@ -25,6 +25,7 @@ export const RESTORE_TABLES: RestoreTable[] = [
   { table: "admissions", label: "داخلے" },
   { table: "student_attendance", label: "طلبہ کی حاضری" },
   { table: "teacher_attendance", label: "اساتذہ کی حاضری" },
+  { table: "staff_attendance", label: "عملے کی حاضری" },
   {
     table: "fee_payments",
     label: "فیس کی رسیدیں",

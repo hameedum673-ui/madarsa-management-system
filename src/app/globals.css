@@ -399,6 +399,9 @@ table.tbl{width:100%;border-collapse:collapse;font-size:.92rem}
 .att-name .sub{color:var(--muted);font-size:.82rem}
 .att-reg{color:var(--muted);font-size:.82rem;font-weight:400}
 .att-btns{display:flex;gap:6px;flex-wrap:wrap}
+.att-times{display:flex;gap:10px;flex-wrap:wrap;width:100%}
+.att-time-field{display:flex;align-items:center;gap:6px;font-size:.85rem;color:var(--muted)}
+.att-time-field input{padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card,#fff);color:inherit;font:inherit}
 .att-btn{padding:7px 13px;border-radius:999px;border:1px solid var(--line);background:var(--surface-2);color:var(--text);font-size:.85rem;font-weight:600}
 .att-btn.sel-present{background:#1e5c2a;color:#fff;border-color:#1e5c2a}
 .att-btn.sel-absent{background:#8a1f16;color:#fff;border-color:#8a1f16}

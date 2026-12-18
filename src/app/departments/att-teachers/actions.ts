@@ -13,7 +13,10 @@ import {
 } from "@/lib/permissions";
 import {
   ATTENDANCE_STATUSES,
+  isAttendanceTimeOrderValid,
+  isValidAttendanceTimeInput,
   isValidPastOrTodayDate,
+  normalizeAttendanceTime,
   type AttendanceStatus,
 } from "@/lib/attendance";
 import { getMyMadrasa,
@@ -52,14 +55,40 @@ export async function saveTeacherAttendance(
   }
 
   // فارم سے status_<استاد-id> والے کھیت نکالیں
-  const entries: { teacherId: string; status: AttendanceStatus }[] = [];
+  const entries: {
+    teacherId: string;
+    status: AttendanceStatus;
+    checkIn: string | null;
+    checkOut: string | null;
+  }[] = [];
   for (const [key, value] of formData.entries()) {
     if (!key.startsWith("status_")) continue;
     const teacherId = key.slice("status_".length);
     const status = String(value);
     if (!ATTENDANCE_STATUSES.includes(status as AttendanceStatus)) continue;
     if (!/^[0-9a-f-]{36}$/i.test(teacherId)) continue;
-    entries.push({ teacherId, status: status as AttendanceStatus });
+    // وقتِ آمد / وقتِ روانگی — اختیاری، صرف حاضر کے لیے
+    const inRaw = String(formData.get(`in_${teacherId}`) ?? "");
+    const outRaw = String(formData.get(`out_${teacherId}`) ?? "");
+    if (
+      !isValidAttendanceTimeInput(inRaw) ||
+      !isValidAttendanceTimeInput(outRaw)
+    ) {
+      return { error: t(lang, "att.err.time_invalid") };
+    }
+    const checkIn =
+      status === "present" ? normalizeAttendanceTime(inRaw) : null;
+    const checkOut =
+      status === "present" ? normalizeAttendanceTime(outRaw) : null;
+    if (!isAttendanceTimeOrderValid(checkIn, checkOut)) {
+      return { error: t(lang, "att.err.time_order") };
+    }
+    entries.push({
+      teacherId,
+      status: status as AttendanceStatus,
+      checkIn,
+      checkOut,
+    });
   }
   if (entries.length === 0) {
     return { error: t(lang, "att.err.none_marked.teachers") };
@@ -88,6 +117,8 @@ export async function saveTeacherAttendance(
       teacher_id: e.teacherId,
       date,
       status: e.status,
+      check_in: e.checkIn,
+      check_out: e.checkOut,
       marked_by: mine.userId,
       updated_at: new Date().toISOString(),
     }));
@@ -95,9 +126,23 @@ export async function saveTeacherAttendance(
     return { error: t(lang, "att.err.verify.teachers") };
   }
 
-  const { error } = await supabase
+  let { error } = await supabase
     .from("teacher_attendance")
     .upsert(rows, { onConflict: "madrasa_id,teacher_id,date" });
+  if (
+    error &&
+    ((error as { code?: string }).code === "PGRST204" ||
+      (error as { code?: string }).code === "42703" ||
+      String(error.message ?? "").includes("check_in"))
+  ) {
+    // SQL 088 سے پہلے — وقت والے کھیت نہیں ہیں؛ حاضری پھر بھی لگے
+    const plainRows = rows.map(
+      ({ check_in: _in, check_out: _out, ...rest }) => rest,
+    );
+    ({ error } = await supabase
+      .from("teacher_attendance")
+      .upsert(plainRows, { onConflict: "madrasa_id,teacher_id,date" }));
+  }
   if (error) {
     return { error: t(lang, "att.err.save_failed") };
   }

@@ -69,6 +69,7 @@ export default async function TeacherDetailPage({
   // تنخواہوں کی تاریخ صرف مالک کے لیے (تنخواہوں والا صفحہ بھی صرف مالک کا ہے)
   let att: TeacherAttendanceHistory = {
     months: [],
+    recent: [],
     present: 0,
     absent: 0,
     leave: 0,
@@ -87,11 +88,20 @@ export default async function TeacherDetailPage({
     // ساری معلومات ایک ساتھ — صفحہ تیز کھلے (14-12-2026)
     const [attRes, owner, tcRes, clsRes, admin] = await Promise.all([
       mine
-        ? supabase
-            .from("teacher_attendance")
-            .select("date, status")
-            .eq("madrasa_id", mine.madrasaId)
-            .eq("teacher_id", teacher.id)
+        ? (async () => {
+            const withTimes = await supabase
+              .from("teacher_attendance")
+              .select("date, status, check_in, check_out")
+              .eq("madrasa_id", mine.madrasaId)
+              .eq("teacher_id", teacher.id);
+            if (!withTimes.error) return withTimes;
+            // SQL 088 سے پہلے — وقت والے کھیت نہیں ہیں
+            return supabase
+              .from("teacher_attendance")
+              .select("date, status")
+              .eq("madrasa_id", mine.madrasaId)
+              .eq("teacher_id", teacher.id);
+          })()
         : Promise.resolve({ data: null }),
       isMadrasaOwner(supabase),
       mine
@@ -116,7 +126,12 @@ export default async function TeacherDetailPage({
     ]);
     if (mine) {
       att = buildTeacherAttendanceHistory(
-        (attRes.data ?? []) as { date: string; status: AttendanceStatus }[],
+        (attRes.data ?? []) as {
+          date: string;
+          status: AttendanceStatus;
+          check_in?: string | null;
+          check_out?: string | null;
+        }[],
       );
     }
     showSalaries = owner;
@@ -172,6 +187,7 @@ export default async function TeacherDetailPage({
   } catch {
     att = {
       months: [],
+    recent: [],
       present: 0,
       absent: 0,
       leave: 0,
