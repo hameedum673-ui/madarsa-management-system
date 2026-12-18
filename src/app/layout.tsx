@@ -37,13 +37,13 @@ export async function generateMetadata(): Promise<Metadata> {
   const theme = await getMyTheme();
   return {
     title: t(lang, "app.sysname"),
-    manifest: "/manifest.json?v=jms4",
+    manifest: "/manifest.json?v=jms5",
     icons: {
       icon: [
-        { url: "/icons/icon-192.png?v=jms4", sizes: "192x192", type: "image/png" },
-        { url: "/icons/icon-512.png?v=jms4", sizes: "512x512", type: "image/png" },
+        { url: "/icons/icon-192.png?v=jms5", sizes: "192x192", type: "image/png" },
+        { url: "/icons/icon-512.png?v=jms5", sizes: "512x512", type: "image/png" },
       ],
-      apple: "/icons/icon-180.png?v=jms4",
+      apple: "/icons/icon-180.png?v=jms5",
     },
     appleWebApp: {
       capable: true,
