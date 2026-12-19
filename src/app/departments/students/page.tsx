@@ -9,7 +9,7 @@ import AutoFilterForm from "@/components/AutoFilterForm";
 import { createClient } from "@/lib/supabase/server";
 import { parsePage, pageRange, pageCount } from "@/lib/pagination";
 import Pagination from "@/components/Pagination";
-import { getMyAllowedSections } from "@/lib/permissions";
+import { getMyAllowedSections, isModuleAllowedForMe } from "@/lib/permissions";
 import { getActiveClasses } from "@/lib/classes";
 import {
   DEPARTMENT_IDS,
@@ -21,7 +21,6 @@ import {
 } from "@/lib/students";
 import { getAllAcademicYears, type AcademicYear } from "@/lib/academicYears";
 import { getStudentPhotoUrl } from "@/lib/photos";
-import { isAppAdmin, isMadrasaOwner } from "@/lib/approval";
 import { getMyLanguage } from "@/lib/language";
 import { studentStatusLabel, t } from "@/i18n/dictionary";
 import { urduDateFromDate, urduNumber } from "@/lib/urduFormat";
@@ -47,16 +46,14 @@ export default async function StudentsPage({
   const supabase = await createClient();
   const langP = getMyLanguage();
   // رفتار: اجازت، شعبے، جماعتیں اور زبان ایک ساتھ
-  // CSV درآمد کا بٹن صرف مالک / ایڈمن کو دکھے
-  const [admin, owner, allowedSections, classes, lang] = await Promise.all([
-    isAppAdmin(supabase),
-    isMadrasaOwner(supabase),
+  // CSV درآمد کا بٹن طلبہ ماڈیول کی اجازت والے کو دکھے (مالک یا عملہ)
+  const [canImport, allowedSections, classes, lang] = await Promise.all([
+    isModuleAllowedForMe(supabase, "students"),
     // مرحلہ 54 — اجازت والے شعبے (بنین / بنات)
     getMyAllowedSections(supabase),
     getActiveClasses(supabase),
     langP,
   ]);
-  const canImport = admin || owner;
   const rawSection = sp.section ?? "all";
   const section: SectionId | "all" =
     (SECTION_IDS as string[]).includes(rawSection) &&

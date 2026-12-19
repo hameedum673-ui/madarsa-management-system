@@ -4,13 +4,13 @@
  * دو مرحلے: پہلے پیش نظارہ (کچھ محفوظ نہیں ہوتا)، پھر تصدیق۔
  * تصدیق پر ہر قطار دوبارہ جانچی جاتی ہے — کلائنٹ سے آنے والے
  * ڈیٹا پر کبھی بھروسا نہیں۔ صرف اپنے مدرسے میں درآمد؛ فائل سے
- * مدرسے کا id کبھی نہیں لیا جاتا۔ مالک/ایڈمن کے لیے ہے۔
+ * مدرسے کا id کبھی نہیں لیا جاتا۔ طلبہ ماڈیول کی اجازت والا
+ * ہر صارف (مالک یا عملہ) کر سکتا ہے — جیسے ایک طالب علم شامل کرنا۔
  */
 "use server";
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { isAppAdmin, isMadrasaOwner } from "@/lib/approval";
 import {
   getMyAllowedSections,
   isModuleAllowedForMe,
@@ -58,18 +58,13 @@ async function writeAudit(
   }
 }
 
-/** مالک یا ایڈمن + طلبہ ماڈیول کی اجازت — دونوں لازم */
+/** طلبہ ماڈیول کی اجازت لازم — مالک ہو یا عملہ، جیسے addStudent */
 async function canImport(
   supabase: ServerClient,
 ): Promise<{ madrasaId: string; userId: string } | null> {
   const mine = await getMyMadrasa(supabase);
   if (!mine) return null;
-  const [admin, owner, moduleOk] = await Promise.all([
-    isAppAdmin(supabase),
-    isMadrasaOwner(supabase),
-    isModuleAllowedForMe(supabase, "students"),
-  ]);
-  if (!(admin || owner) || !moduleOk) return null;
+  if (!(await isModuleAllowedForMe(supabase, "students"))) return null;
   return mine;
 }
 

@@ -1,11 +1,11 @@
 /**
- * CSV درآمد — طالبات (صرف مالک / ایڈمن)
+ * CSV درآمد — طالبات (طلبہ ماڈیول کی اجازت والا مالک یا عملہ)
  * سال چنیں + فائل اپ لوڈ کریں → پیش نظارہ → تصدیق۔
  */
 import { notFound } from "next/navigation";
 import BackButton from "@/components/BackButton";
 import { createClient } from "@/lib/supabase/server";
-import { isAppAdmin, isMadrasaOwner } from "@/lib/approval";
+import { isModuleAllowedForMe } from "@/lib/permissions";
 import { getMyMadrasa } from "@/lib/students";
 import { getAllAcademicYears } from "@/lib/academicYears";
 import { getMyLanguage } from "@/lib/language";
@@ -15,11 +15,7 @@ import ImportForm from "./ImportForm";
 export default async function StudentsImportPage() {
   const supabase = await createClient();
   const langP = getMyLanguage();
-  const [admin, owner] = await Promise.all([
-    isAppAdmin(supabase),
-    isMadrasaOwner(supabase),
-  ]);
-  if (!(admin || owner)) {
+  if (!(await isModuleAllowedForMe(supabase, "students"))) {
     notFound();
   }
   const mine = await getMyMadrasa(supabase);
