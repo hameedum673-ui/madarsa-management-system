@@ -192,8 +192,6 @@ export default async function SettingsPage({
         <h3 className="form-section-title">{t(lang, "settings.mfa.name")} (2FA)</h3>
         <MfaSettings lang={lang} />
 
-        <h3 className="form-section-title">{t(lang, "settings.logout_title")}</h3>
-        <p className="sub">{t(lang, "settings.logout_note")}</p>
 
         <h3 className="form-section-title">{t(lang, "settings.app_title")}</h3>
         <p className="sub">{t(lang, "settings.app_note")}</p>

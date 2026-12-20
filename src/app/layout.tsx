@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Noto_Naskh_Arabic, Noto_Nastaliq_Urdu } from "next/font/google";
 import "./globals.css";
-import AutoLogout from "@/components/AutoLogout";
 import NavigationLoader from "@/components/NavigationLoader";
 import OfflineBanner from "@/components/OfflineBanner";
 import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
@@ -89,7 +88,6 @@ export default async function RootLayout({
         />
       </head>
       <body>
-        <AutoLogout />
         <NavigationLoader />
         <OfflineBanner lang={lang} />
         <ServiceWorkerRegister />
