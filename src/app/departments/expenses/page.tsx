@@ -152,6 +152,9 @@ export default async function ExpensesPage({
             {t(lang, "expenses.total_spent", { total: urduNumber(totalSpent) })}
           </span>
           <span className="spacer" />
+          <Link className="btn-ghost" href="/departments/expenses/import">
+            {t(lang, "fin_import.expenses.link")}
+          </Link>
           <Link className="btn-primary" href="/departments/expenses/new">
             {t(lang, "expenses.add")}
           </Link>

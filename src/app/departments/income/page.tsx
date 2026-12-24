@@ -212,6 +212,12 @@ export default async function IncomeHubPage() {
           </>
         ) : null}
 
+        <div className="form-actions">
+          <Link className="btn-ghost" href="/departments/income/import">
+            {t(lang, "fin_import.income.link")}
+          </Link>
+        </div>
+
         {totalBalance !== null ? (
           <div className="detail-rows">
             <div className="row">

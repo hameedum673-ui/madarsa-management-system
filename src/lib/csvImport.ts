@@ -127,7 +127,7 @@ function normalizeCode(value: string): string {
  * اور پرانی YYYY-MM-DD (پہلے سے بنی فائلیں چلتی رہیں)۔ درست ہو تو
  * ISO شکل (YYYY-MM-DD) ورنہ null۔ پہلا حصہ 4 ہندسوں کا ہو تو سال پہلے۔
  */
-function normalizeDate(value: string): string | null {
+export function normalizeDate(value: string): string | null {
   value = normalizeDigits(value);
   const dmy = /^(\d{1,2})-(\d{1,2})-(\d{4})$/.exec(value);
   const ymd = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(value);

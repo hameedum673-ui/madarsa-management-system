@@ -1,0 +1,5 @@
+﻿type,name,registration_number,fee_month,amount,date,section,payment_method,note
+fee,نمونہ طالب علم,0001,12-2026,5000,05-12-2026,,cash,
+zakat,نمونہ دینے والا,,,10000,06-12-2026,banat,cash,
+ushr,نمونہ دینے والا,,,8000,07-12-2026,banat,cash,
+donation,نمونہ دینے والا,,,2000,08-12-2026,banin,bank,
